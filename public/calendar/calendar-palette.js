@@ -16,7 +16,8 @@
     olive:  {name: '올리브', light: ['#5f7d14', '#4a6210'], dark: ['#a8cf5a', '#c3e08a']},
     slate:  {name: '회색',   light: ['#556070', '#3f4855'], dark: ['#a3adbb', '#c3cad4']},
   };
-  const defaults = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}};
+  // deadlines: AI conference deadlines added to Paper. Must match DEFAULT_CALENDAR_SETTINGS on the server.
+  const defaults = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, deadlines: {enabled: true, hiddenConferences: [], hiddenKinds: []}};
   const names = {personal: 'Personal', work: 'Selectstar', paper: 'Paper', holiday: '공휴일'};
 
   // One small stylesheet sets --cal-<id> and --cal-<id>-ink for both themes.
