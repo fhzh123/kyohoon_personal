@@ -166,7 +166,9 @@ html[data-theme] body[data-surface="settings"] .settings-save-bar small { color:
 html[data-theme] body[data-surface="settings"] .settings-access { gap: 28px; min-height: 0; padding: 8px 0 24px; }
 html[data-theme] body[data-surface="settings"] .settings-access > img { width: 168px; height: 168px; }
 html[data-theme] body[data-surface="settings"] .settings-access h2 { margin: 0 0 8px; font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; }
-html[data-theme] body[data-surface="settings"] .settings-access p { margin: 0 0 20px; font-size: .9375rem; line-height: 1.65; color: var(--k-graphite); }
+html[data-theme] body[data-surface="settings"] .settings-access p { margin: 0 0 20px; max-width: 30em; font-size: .9375rem; line-height: 1.65; color: var(--k-graphite); text-wrap: balance; }
+/* Short notes split into even lines, so no line is left holding one word. */
+html[data-theme] body[data-surface="settings"] :is(.settings-heading > p, .settings-section-title p) { text-wrap: balance; }
 
 /* Toast */
 html[data-theme] body[data-surface="settings"] .paper-toast { border: 1px solid var(--k-line); border-radius: 10px; background: var(--k-ink); color: var(--k-paper); box-shadow: none; }

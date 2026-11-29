@@ -1,7 +1,7 @@
 import {shell,privateHeader,publicHeader,footer,escapeHtml,DEFAULT_HOME_TITLE} from './pages.mjs';
 import {homeMascotOptions} from './gallery.mjs';
 
-const descriptions={home:'홈 화면의 시작 애니메이션, 제목, 마스코트는 로그인한 주인만 바꿀 수 있습니다.',calendar:'캘린더의 순서와 색, 분류, 학회 마감 설정은 로그인한 주인만 바꿀 수 있습니다.',background:'배경 이미지를 바꾸고 움직임 속도를 조절하려면 로그인해 주세요.',llm:'API 키와 모델 설정은 로그인 후 이용할 수 있습니다.'};
+const descriptions={home:'홈 화면의 시작 애니메이션과 제목, 마스코트를 바꾸려면 로그인해 주세요.',calendar:'캘린더 순서와 색, 분류, 학회 마감을 설정하려면 로그인해 주세요.',background:'배경 이미지를 바꾸고 움직임 속도를 조절하려면 로그인해 주세요.',llm:'API 키와 모델 설정은 로그인 후 이용할 수 있습니다.'};
 function loginGate(tab){return `<div class="settings-access"><img src="/mascot/login-required.png" width="220" height="220" alt="자물쇠를 들고 로그인 필요 상태를 안내하는 마스코트" loading="lazy"><div><h2>로그인 후 이용할 수 있습니다</h2><p data-access-description>${descriptions[tab]}</p><a class="paper-btn primary" data-access-login href="/login?next=${encodeURIComponent('/settings#'+tab)}">로그인</a></div></div>`;}
 function ownerOnly(label){return `<div class="settings-access settings-owner-only"><div><h2>사이트 주인만 바꿀 수 있습니다</h2><p>${label} 설정은 이 사이트 주인 계정에서만 바꿀 수 있습니다.</p></div></div>`;}
 const mascotGroups = {basic:'인사와 기본', daily:'여행과 일상', work:'일하는 모습', poses:'방향과 포즈'};
@@ -34,7 +34,7 @@ export function settingsPage({authenticated=false,manageHome=false}={}){
   return shell('설정',`<link rel="stylesheet" href="/paper.css?v=20261120-1"><link rel="stylesheet" href="/settings.css?v=20261129-1"><link rel="stylesheet" href="/home-mascot-settings.css?v=20261128-1"><link rel="stylesheet" href="/personal.css?v=20261116-3">${manageHome ? '<link rel="stylesheet" href="/calendar/calendar-settings.css?v=20261129-3">' : ''}<div class="paper-shell">
   ${authenticated?privateHeader():publicHeader()}
   <main id="main" class="settings-main paper-main"><a class="paper-back" id="settings-return" href="/">← 돌아가기</a>
-  <div class="settings-heading"><p class="paper-eyebrow">PREFERENCES</p><h1>설정</h1><p>화면 모드는 누구나 이 브라우저에 맞춰 고를 수 있고, 나머지는 로그인한 주인만 바꿀 수 있습니다.</p>${loginState}</div>
+  <div class="settings-heading"><p class="paper-eyebrow">PREFERENCES</p><h1>설정</h1><p>화면 모드는 이 브라우저에 맞춰 누구나 고를 수 있고, 나머지는 로그인한 뒤 바꿀 수 있습니다.</p>${loginState}</div>
   <div class="settings-layout"><nav class="settings-nav" aria-label="설정 항목">
     <a href="#appearance" data-settings-tab="appearance">화면<span>Display</span></a>
     <a href="#home" data-settings-tab="home">홈 설정<span>Home</span></a><a href="#calendar" data-settings-tab="calendar">캘린더<span>Calendar</span></a>
