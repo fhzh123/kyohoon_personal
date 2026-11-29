@@ -1,5 +1,5 @@
-/* Settings > 캘린더: the order of the calendars, the colour of each one, and which AI conference
-   deadlines are added to Paper. Saved for the site owner; the Calendar page reads it on every load. */
+/* Settings > 캘린더: the order of the calendars, the colour of each one, the three Personal categories,
+   and which AI conference deadlines are added to Paper. Saved for the site owner; the Calendar page reads it on every load. */
 (() => {
   'use strict';
   const root = document.querySelector('[data-calendar-settings]');
@@ -12,8 +12,9 @@
   let saved = null, draft = null, revision = null, defaults = null, catalog = null, busy = false;
   const KIND_HELP = {abstract: '초록, 논문 등록', submission: '논문 제출', supplementary: '부록, 코드', reviews: '리뷰 공개', rebuttal: '리뷰탈, 저자 응답', commitment: 'ARR 커밋', notification: '결과 발표', camera_ready: '최종본 제출', other: '기타'};
 
-  const swatches = id => `<div class="cal-set-colors" role="radiogroup" aria-label="${esc(palette.names[id])} 색">${Object.entries(palette.colors).map(([key, c]) =>
-    `<label class="cal-set-color" title="${esc(c.name)}" style="--sw-light:${c.light[0]};--sw-dark:${c.dark[0]}"><input type="radio" name="color-${id}" value="${key}"${draft.colors[id] === key ? ' checked' : ''} aria-label="${esc(c.name)}"><span aria-hidden="true"></span></label>`).join('')}</div>`;
+  const colorGroup = (name, current, label) => `<div class="cal-set-colors" role="radiogroup" aria-label="${esc(label)}">${Object.entries(palette.colors).map(([key, c]) =>
+    `<label class="cal-set-color" title="${esc(c.name)}" style="--sw-light:${c.light[0]};--sw-dark:${c.dark[0]}"><input type="radio" name="${name}" value="${key}"${current === key ? ' checked' : ''} aria-label="${esc(c.name)}"><span aria-hidden="true"></span></label>`).join('')}</div>`;
+  const swatches = id => colorGroup(`color-${id}`, draft.colors[id], `${palette.names[id]} 색`);
   const row = (id, index) => `<li class="cal-set-row" data-cal="${id}">
       ${index == null ? '<span class="cal-set-rank" aria-hidden="true"></span>' : `<span class="cal-set-rank">${index + 1}</span>`}
       <span class="cal-set-name"><span class="cal-swatch" aria-hidden="true"></span><strong>${esc(palette.names[id])}</strong><small>${esc(details[id])}</small></span>
@@ -24,6 +25,22 @@
       ${swatches(id)}
     </li>`;
   const changed = () => JSON.stringify(draft) !== JSON.stringify(saved);
+
+  // Personal categories: each Personal event picks one. The first uses the Personal colour above,
+  // the other two have their own. Fixed anniversaries (birthdays, the wedding anniversary) are in the second.
+  function tagSection() {
+    const rows = draft.personalTags.map((t, i) => `<li class="cal-set-row cal-set-tag" data-cal="personal" data-tag="${t.id}">
+      <span class="cal-set-rank">${i + 1}</span>
+      <span class="cal-set-name"><span class="cal-swatch" aria-hidden="true"></span><input class="cal-set-tag-name" type="text" maxlength="20" value="${esc(t.name)}" data-tag-name="${t.id}" aria-label="분류 ${i + 1} 이름" autocomplete="off"></span>
+      <span class="cal-set-move"></span>
+      ${i === 0 ? '<span class="cal-set-tag-same">Personal 색을 씁니다</span>' : colorGroup(`tag-color-${t.id}`, t.color, `분류 ${i + 1} 색`)}
+    </li>`).join('');
+    return `<section class="cal-set-tags" aria-labelledby="cal-set-tags-title">
+      <h3 id="cal-set-tags-title">Personal 분류</h3>
+      <p class="paper-subtle">Personal 일정마다 아래 분류 중 하나를 고르면 그 색으로 보입니다. 생일과 결혼기념일 같은 고정 기념일은 2번 분류로 들어갑니다.</p>
+      <ul class="cal-set-list">${rows}</ul>
+    </section>`;
+  }
 
   // Conference deadlines: what is unticked is kept as hidden, so a conference added later shows up on its own.
   function deadlineSection() {
@@ -50,12 +67,14 @@
   function render(focus) {
     root.innerHTML = `<ol class="cal-set-list" aria-label="캘린더 순서">${draft.order.map(row).join('')}</ol>
       <ul class="cal-set-list cal-set-extra">${row('holiday', null)}</ul>
+      ${tagSection()}
       <div class="cal-set-preview" aria-label="미리보기"><span class="cal-set-preview-label">같은 시각에 겹친 일정</span><div>${draft.order.map(id => `<span class="cal-set-chip" data-cal="${id}"><b>10:00</b>${esc(palette.names[id])}</span>`).join('')}</div></div>
       ${deadlineSection()}
-      <div class="cal-set-actions"><button type="button" class="paper-btn primary" data-cal-save${changed() ? '' : ' disabled'}>저장</button><button type="button" class="paper-btn" data-cal-reset>기본값으로</button><span class="paper-subtle" role="status" data-cal-status>${changed() ? '저장하지 않은 변경이 있습니다.' : ''}</span></div>`;
+      <div class="cal-set-actions"><button type="button" class="paper-btn primary" data-cal-save${changed() && namesOk() ? '' : ' disabled'}>저장</button><button type="button" class="paper-btn" data-cal-reset>기본값으로</button><span class="paper-subtle" role="status" data-cal-status>${changed() ? '저장하지 않은 변경이 있습니다.' : ''}</span></div>`;
     palette.apply(draft);
     if (focus) root.querySelector(focus)?.focus();
   }
+  const namesOk = () => draft.personalTags.every(t => t.name.trim());
   const status = text => { const n = root.querySelector('[data-cal-status]'); if (n) n.textContent = text; };
 
   async function api(method, payload) {
@@ -86,6 +105,7 @@
     if (t.matches('[data-cal-save]')) {
       busy = true; t.disabled = true; status('저장하는 중입니다.');
       try {
+        draft.personalTags.forEach(x => { x.name = x.name.trim(); });
         const result = await api('PUT', {config: draft, expectedRevision: revision});
         saved = clone(result.config); draft = clone(result.config); revision = result.revision;
         render(); status('저장했습니다. Calendar에 바로 반영됩니다.');
@@ -108,8 +128,19 @@
     }
     const input = t.closest('.cal-set-color input');
     if (!input) return;
-    draft.colors[input.name.slice('color-'.length)] = input.value;
+    if (input.name.startsWith('tag-color-')) draft.personalTags.find(x => x.id === input.name.slice('tag-color-'.length)).color = input.value;
+    else draft.colors[input.name.slice('color-'.length)] = input.value;
     render(`[name="${input.name}"][value="${input.value}"]`);
+  });
+
+  // Typing a category name only updates the save button, so the field keeps its focus.
+  root.addEventListener('input', event => {
+    const id = event.target.dataset.tagName;
+    if (!id) return;
+    draft.personalTags.find(x => x.id === id).name = event.target.value;
+    const ok = namesOk();
+    root.querySelector('[data-cal-save]').disabled = !(changed() && ok);
+    status(!ok ? '분류 이름을 비워 둘 수 없습니다.' : changed() ? '저장하지 않은 변경이 있습니다.' : '');
   });
 
   (async () => {

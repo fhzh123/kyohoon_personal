@@ -24,7 +24,7 @@ function mascotSettings() {
 }
 export function settingsPage({authenticated=false,manageHome=false}={}){
   const content=(tab,label)=>authenticated?`<p class="paper-subtle">${label} 설정을 불러오는 중입니다.</p>`:loginGate(tab);
-  return shell('설정',`<link rel="stylesheet" href="/paper.css?v=20261120-1"><link rel="stylesheet" href="/settings.css?v=20261120-1"><link rel="stylesheet" href="/home-mascot-settings.css?v=20261128-1"><link rel="stylesheet" href="/personal.css?v=20261116-3">${manageHome ? '<link rel="stylesheet" href="/calendar/calendar-settings.css?v=20261129-2">' : ''}<div class="paper-shell">
+  return shell('설정',`<link rel="stylesheet" href="/paper.css?v=20261120-1"><link rel="stylesheet" href="/settings.css?v=20261120-1"><link rel="stylesheet" href="/home-mascot-settings.css?v=20261128-1"><link rel="stylesheet" href="/personal.css?v=20261116-3">${manageHome ? '<link rel="stylesheet" href="/calendar/calendar-settings.css?v=20261129-3">' : ''}<div class="paper-shell">
   ${authenticated?privateHeader():publicHeader()}
   <main id="main" class="settings-main paper-main"><a class="paper-back" id="settings-return" href="/">← 돌아가기</a>
   <div class="settings-heading"><p class="paper-eyebrow">PREFERENCES</p><h1>설정</h1><p>화면과 배경, LLM 사용 환경을 설정합니다.</p></div>
@@ -51,7 +51,7 @@ export function settingsPage({authenticated=false,manageHome=false}={}){
     </section>
     ${mascotSettings()}</section>` : ''}
     ${manageHome ? `<section id="calendar" class="settings-panel" hidden>
-    <div class="settings-section-title"><h2>캘린더</h2><p>Calendar에서 캘린더가 놓이는 순서와 색, Paper에 넣을 학회 마감을 정합니다.<br>위에 있는 캘린더가 같은 시각의 일정과 종일 일정에서 먼저 보입니다.</p></div>
+    <div class="settings-section-title"><h2>캘린더</h2><p>Calendar에서 캘린더가 놓이는 순서와 색, Personal 분류, Paper에 넣을 학회 마감을 정합니다.<br>위에 있는 캘린더가 같은 시각의 일정과 종일 일정에서 먼저 보입니다.</p></div>
     <div class="cal-settings" data-calendar-settings aria-busy="true"><p class="paper-subtle">캘린더 설정을 불러오는 중입니다.</p></div>
     </section>` : ''}
     <section id="background" class="settings-panel" hidden><div id="background-controls" class="background-settings" data-authenticated="${authenticated}">${content('background','배경')}</div></section>
@@ -59,6 +59,6 @@ export function settingsPage({authenticated=false,manageHome=false}={}){
   </div></div></main>${footer()}</div>
   <template id="settings-login-template">${loginGate('llm')}</template>
   <div id="settings-status" class="paper-toast" role="status" aria-live="polite" hidden></div>
-  ${manageHome ? '<script src="/home-title.js?v=1" defer></script><script src="/calendar/calendar-palette.js?v=20261129-1" defer></script><script src="/calendar/calendar-settings.js?v=20261129-2" defer></script>' : ''}<script src="/settings.js?v=20261128-2" defer></script><script src="/appearance-settings.js?v=20261115-3" defer></script>`,'settings',{manageHome});
+  ${manageHome ? '<script src="/home-title.js?v=1" defer></script><script src="/calendar/calendar-palette.js?v=20261129-3" defer></script><script src="/calendar/calendar-settings.js?v=20261129-3" defer></script>' : ''}<script src="/settings.js?v=20261128-2" defer></script><script src="/appearance-settings.js?v=20261115-3" defer></script>`,'settings',{manageHome});
 }
 

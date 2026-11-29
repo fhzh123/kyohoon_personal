@@ -26,6 +26,7 @@ create table public.calendar_events (
   ends_at timestamptz not null,
   place text not null default '' check (char_length(place) <= 200),
   note text not null default '' check (char_length(note) <= 4000),
+  tag text not null default '' check (tag in ('', 't1', 't2', 't3')), -- Personal category (calendar-personal-tags.sql)
   revision uuid not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

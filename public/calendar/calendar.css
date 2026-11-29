@@ -7,6 +7,10 @@
   --cal-paper: #a16207;  --cal-paper-ink: #7a4a05;
   --cal-personal: #0f7a5c; --cal-personal-ink: #0b5e47;
   --cal-holiday: #d92d20; --cal-holiday-ink: #c0271b;
+  --cal-personal-t2: #c0267a; --cal-personal-t2-ink: #9f1f65;
+  --cal-personal-t3: #1e3a8a; --cal-personal-t3-ink: #172f6e;
+  --cal-skel: color-mix(in srgb, var(--k-ink) 7%, transparent);
+  --cal-skel-hi: color-mix(in srgb, var(--k-ink) 13%, transparent);
   --cal-sat: var(--k-cobalt-text);
   --cal-fill: 13%;
   --cal-today-col: color-mix(in srgb, var(--k-cobalt) 4%, transparent);
@@ -22,6 +26,10 @@ html[data-theme="dark"] .cal-shell {
   --cal-paper: #e5a93b;  --cal-paper-ink: #f0c778;
   --cal-personal: #4cc79f; --cal-personal-ink: #85dcbf;
   --cal-holiday: #ff7b72; --cal-holiday-ink: #ff9b94;
+  --cal-personal-t2: #f27bb8; --cal-personal-t2-ink: #f7a6cf;
+  --cal-personal-t3: #8fa3e6; --cal-personal-t3-ink: #b7c4f0;
+  --cal-skel: color-mix(in srgb, var(--k-ink) 9%, transparent);
+  --cal-skel-hi: color-mix(in srgb, var(--k-ink) 16%, transparent);
   --cal-fill: 20%;
   --cal-today-col: color-mix(in srgb, var(--k-cobalt) 7%, transparent);
 }
@@ -29,6 +37,9 @@ html[data-theme="dark"] .cal-shell {
 .cal-shell [data-cal="paper"] { --c: var(--cal-paper); --c-ink: var(--cal-paper-ink); }
 .cal-shell [data-cal="personal"] { --c: var(--cal-personal); --c-ink: var(--cal-personal-ink); }
 .cal-shell [data-cal="holiday"] { --c: var(--cal-holiday); --c-ink: var(--cal-holiday-ink); }
+/* Personal categories from Settings: t1 is Personal's own colour, t2 and t3 have their own. */
+.cal-shell [data-cal="personal"][data-tag="t2"] { --c: var(--cal-personal-t2); --c-ink: var(--cal-personal-t2-ink); }
+.cal-shell [data-cal="personal"][data-tag="t3"] { --c: var(--cal-personal-t3); --c-ink: var(--cal-personal-t3-ink); }
 
 .cal-shell .site-footer { margin-top: 0; }
 :where(.cal-shell) button { font: inherit; color: inherit; touch-action: manipulation; }
@@ -412,6 +423,7 @@ html[data-theme="dark"] .cal-editor::backdrop { background: rgb(0 0 0 / .5); }
 }
 .cal-editor input.cal-editor-name:focus { box-shadow: none; border-color: var(--k-cobalt); }
 .cal-editor-cals { display: flex; gap: 8px; flex-wrap: wrap; }
+.cal-editor-tags .cal-editor-cal { font-size: .8125rem; }
 .cal-editor-cal {
   display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 14px 0 12px;
   border: 1px solid var(--k-line); border-radius: 999px; cursor: pointer;
@@ -504,17 +516,8 @@ html[data-theme="dark"] .cal-editor::backdrop { background: rgb(0 0 0 / .5); }
 }
 
 /* ---------------------------------------------------------------- conference deadlines
-   Read-only Paper events from the AI conference deadline page: a thin outline and the Korea-time
-   deadline before the title, so they read apart from the Paper events written here. */
-.cal-event[data-origin="deadline"][data-kind="bar"] {
-  background: color-mix(in srgb, var(--c) calc(var(--cal-fill) - 4%), var(--k-sheet));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
-  gap: 4px;
-}
-.cal-event[data-origin="deadline"][data-kind="bar"].is-open { box-shadow: 0 0 0 2px var(--c); }
-/* The time matters more than the rest of the name (a 23:59 AoE deadline is the next evening in Korea),
-   so it stays in every view, on a phone too, and the title gives way first. */
-.cal-event[data-origin="deadline"][data-kind="bar"] .cal-event-time { flex: none; font-variant-numeric: tabular-nums; }
+   Read-only Paper events from the AI conference deadline page. They are drawn like any timed
+   Outlook event (a dot, the Korea-time moment, the title); only the popover tells them apart. */
 .cal-source.is-sub { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; min-height: 32px; padding-left: 34px; }
 .cal-source.is-sub .cal-source-name { font-size: .875rem; font-weight: 500; }
 .cal-source.is-sub:has(input:disabled) { opacity: .5; cursor: default; }
@@ -526,6 +529,27 @@ html[data-theme="dark"] .cal-editor::backdrop { background: rgb(0 0 0 / .5); }
 }
 .cal-pop-link:hover { border-color: var(--k-ink); }
 .cal-pop-source.is-warning { color: var(--cal-holiday-ink); }
-@media (max-width: 640px) {
-  .cal-event[data-origin="deadline"][data-kind="bar"] .cal-event-time { display: inline; }
+
+/* ---------------------------------------------------------------- skeleton
+   The first load draws the real grid with grey placeholders where events will be. */
+.cal-skel {
+  position: relative; z-index: 1; display: block; align-self: center;
+  width: var(--w, 70%); height: 12px; margin: 0 8px; border-radius: 6px;
+  background: linear-gradient(90deg, var(--cal-skel) 30%, var(--cal-skel-hi) 50%, var(--cal-skel) 70%) 0 0 / 300% 100%;
+  animation: cal-shimmer 1.6s ease-in-out infinite;
 }
+/* In the time grid a placeholder sits on the hour lines, so it gets the sheet underneath. */
+.cal-skel-block {
+  position: absolute; left: 3px; right: 3px; width: auto; height: auto; margin: 0; border-radius: 8px;
+  background: linear-gradient(90deg, var(--cal-skel) 30%, var(--cal-skel-hi) 50%, var(--cal-skel) 70%) 0 0 / 300% 100%, var(--k-sheet);
+}
+.cal-skel-list { display: grid; gap: 14px; margin-top: 16px; }
+.cal-skel-list > div { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; }
+.cal-skel-list .cal-skel { margin: 0; height: 14px; }
+.cal-skel-list .cal-skel:first-child { width: 38px; }
+.cal-skel-row { display: flex; align-items: center; min-height: 34px; }
+.cal-skel-row .cal-skel { margin: 0; height: 13px; }
+.cal-year[data-loading] .cal-yday { background: linear-gradient(90deg, var(--cal-skel) 30%, var(--cal-skel-hi) 50%, var(--cal-skel) 70%) 0 0 / 300% 100%; animation: cal-shimmer 1.6s ease-in-out infinite; }
+@keyframes cal-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (max-width: 640px) { .cal-skel { height: 10px; margin: 0 3px; } }
+@media (prefers-reduced-motion: reduce) { .cal-skel, .cal-year[data-loading] .cal-yday { animation: none; } }

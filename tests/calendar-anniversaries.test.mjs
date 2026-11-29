@@ -14,11 +14,12 @@ const DAY = 864e5;
 const NOW = Date.UTC(2026, 10, 28, 3);
 const source = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
 
-test('the two birthdays come back every year in Personal and cannot be edited', () => {
+test('the birthdays and the wedding anniversary come back every year in Personal and cannot be edited', () => {
   const list = anniversaryEvents({from: NOW - 400 * DAY, to: NOW + 400 * DAY});
-  assert.deepEqual(list.map(e => `${e.start} ${e.title}`), ['2025-11-08 아내 생일', '2025-11-11 내 생일', '2026-11-08 아내 생일', '2026-11-11 내 생일', '2027-11-08 아내 생일', '2027-11-11 내 생일']);
+  assert.deepEqual(list.map(e => `${e.start} ${e.title}`), ['2025-11-08 아내 생일', '2025-11-11 내 생일', '2026-05-30 결혼기념일', '2026-11-08 아내 생일', '2026-11-11 내 생일', '2027-05-30 결혼기념일', '2027-11-08 아내 생일', '2027-11-11 내 생일']);
   for (const e of list) {
-    assert.deepEqual([e.cal, e.origin, e.editable, e.allDay], ['personal', 'anniversary', false, true]);
+    // All of them are in the second Personal category (기념일, pink by default).
+    assert.deepEqual([e.cal, e.tag, e.origin, e.editable, e.allDay], ['personal', 't2', 'anniversary', false, true]);
     assert.equal(Date.parse(e.end) - Date.parse(e.start), DAY);
   }
   // A window that ends at midnight Korea time on Nov 8 (Nov 7 15:00 UTC) leaves that day out.
@@ -41,7 +42,7 @@ test('the events API always adds them, and they cannot be changed or deleted thr
   };
   const {body} = await call('GET', '/api/calendar/events');
   const mine = body.events.filter(e => e.origin === 'anniversary');
-  assert.equal(mine.length, 6);
+  assert.equal(mine.length, 8);
   assert.equal((await call('PATCH', `/api/calendar/entries/${mine[0].id}`, {})).status, 404);
   assert.equal((await call('DELETE', `/api/calendar/entries/${mine[0].id}`)).status, 404);
 });
@@ -60,6 +61,7 @@ test('the calendar shows a birthday without edit or delete buttons', async () =>
     const bar = d.querySelector('.cal-month .cal-event[data-event="anniversary:my-birthday-2026"]');
     assert.ok(bar, 'birthday drawn on Nov 11');
     assert.equal(bar.dataset.cal, 'personal');
+    assert.equal(bar.dataset.tag, 't2');
     assert.equal(bar.closest('.cal-week').querySelector('[data-day="2026-11-11"]')?.style.gridColumn, bar.style.gridColumn.split(' ')[0]);
     bar.click();
     const pop = d.querySelector('[data-cal-pop]');
@@ -67,6 +69,7 @@ test('the calendar shows a birthday without edit or delete buttons', async () =>
     assert.equal(pop.querySelector('[data-pop-edit]'), null);
     assert.equal(pop.querySelector('[data-pop-delete]'), null);
     assert.match(pop.textContent, /매년/);
+    assert.match(pop.querySelector('.cal-pop-cal').textContent, /Personal\s*기념일/);
   } finally { w.close(); }
 });
 

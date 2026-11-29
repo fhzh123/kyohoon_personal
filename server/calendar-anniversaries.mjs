@@ -1,7 +1,10 @@
 // Dates that come back every year and never change, shown in Personal as read-only all-day events.
 // They live here on the server, behind the owner-only events API, and not in the public page script,
 // so the dates are not visible to anyone reading the site's source.
+// They all go in the Personal category `t2` (기념일, pink by default; see PERSONAL_TAGS in calendar-routes.mjs).
+export const ANNIVERSARY_TAG = 't2';
 export const ANNIVERSARIES = [
+  {id: 'wedding-anniversary', month: 5, day: 30, title: '결혼기념일'},
   {id: 'wife-birthday', month: 11, day: 8, title: '아내 생일'},
   {id: 'my-birthday', month: 11, day: 11, title: '내 생일'},
 ];
@@ -20,7 +23,7 @@ export function anniversaryEvents({from, to}) {
       const next = new Date(Date.UTC(year, a.month - 1, a.day + 1));
       out.push({
         id: `anniversary:${a.id}-${year}`,
-        cal: 'personal', origin: 'anniversary', editable: false, allDay: true,
+        cal: 'personal', tag: ANNIVERSARY_TAG, origin: 'anniversary', editable: false, allDay: true,
         title: a.title,
         start: `${year}-${pad(a.month)}-${pad(a.day)}`,
         end: `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`,

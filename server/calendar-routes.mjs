@@ -17,15 +17,20 @@ export const CALENDAR_FEEDS = [
 export const OWN_CALENDARS = ['personal', 'paper'];
 export const CALENDAR_IDS = ['personal', 'work', 'paper'];
 // Must match the keys in public/calendar/calendar-palette.js.
-export const PALETTE_KEYS = ['green', 'cobalt', 'amber', 'red', 'violet', 'teal', 'pink', 'orange', 'olive', 'slate'];
+export const PALETTE_KEYS = ['green', 'cobalt', 'navy', 'amber', 'red', 'violet', 'teal', 'pink', 'orange', 'olive', 'slate'];
+// Personal has three categories, each event picks one. `t1` is the calendar itself and uses the
+// Personal colour; `t2` and `t3` have their own. Fixed anniversaries go in `t2`.
+export const PERSONAL_TAGS = ['t1', 't2', 't3'];
+export const DEFAULT_PERSONAL_TAGS = [{id: 't1', name: '기본'}, {id: 't2', name: '기념일', color: 'pink'}, {id: 't3', name: '약속', color: 'navy'}];
 // `deadlines`: AI conference deadlines added to Paper (server/calendar-deadlines.mjs).
-export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, deadlines: DEFAULT_DEADLINE_SETTINGS};
+export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, personalTags: DEFAULT_PERSONAL_TAGS, deadlines: DEFAULT_DEADLINE_SETTINGS};
 
 const CACHE_MS = 5 * 60e3;
 const MAX_BYTES = 8 * 1024 * 1024;
 const DAY = 864e5;
 const ZONE = 'Asia/Seoul'; // all-day dates are kept as Korea-time midnights
 const EVENT_COLUMNS = 'id,cal,title,all_day,starts_at,ends_at,place,note,revision';
+const TAG_RETRY_MS = 5 * 60e3; // how long to skip the tag column after the database said it has none
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const fail = (message, status = 400, code) => Object.assign(new Error(message), {status, calendarMessage: message, code});
@@ -76,7 +81,10 @@ export function validateEntry(input) {
   }
   if (end <= start) throw fail('끝나는 시간이 시작보다 늦어야 합니다.');
   if (end - start > 400 * DAY) throw fail('일정은 400일까지 잡을 수 있습니다.');
-  return {cal: input.cal, title, all_day: allDay, starts_at: start.toISOString(), ends_at: end.toISOString(), place, note};
+  // Paper has no categories; a Personal event without one goes in the first.
+  if (input.tag != null && input.tag !== '' && !PERSONAL_TAGS.includes(input.tag)) throw fail('Personal 분류를 확인해 주세요.');
+  const tag = input.cal === 'personal' ? input.tag || PERSONAL_TAGS[0] : '';
+  return {cal: input.cal, title, all_day: allDay, starts_at: start.toISOString(), ends_at: end.toISOString(), place, note, tag};
 }
 
 export function validateCalendarSettings(value) {
@@ -89,7 +97,23 @@ export function validateCalendarSettings(value) {
     out[id] = colors[id];
   }
   const deadlines = cleanDeadlineSettings(value.deadlines, () => fail('학회 마감 연동 설정을 확인해 주세요.'));
-  return {order: [...order], colors: out, deadlines};
+  return {order: [...order], colors: out, personalTags: cleanPersonalTags(value.personalTags), deadlines};
+}
+/** Names and colours of the three Personal categories. A row saved before they existed gets the defaults. */
+export function cleanPersonalTags(value) {
+  if (value == null) return structuredClone(DEFAULT_PERSONAL_TAGS);
+  const bad = () => fail('Personal 분류를 확인해 주세요.');
+  if (!Array.isArray(value) || value.length !== PERSONAL_TAGS.length) throw bad();
+  return PERSONAL_TAGS.map((id, i) => {
+    const tag = value[i];
+    if (!tag || tag.id !== id || typeof tag.name !== 'string') throw bad();
+    const name = tag.name.trim();
+    if (!name) throw fail('Personal 분류 이름을 입력해 주세요.');
+    if (name.length > 20) throw fail('Personal 분류 이름은 20자까지 쓸 수 있습니다.');
+    if (i === 0) return {id, name};
+    if (!PALETTE_KEYS.includes(tag.color)) throw bad();
+    return {id, name, color: tag.color};
+  });
 }
 const settingsOrDefault = config => { try { return validateCalendarSettings(config); } catch { return structuredClone(DEFAULT_CALENDAR_SETTINGS); } };
 
@@ -100,6 +124,7 @@ export function rowToEvent(row) {
     id: 'own:' + row.id, uid: row.id, cal: row.cal, title: row.title, allDay,
     start: allDay ? instantToDate(row.starts_at) : new Date(row.starts_at).toISOString(),
     end: allDay ? instantToDate(row.ends_at) : new Date(row.ends_at).toISOString(),
+    ...(row.cal === 'personal' ? {tag: PERSONAL_TAGS.includes(row.tag) ? row.tag : PERSONAL_TAGS[0]} : {}),
     ...(row.place ? {place: row.place} : {}), ...(row.note ? {note: row.note} : {}),
     revision: row.revision, editable: true,
   };
@@ -108,27 +133,43 @@ export function rowToEvent(row) {
 // ---------------------------------------------------------------- storage
 // Signed in through Supabase: two owner-only tables (supabase/calendar.sql).
 // The local preview server: one JSON file under private/.
-function supabaseStore({authFetch, bearer, token}) {
+// The `tag` column (Personal categories) comes with supabase/calendar-personal-tags.sql. Until that
+// has run, events are read and saved without it, and the check is tried again every few minutes.
+let tagMissingAt = -Infinity;
+export const resetTagColumnCheck = () => { tagMissingAt = -Infinity; };
+function supabaseStore({authFetch, bearer, token, clock = Date.now}) {
   const call = async (p, options = {}) => {
     const response = await authFetch(p, {...options, headers: {...bearer(token), ...options.headers}});
     if (response.status === 404 || response.status === 400) {
       const detail = await response.clone().json().catch(() => ({}));
       if (detail.code === 'PGRST205' || detail.code === '42P01') throw fail('일정 저장소가 아직 준비되지 않았습니다.', 503, 'store_missing');
+      if ((detail.code === '42703' || detail.code === 'PGRST204') && /\btag\b/.test(String(detail.message))) throw fail('일정 저장소에 분류 칸이 아직 없습니다.', 503, 'tag_missing');
     }
     if (response.status === 409) throw fail('같은 일정이 이미 있습니다.', 409, 'conflict');
     if (!response.ok) throw fail('일정 저장소에 연결하지 못했습니다.', 503);
     return response;
   };
   const json = {'Content-Type': 'application/json', Prefer: 'return=representation'};
+  const withTag = async run => {
+    if (clock() - tagMissingAt < TAG_RETRY_MS) return run(false);
+    try { return await run(true); } catch (error) {
+      if (error.code !== 'tag_missing') throw error;
+      tagMissingAt = clock();
+      return run(false);
+    }
+  };
+  const strip = (row, tags) => { if (tags) return row; const {tag, ...rest} = row; return rest; };
   return {
-    async list(from, to) {
-      const q = `select=${EVENT_COLUMNS}&ends_at=gt.${encodeURIComponent(from)}&starts_at=lt.${encodeURIComponent(to)}&order=starts_at.asc&limit=5000`;
-      return (await call('/rest/v1/calendar_events?' + q)).json();
+    get tags() { return clock() - tagMissingAt >= TAG_RETRY_MS; },
+    list(from, to) {
+      return withTag(async tags => {
+        const q = `select=${EVENT_COLUMNS}${tags ? ',tag' : ''}&ends_at=gt.${encodeURIComponent(from)}&starts_at=lt.${encodeURIComponent(to)}&order=starts_at.asc&limit=5000`;
+        return (await call('/rest/v1/calendar_events?' + q)).json();
+      });
     },
-    async create(row) { return (await (await call('/rest/v1/calendar_events', {method: 'POST', headers: json, body: JSON.stringify(row)})).json())[0]; },
-    async update(id, expected, row) {
-      const rows = await (await call(`/rest/v1/calendar_events?id=eq.${id}&revision=eq.${expected}`, {method: 'PATCH', headers: json, body: JSON.stringify(row)})).json();
-      return rows[0] || null;
+    create(row) { return withTag(async tags => (await (await call('/rest/v1/calendar_events', {method: 'POST', headers: json, body: JSON.stringify(strip(row, tags))})).json())[0]); },
+    update(id, expected, row) {
+      return withTag(async tags => (await (await call(`/rest/v1/calendar_events?id=eq.${id}&revision=eq.${expected}`, {method: 'PATCH', headers: json, body: JSON.stringify(strip(row, tags))})).json())[0] || null);
     },
     async remove(id) { return (await (await call(`/rest/v1/calendar_events?id=eq.${id}`, {method: 'DELETE', headers: json})).json())[0] || null; },
     async exists(id) { return (await (await call(`/rest/v1/calendar_events?id=eq.${id}&select=id`)).json()).length > 0; },
@@ -151,6 +192,7 @@ function localStore(file) {
   const write = async state => { await mkdir(path.dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(state), {mode: 0o600}); await rename(file + '.tmp', file); };
   const change = fn => { const r = writes.then(async () => { const state = await read(); const out = fn(state); await write(state); return out; }); writes = r.catch(() => {}); return r; };
   return {
+    tags: true,
     async list(from, to) { return (await read()).events.filter(e => e.ends_at > from && e.starts_at < to).sort((a, b) => a.starts_at.localeCompare(b.starts_at)); },
     create: row => change(state => { state.events.push(row); return row; }),
     update: (id, expected, row) => change(state => { const i = state.events.findIndex(e => e.id === id && e.revision === expected); if (i < 0) return null; state.events[i] = {...state.events[i], ...row}; return state.events[i]; }),
@@ -219,7 +261,7 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
       const access = await authorize(req, res).catch(() => null);
       if (!access) throw fail('로그인 후 일정을 볼 수 있습니다.', 401);
       if (!canManageHomeSettings(access)) throw fail('이 일정은 소유자만 볼 수 있습니다.', 403);
-      const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token});
+      const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token, clock});
 
       if (p === '/api/calendar/events') {
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
@@ -236,7 +278,7 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
           ...feed,
           events: [...feed.events, ...own.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})],
           deadlines: deadlines ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule} : null,
-          store: own.ready ? {ready: true} : {ready: false, message: own.message},
+          store: own.ready ? {ready: true, tags: store.tags} : {ready: false, message: own.message},
           settings: {config, revision: settings?.revision ?? null},
         });
         return true;
@@ -249,7 +291,7 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
           return true;
         }
         if (req.method !== 'PUT') throw fail('허용되지 않은 요청입니다.', 405);
-        const input = await readJson(req, 4000);
+        const input = await readJson(req, 6000);
         const config = validateCalendarSettings(input.config);
         const expected = input.expectedRevision ?? null;
         if (expected !== null && !UUID.test(expected)) throw fail('설정 버전을 확인해 주세요.');
