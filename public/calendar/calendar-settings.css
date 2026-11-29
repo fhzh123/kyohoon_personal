@@ -75,6 +75,15 @@ html[data-theme="dark"] .cal-set-color span { background: var(--sw-dark); }
 .cal-set-dl-box { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
 .cal-set-dl-box[disabled] { opacity: .45; }
 .cal-set-dl-box legend { padding: 0; margin-bottom: 8px; font-size: .8125rem; font-weight: 600; color: var(--k-graphite); }
+.cal-set-dl-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; }
+.cal-set-dl-bulk { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; }
+.cal-set-bulk {
+  min-height: 30px; padding: 0 10px; border: 1px solid var(--k-line); border-radius: 8px;
+  background: var(--k-sheet); color: var(--k-ink); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer;
+}
+.cal-set-bulk:hover:not(:disabled) { border-color: var(--k-ink); }
+.cal-set-bulk:disabled { opacity: .45; cursor: default; }
+.cal-set-dl-bulk small { margin-left: 2px; font-size: .75rem; color: var(--k-graphite); font-variant-numeric: tabular-nums; }
 .cal-set-dl-group { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 6px 0; }
 .cal-set-dl-group + .cal-set-dl-group { border-top: 1px dashed var(--k-line); }
 .cal-set-dl-cat { padding-top: 7px; font-size: .8125rem; color: var(--k-graphite); }

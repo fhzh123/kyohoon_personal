@@ -38,8 +38,10 @@ test('deadlines become read-only all-day Paper events on their Korea-time date',
   assert.equal(abstract.deadline.kst, '20:59');
   assert.equal(abstract.deadline.original, '2027-01-23 23:59 AoE (UTC-12)');
   assert.equal(abstract.deadline.link, 'https://icml.cc/Conferences/2027');
-  assert.equal(list[2].deadline.original, '2027-03-20 AoE (UTC-12)');
-  assert.equal(list[2].deadline.dateOnly, true);
+  // No announced time: 23:59 AoE, shown as such with no extra note, and 20:59 the next day in Seoul.
+  assert.equal(list[2].deadline.original, '2027-03-20 23:59 AoE (UTC-12)');
+  assert.equal(list[2].deadline.kst, '20:59');
+  assert.equal(list[2].start, '2027-03-21');
   assert.equal(list.at(-1).deadline.link, undefined, 'only http(s) links reach the page');
   assert.equal(new Set(list.map(e => e.id)).size, list.length);
   // A deadline without a date (TBA) and one outside the window are left out.
@@ -106,7 +108,11 @@ test('the calendar marks deadlines, explains them and can hide them apart from P
   try {
     const bar = d.querySelector('.cal-event[data-origin="deadline"]');
     assert.ok(bar, 'deadline bar drawn');
-    assert.ok(bar.querySelector('.cal-flag'));
+    // The Korea-time deadline leads the bar in the month view; there is no flag icon any more.
+    const monthBar = d.querySelector('.cal-month .cal-event[data-origin="deadline"][data-kind="bar"]');
+    assert.equal(monthBar.querySelector('.cal-event-time')?.textContent, '20:59');
+    assert.ok(monthBar.querySelector('.cal-event-time').compareDocumentPosition(monthBar.querySelector('.cal-event-title')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.equal(d.querySelector('.cal-flag'), null);
     bar.click();
     const pop = d.querySelector('[data-cal-pop]');
     assert.match(pop.textContent, /학회 마감/);
