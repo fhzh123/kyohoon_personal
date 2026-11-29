@@ -20,7 +20,10 @@ function selectTab(){
   window.AtlasTheme?.refresh();
 }
 const returnLink=$('#settings-return');try{const u=new URL(new URLSearchParams(location.search).get('returnTo')||'/',location.origin);if(u.origin===location.origin&&/^\/(?:$|paper(?:\/|$)|resume(?:\/|$)|work(?:\/|$)|personal(?:\/|$)|calendar(?:\/|$))/.test(u.pathname))returnLink.href=u.pathname+u.search+u.hash;}catch{}
-window.SettingsAccess={render(tab){const fragment=$('#settings-login-template').content.cloneNode(true);fragment.querySelector('[data-access-description]').textContent=tab==='background'?'배경 이미지를 바꾸고 움직임 속도를 조절하려면 로그인해 주세요.':'API 키와 모델 설정은 로그인 후 이용할 수 있습니다.';fragment.querySelector('[data-access-login]').href='/login?next='+encodeURIComponent('/settings'+location.search+'#'+tab);const holder=document.createElement('div');holder.append(fragment);return holder.innerHTML;}};
+// The login line under the heading follows the open tab and says so when a session has run out.
+function loginStateLink(){const link=$('[data-login-state-link]'),tab=location.hash.slice(1)||'appearance';if(link)link.href='/login?next='+encodeURIComponent('/settings'+location.search+'#'+tab);}
+window.addEventListener('hashchange',loginStateLink);loginStateLink();
+window.SettingsAccess={markExpired(){const state=$('[data-login-state]');if(!state||state.dataset.loginState==='expired')return;state.dataset.loginState='expired';state.querySelector('[data-login-state-text]').textContent='로그인이 만료되었습니다';if(!state.querySelector('[data-login-state-link]'))state.insertAdjacentHTML('beforeend','<a data-login-state-link href="#">다시 로그인</a>');loginStateLink();},render(tab){const fragment=$('#settings-login-template').content.cloneNode(true);fragment.querySelector('[data-access-description]').textContent=tab==='background'?'배경 이미지를 바꾸고 움직임 속도를 조절하려면 로그인해 주세요.':'API 키와 모델 설정은 로그인 후 이용할 수 있습니다.';fragment.querySelector('[data-access-login]').href='/login?next='+encodeURIComponent('/settings'+location.search+'#'+tab);const holder=document.createElement('div');holder.append(fragment);return holder.innerHTML;}};
 window.addEventListener('hashchange',selectTab);selectTab();
   // Reasoning Effort: the provider's current levels, or any value typed in, in case the scheme changes later.
   function effortField(p){
@@ -49,7 +52,7 @@ if(a==='retry')await init();
 }catch(error){notice(error.message,true);}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();if(data?.role==='editor')saveSettings().catch(e=>notice(e.message,true));}});
 window.addEventListener('beforeunload',e=>{if(settingsDirty||busy){e.preventDefault();e.returnValue='';}});
-async function init(){if(app.dataset.authenticated==='false'){app.innerHTML=window.SettingsAccess.render('llm');app.setAttribute('aria-busy','false');return;}try{data=await api('/api/settings/llm');renderSettings();if(data.role!=='editor'){for(const n of app.querySelectorAll('input,select,textarea,button'))n.disabled=true;app.insertAdjacentHTML('afterbegin','<p class="paper-subtle">읽기 전용 계정입니다.</p>');}}catch(e){app.innerHTML=e.status===401?window.SettingsAccess.render('llm'):'<h2>LLM 설정</h2><p>'+esc(e.message)+'</p>'+btn('다시 불러오기','retry');}app.setAttribute('aria-busy','false');}
+async function init(){if(app.dataset.authenticated==='false'){app.innerHTML=window.SettingsAccess.render('llm');app.setAttribute('aria-busy','false');return;}try{data=await api('/api/settings/llm');renderSettings();if(data.role!=='editor'){for(const n of app.querySelectorAll('input,select,textarea,button'))n.disabled=true;app.insertAdjacentHTML('afterbegin','<p class="paper-subtle">읽기 전용 계정입니다.</p>');}}catch(e){if(e.status===401)window.SettingsAccess.markExpired();app.innerHTML=e.status===401?window.SettingsAccess.render('llm'):'<h2>LLM 설정</h2><p>'+esc(e.message)+'</p>'+btn('다시 불러오기','retry');}app.setAttribute('aria-busy','false');}
 
 function initMascotSettings() {
   const section = document.querySelector('[data-mascot-settings]');

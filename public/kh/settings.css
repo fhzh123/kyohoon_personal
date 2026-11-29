@@ -193,3 +193,29 @@ html[data-theme] body[data-surface="settings"] .paper-toast { border: 1px solid 
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body[data-surface="settings"] .settings-main :is(.paper-btn, .appearance-option, input, select) { transition: none; }
 }
+
+/* Login state under the heading: green when signed in, amber when not or expired. */
+html[data-theme] body[data-surface="settings"] .settings-login-state { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; padding: 6px 12px; border: 1px solid var(--k-line); border-radius: 999px; font-size: .8125rem; line-height: 1.4; color: var(--k-graphite); }
+html[data-theme] body[data-surface="settings"] .settings-login-dot { width: 8px; height: 8px; border-radius: 50%; background: #d39a2c; flex: none; }
+html[data-theme] body[data-surface="settings"] .settings-login-state[data-login-state="in"] .settings-login-dot { background: #2fa36b; }
+html[data-theme] body[data-surface="settings"] .settings-login-state a { color: var(--k-cobalt-text); font-weight: 600; }
+
+/* Background settings seen without logging in: real values, locked controls, one login line. */
+html[data-theme] body[data-surface="settings"] .background-guest { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 24px; padding: 14px 16px; border: 1px solid var(--k-line); border-radius: 10px; background: var(--k-sunk); }
+html[data-theme] body[data-surface="settings"] .background-guest p { margin: 0; font-size: .875rem; line-height: 1.6; color: var(--k-ink); }
+html[data-theme] body[data-surface="settings"] .background-guest .paper-btn { flex: none; }
+html[data-theme] body[data-surface="settings"] #background-controls [data-locked] { opacity: 1; cursor: pointer; }
+html[data-theme] body[data-surface="settings"] #background-controls input[type=range][data-locked] { filter: saturate(.4); }
+@media (max-width: 540px) {
+  html[data-theme] body[data-surface="settings"] .background-guest { flex-direction: column; align-items: stretch; }
+}
+
+/* Asked to log in when a locked control is touched. */
+html[data-theme] body[data-surface="settings"] .settings-login-dialog { width: min(560px, calc(100vw - 32px)); padding: 24px 28px; border: 1px solid var(--k-line); border-radius: 16px; background: var(--k-sheet); color: var(--k-ink); }
+html[data-theme] body[data-surface="settings"] .settings-login-dialog::backdrop { background: rgb(0 0 0 / .45); }
+html[data-theme] body[data-surface="settings"] .settings-login-dialog .settings-access { padding: 0; }
+html[data-theme] body[data-surface="settings"] .settings-login-dialog .settings-access > img { width: 140px; height: 140px; }
+html[data-theme] body[data-surface="settings"] .settings-login-dialog .paper-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 540px) {
+  html[data-theme] body[data-surface="settings"] .settings-login-dialog .settings-access > img { width: 110px; height: 110px; }
+}

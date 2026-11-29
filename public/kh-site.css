@@ -19,6 +19,13 @@ html[data-theme] {
   accent-color: var(--k-cobalt);
 }
 
+/* Korean breaks between words, not inside them ("주 / 세요"). A word too long for its box
+   still wraps instead of overflowing, and paragraphs avoid a lone last word. */
+html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
+html:lang(ko) body :is(p, li, dd, figcaption, blockquote) { text-wrap: pretty; }
+html:lang(ko) body :is(h1, h2, h3, h4) { text-wrap: balance; }
+:is(pre, code, kbd, samp, textarea) { word-break: normal; }
+
 html[data-theme] body {
   background: var(--k-paper);
   color: var(--k-ink);
