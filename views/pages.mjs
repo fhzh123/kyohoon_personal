@@ -7,8 +7,8 @@ const themeButton = () => `<a class="theme-toggle theme-toggle--icon space-nav-b
 const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><img src="/mascot/face.png" alt="" width="36" height="36"><span>Kyohoon Jin</span></a>';
 const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
-const KH_V = '20261129-1';
-const HOME_V = '20261128-desk-4';
+const KH_V = '20261129-2';
+const HOME_V = '20261129-desk-1';
 export const DEFAULT_HOME_TITLE = '작업실.';
 const KH_PAGES = new Set(['login', 'selectstar', 'personal', 'demos', 'paper', 'settings', 'travel', 'gallery']);
 const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!doctype html>
@@ -83,11 +83,11 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
     <nav class="home-spaces" aria-label="홈페이지 공간">
       ${spaces.map(space => `<a href="${space.href}"${space.pose ? ` data-pose="/mascot/${space.pose}"` : ''}>${space.title}</a>`).join('')}
     </nav>
-    <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? logoutButton() : '<a class="btn header-login" href="/login">로그인</a>'}</nav>
+    <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? logoutButton() : loginButton()}</nav>
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
     <div class="desk-intro">
-      <div class="desk-day"><time class="desk-date" data-desk-date></time><span class="desk-weather" data-desk-weather hidden></span></div>
+      <div class="desk-day"><time class="desk-date" data-desk-date></time><span class="desk-weather" data-desk-weather hidden></span><a class="desk-weather-source" href="https://open-meteo.com/" title="Weather data by Open-Meteo.com" data-desk-weather-source hidden>Open-Meteo</a></div>
       <h1 id="intro-title"${manageHome ? ` data-default-home-title="${DEFAULT_HOME_TITLE}"` : ''}><span data-home-title-text>${DEFAULT_HOME_TITLE.slice(0,-1)}</span><span class="desk-title-period" data-home-title-period>.</span></h1>
     </div>
     <div class="desk-work">
@@ -114,7 +114,7 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
       </div>
     </section>
   </main>
-  <footer class="site-footer"><a href="https://open-meteo.com/en/license" data-desk-weather-source hidden>날씨 · Open-Meteo</a><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>
+  <footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>
   ${manageHome ? `<dialog class="desk-dialog" data-desk-dialog aria-labelledby="desk-dialog-heading">
     <form method="dialog">
       <h2 id="desk-dialog-heading">바로가기 편집</h2>
@@ -160,8 +160,10 @@ export function loginPage({configured, preview, message = '', next = '/'}) {
 </dialog><script src="/auth.js?v=20261118-1" defer></script>`, 'login');
 }
 
-// 모든 화면이 같은 로그아웃 버튼을 씁니다: 아이콘과 글자, 테두리 있는 버튼.
-const logoutButton = () => `<form action="/api/auth/logout" method="post"><button class="logout-button btn btn--secondary" type="submit">${uiIcon('log-out')}<span>로그아웃</span></button></form>`;
+// 모든 화면이 같은 로그아웃 버튼을 씁니다: 테두리 있는 아이콘 버튼, 글자는 화면 낭독기와 툴팁용.
+const logoutButton = () => `<form action="/api/auth/logout" method="post"><button class="logout-button btn btn--secondary" type="submit" title="로그아웃">${uiIcon('log-out')}<span>로그아웃</span></button></form>`;
+// 로그인도 아이콘 하나로 보여 줍니다. 글자는 화면 낭독기와 툴팁에만 남깁니다.
+export const loginButton = (href = '/login') => `<a class="btn header-login" href="${href}" title="로그인">${uiIcon('log-in')}<span>로그인</span></a>`;
 function privateHeader(back = '/', section = '') {
   const space=section||(back==='/personal'?'personal':back==='/paper'?'paper':back==='/work'?'work':'');
   return `<header class="site-header">${brand()}<div class="hub-header-actions">${spaceNavigation(space)}${themeButton()}${logoutButton()}</div></header>`;
@@ -206,7 +208,7 @@ export function workPage(access) {
 }
 
 export function personalPage(access) {
-  const header = access ? privateHeader('/personal') : publicHeader('personal').replace('</div></header>', '<a class="btn" href="/login?next=%2Fpersonal">로그인</a></div></header>');
+  const header = access ? privateHeader('/personal') : publicHeader('personal').replace('</div></header>', loginButton('/login?next=%2Fpersonal') + '</div></header>');
   const cards = [
     {kicker:'기록', title:'여행의 흔적', image:'travel-globe.webp', description:'다녀온 곳의 사진과 이야기를<br>지구본 위에 남깁니다.', meta:'지구본 · 여행 기록', href:'/personal/travel', action:'여행 기록 보기'},
     {kicker:'컬렉션', title:'갤러리', image:'gallery.png', description:'마스코트의 다양한 모습을<br>둘러보고 내려받습니다.', meta:'모아보기 · 8방향 · 걷는 모습', href:'/personal/gallery', action:'갤러리 보기'},
@@ -247,7 +249,7 @@ export function accessDeniedPage({markdown = false, calendar = false, selectstar
 
 export function markdownPage(access) {
   if (!access) {
-    const header = publicHeader('personal').replace('</div></header>', '<a class="btn" href="/login?next=%2Fpersonal%2Fmarkdown">로그인</a></div></header>');
+    const header = publicHeader('personal').replace('</div></header>', loginButton('/login?next=%2Fpersonal%2Fmarkdown') + '</div></header>');
     return shell('마크다운 에디터', `${markdownHead()}<div class="hub-shell md-shell md-shell--gate">${header}${markdownGate()}${footer()}</div>`, 'personal');
   }
   return shell('마크다운 에디터', `${markdownHead()}<div class="hub-shell md-shell">${privateHeader('/personal')}${markdownEditorMain(access)}${footer()}</div>${markdownTail(access)}`, 'personal');

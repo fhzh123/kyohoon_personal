@@ -68,6 +68,11 @@ html[data-theme] a { text-underline-offset: 3px; }
 
 html[data-theme] .site-footer { border-top: 1px solid var(--k-line); color: var(--k-graphite); }
 
+/* Login and logout are icon buttons on every screen; the word stays for screen readers and the tooltip. */
+html[data-theme] :is(.logout-button, .header-login, .ws-logout button, .ws-login) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-theme] :is(.logout-button, .header-login) { position: relative; min-width: 44px; padding-inline: 10px; justify-content: center; }
+html[data-theme] .ws-topbar :is(.ws-logout button, .ws-login) { position: relative; width: 40px; padding: 0; justify-content: center; }
+
 /* Phones: the header stays one line; the wordmark and logout keep only their icons. */
 @media (max-width: 480px) {
   html[data-theme] .site-header { flex-wrap: nowrap; gap: 8px; }

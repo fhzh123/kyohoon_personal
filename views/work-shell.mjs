@@ -13,6 +13,7 @@ const paths = {
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  login: '<path d="M15 3h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-4"/><path d="m10 17 5-5-5-5M15 12H3"/>',
   logout: '<path d="M9 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/><path d="m15 16 4-4-4-4M19 12H9"/>',
   external: '<path d="M8 16 16 8M9 8h7v7"/>',
 };
@@ -83,7 +84,7 @@ export function workTopbar(active, {crumb = '', crumbId = '', actions = '', auth
   return `<header class="ws-topbar">
   <button class="ws-menu-button" type="button" data-ws-open aria-controls="ws-sidebar" aria-expanded="false" aria-label="메뉴 열기">${shellIcon('menu')}</button>
   <nav class="ws-crumbs" aria-label="현재 위치">${trail.join('<span aria-hidden="true">/</span>')}</nav>
-  <div class="ws-actions topbar-actions">${actions ? `<div class="ws-page-actions">${actions}</div><span class="ws-divider" aria-hidden="true"></span>` : ''}${spaceNavigation('work', 'ws-space-nav')}<a class="ws-icon-button" href="/settings" data-global-settings aria-label="설정" title="설정">${shellIcon('settings')}</a>${authenticated ? `<form id="work-logout" class="ws-logout" action="/api/auth/logout" method="post"><button type="submit" aria-label="로그아웃" title="로그아웃">${shellIcon('logout')}<span>로그아웃</span></button></form>` : `<a class="ws-login" href="/login?next=${encodeURIComponent(next)}">로그인</a>`}</div>
+  <div class="ws-actions topbar-actions">${actions ? `<div class="ws-page-actions">${actions}</div><span class="ws-divider" aria-hidden="true"></span>` : ''}${spaceNavigation('work', 'ws-space-nav')}<a class="ws-icon-button" href="/settings" data-global-settings aria-label="설정" title="설정">${shellIcon('settings')}</a>${authenticated ? `<form id="work-logout" class="ws-logout" action="/api/auth/logout" method="post"><button type="submit" aria-label="로그아웃" title="로그아웃">${shellIcon('logout')}<span>로그아웃</span></button></form>` : `<a class="ws-login" href="/login?next=${encodeURIComponent(next)}" aria-label="로그인" title="로그인">${shellIcon('login')}<span>로그인</span></a>`}</div>
 </header>`;
 }
 
