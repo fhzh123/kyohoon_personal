@@ -1,9 +1,10 @@
 import {shell, privateHeader, publicHeader, footer} from './pages.mjs';
 
 // Calendar: one place for the Selectstar, Paper and Personal schedules.
-// Selectstar is read from Outlook; Personal and Paper are written here. Sample events from
-// public/calendar/calendar-data.js appear only on the local dev server without signing in.
-const CAL_V = '20261129-2';
+// Selectstar is read from Outlook; Personal and Paper are written here. Until the events arrive the
+// page shows a skeleton; sample events from public/calendar/calendar-data.js appear only when the
+// server has nothing to show (the local dev server without signing in).
+const CAL_V = '20261129-3';
 const close = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
 const plus = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
 
@@ -16,6 +17,7 @@ const editor = `<dialog class="cal-editor" data-cal-editor aria-labelledby="cal-
     </header>
     <input class="cal-editor-name" name="title" type="text" maxlength="200" placeholder="제목" aria-label="제목" autocomplete="off" required>
     <div class="cal-editor-cals" role="radiogroup" aria-label="캘린더" data-editor-cals></div>
+    <div class="cal-editor-cals cal-editor-tags" role="radiogroup" aria-label="Personal 분류" data-editor-tags hidden></div>
     <div class="cal-editor-when">
       <label class="cal-editor-allday"><input type="checkbox" name="allDay"><span>종일</span></label>
       <div class="cal-editor-range">

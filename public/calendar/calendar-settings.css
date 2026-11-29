@@ -5,6 +5,8 @@
   --cal-work: #2350d8; --cal-work-ink: #1d44bd;
   --cal-paper: #a16207; --cal-paper-ink: #7a4a05;
   --cal-holiday: #d92d20; --cal-holiday-ink: #b4231a;
+  --cal-personal-t2: #c0267a; --cal-personal-t2-ink: #9f1f65;
+  --cal-personal-t3: #1e3a8a; --cal-personal-t3-ink: #172f6e;
   --cal-fill: 13%;
 }
 html[data-theme="dark"] .cal-settings { --cal-fill: 20%; }
@@ -12,6 +14,8 @@ html[data-theme="dark"] .cal-settings { --cal-fill: 20%; }
 .cal-settings [data-cal="work"] { --c: var(--cal-work); --c-ink: var(--cal-work-ink); }
 .cal-settings [data-cal="paper"] { --c: var(--cal-paper); --c-ink: var(--cal-paper-ink); }
 .cal-settings [data-cal="holiday"] { --c: var(--cal-holiday); --c-ink: var(--cal-holiday-ink); }
+.cal-settings [data-cal="personal"][data-tag="t2"] { --c: var(--cal-personal-t2); --c-ink: var(--cal-personal-t2-ink); }
+.cal-settings [data-cal="personal"][data-tag="t3"] { --c: var(--cal-personal-t3); --c-ink: var(--cal-personal-t3-ink); }
 
 .cal-set-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--k-line); }
 .cal-set-extra { margin-top: 20px; }
@@ -97,3 +101,15 @@ html[data-theme="dark"] .cal-set-color span { background: var(--sw-dark); }
   .cal-set-dl-group { grid-template-columns: minmax(0, 1fr); }
   .cal-set-dl-cat { padding-top: 0; }
 }
+
+/* Personal 분류 */
+.cal-set-tags { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--k-line); }
+.cal-set-tags h3 { font-size: 1rem; font-weight: 650; }
+.cal-set-tags > .paper-subtle { margin: 6px 0 14px; max-width: 620px; line-height: 1.55; word-break: keep-all; }
+.cal-set-tag-name {
+  width: 100%; max-width: 180px; min-height: 34px; padding: 0 10px; box-sizing: border-box;
+  border: 1px solid var(--k-line); border-radius: 8px; background: var(--k-sheet); color: var(--k-ink);
+  font: inherit; font-size: .9375rem; font-weight: 600;
+}
+.cal-set-tag-name:focus { outline: 2px solid var(--k-cobalt); outline-offset: 1px; border-color: transparent; }
+.cal-set-tag-same { font-size: .8125rem; color: var(--k-graphite); }

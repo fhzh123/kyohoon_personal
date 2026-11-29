@@ -93,7 +93,10 @@ test('the real deadline file gives Calendar the same moments as the deadline pag
   assert.equal(new Set(list.map(e => e.id)).size, list.length);
 });
 
-test('the calendar marks deadlines, explains them and can hide them apart from Paper', async () => {
+test('the calendar draws deadlines like Outlook events, explains them and can hide them apart from Paper', async () => {
+  // The browser places a deadline at its moment in local time, as Outlook does; the site is used in Korea.
+  const zone = process.env.TZ;
+  process.env.TZ = 'Asia/Seoul';
   const w = new JSDOM(calendarPage(null), {url: 'https://fixture.invalid/calendar?view=month&date=2027-01-01', runScripts: 'outside-only'}).window;
   w.matchMedia = () => ({matches: false});
   const own = {id: 'own:1', uid: '1', cal: 'paper', title: '실험 정리', allDay: true, start: '2027-01-24', end: '2027-01-25', revision: 'r', editable: true};
@@ -107,13 +110,23 @@ test('the calendar marks deadlines, explains them and can hide them apart from P
   const d = w.document;
   try {
     const bar = d.querySelector('.cal-event[data-origin="deadline"]');
-    assert.ok(bar, 'deadline bar drawn');
-    // The Korea-time deadline leads the bar in the month view; there is no flag icon any more.
-    const monthBar = d.querySelector('.cal-month .cal-event[data-origin="deadline"][data-kind="bar"]');
-    assert.equal(monthBar.querySelector('.cal-event-time')?.textContent, '20:59');
-    assert.ok(monthBar.querySelector('.cal-event-time').compareDocumentPosition(monthBar.querySelector('.cal-event-title')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.ok(bar, 'deadline drawn');
+    // In the month view it is a timed chip like an Outlook event (dot, Korea time, title), not an outlined bar.
+    assert.equal(d.querySelector('.cal-month .cal-event[data-origin="deadline"][data-kind="bar"]'), null);
+    const chip = d.querySelector('.cal-month .cal-event[data-origin="deadline"][data-kind="chip"]');
+    assert.equal(chip.querySelector('.cal-event-time')?.textContent, '20:59');
+    assert.ok(chip.querySelector('.cal-event-time').compareDocumentPosition(chip.querySelector('.cal-event-title')) & w.Node.DOCUMENT_POSITION_FOLLOWING);
     assert.equal(d.querySelector('.cal-flag'), null);
-    bar.click();
+    // The week view puts it in the time grid at that moment, inside one day.
+    const cell = [...chip.closest('.cal-week').querySelectorAll('.cal-cell')].find(c => c.style.gridColumn === chip.style.gridColumn);
+    cell.querySelector('.cal-date').click();
+    d.querySelector('[data-view-btn="week"]').click();
+    const block = d.querySelector('.cal-col .cal-event[data-origin="deadline"][data-kind="block"]');
+    assert.ok(block, 'deadline in the time grid');
+    assert.ok(Math.abs(parseFloat(block.style.top) - (20 + 59 / 60) * 48) < 1, block.style.top); // 20:59 KST
+    assert.equal(d.querySelectorAll(`.cal-col .cal-event[data-event="${block.dataset.event}"]`).length, 1);
+    d.querySelector('[data-view-btn="month"]').click();
+    d.querySelector('.cal-month .cal-event[data-origin="deadline"]').click();
     const pop = d.querySelector('[data-cal-pop]');
     assert.match(pop.textContent, /학회 마감/);
     assert.equal(pop.querySelector('h2').textContent, 'ICML 2027 Abstract');
@@ -127,5 +140,8 @@ test('the calendar marks deadlines, explains them and can hide them apart from P
     toggle.dispatchEvent(new w.Event('change', {bubbles: true}));
     assert.equal(d.querySelector('.cal-event[data-origin="deadline"]'), null);
     assert.ok(d.querySelector('.cal-event[data-cal="paper"]:not([data-origin])'), 'own Paper events stay');
-  } finally { w.close(); }
+  } finally {
+    w.close();
+    if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+  }
 });

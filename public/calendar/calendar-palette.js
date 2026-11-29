@@ -7,6 +7,7 @@
   const colors = {
     green:  {name: '초록',   light: ['#0f7a5c', '#0b5e47'], dark: ['#4cc79f', '#85dcbf']},
     cobalt: {name: '파랑',   light: ['#2350d8', '#1d44bd'], dark: ['#7d9bff', '#a9bcff']},
+    navy:   {name: '남색',   light: ['#1e3a8a', '#172f6e'], dark: ['#8fa3e6', '#b7c4f0']},
     amber:  {name: '호박',   light: ['#a16207', '#7a4a05'], dark: ['#e5a93b', '#f0c778']},
     red:    {name: '빨강',   light: ['#d92d20', '#b4231a'], dark: ['#ff7b72', '#ff9b94']},
     violet: {name: '보라',   light: ['#6d3fd1', '#5a2fb8'], dark: ['#b39cff', '#cbbcff']},
@@ -17,13 +18,20 @@
     slate:  {name: '회색',   light: ['#556070', '#3f4855'], dark: ['#a3adbb', '#c3cad4']},
   };
   // deadlines: AI conference deadlines added to Paper. Must match DEFAULT_CALENDAR_SETTINGS on the server.
-  const defaults = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, deadlines: {enabled: true, hiddenConferences: [], hiddenKinds: []}};
+  // personalTags: the three Personal categories; the first uses the Personal colour.
+  const defaults = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'},
+    personalTags: [{id: 't1', name: '기본'}, {id: 't2', name: '기념일', color: 'pink'}, {id: 't3', name: '약속', color: 'navy'}],
+    deadlines: {enabled: true, hiddenConferences: [], hiddenKinds: []}};
+  const tagsOf = config => Array.isArray(config?.personalTags) && config.personalTags.length === 3 ? config.personalTags : defaults.personalTags;
   const names = {personal: 'Personal', work: 'Selectstar', paper: 'Paper', holiday: '공휴일'};
 
-  // One small stylesheet sets --cal-<id> and --cal-<id>-ink for both themes.
+  // One small stylesheet sets --cal-<id> and --cal-<id>-ink for both themes, and
+  // --cal-personal-t2 / -t3 for the Personal categories with their own colour.
   function apply(config, root = document) {
     const pick = id => colors[config?.colors?.[id]] || colors[defaults.colors[id]];
-    const rules = theme => Object.keys(names).map(id => `--cal-${id}: ${pick(id)[theme][0]}; --cal-${id}-ink: ${pick(id)[theme][1]};`).join(' ');
+    const tags = tagsOf(config).slice(1).map((t, i) => [t.id, colors[t.color] || colors[defaults.personalTags[i + 1].color]]);
+    const rules = theme => [...Object.keys(names).map(id => `--cal-${id}: ${pick(id)[theme][0]}; --cal-${id}-ink: ${pick(id)[theme][1]};`),
+      ...tags.map(([id, c]) => `--cal-personal-${id}: ${c[theme][0]}; --cal-personal-${id}-ink: ${c[theme][1]};`)].join(' ');
     let style = root.getElementById('cal-colors');
     if (!style) {
       style = root.createElement('style');
@@ -33,5 +41,5 @@
     // :root raises these above the defaults in calendar.css, which loads later in the page.
     style.textContent = `:root .cal-shell, :root .cal-settings { ${rules('light')} }\n:root[data-theme="dark"] .cal-shell, :root[data-theme="dark"] .cal-settings { ${rules('dark')} }`;
   }
-  window.CalendarPalette = {colors, defaults, names, apply};
+  window.CalendarPalette = {colors, defaults, names, apply, tagsOf};
 })();

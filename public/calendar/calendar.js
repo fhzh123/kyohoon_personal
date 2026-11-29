@@ -46,8 +46,11 @@
   try { const kept = JSON.parse(localStorage.getItem('kh-calendar-config') || 'null'); if (kept?.order?.length === 3 && kept.colors) config = kept; } catch {}
   const rank = cal => cal === 'holiday' ? -1 : (i => i < 0 ? 9 : i)(config.order.indexOf(cal));
   const byStart = (a, b) => a.start - b.start || rank(a.cal) - rank(b.cal) || b.end - a.end;
-  let events = sample.events.slice().sort(byStart);
+  // Nothing but the public holidays until the server answers: the page shows a skeleton meanwhile,
+  // and the sample schedule only if the server says there is nothing to show (signed out on the dev server).
+  let events = sample.events.filter(e => e.cal === 'holiday').sort(byStart);
   let shownCalendars = sample.calendars;
+  let loading = true;
   const holidays = sample.holidays;
 
   // ---------------------------------------------------------------- state
@@ -58,12 +61,17 @@
     mini: null,
     hidden: new Set(),
   };
-  // 'deadline' hides only the conference deadlines inside Paper.
-  try { for (const id of JSON.parse(localStorage.getItem('kh-calendar-hidden') || '[]')) if (calendars.has(id) || id === 'deadline') state.hidden.add(id); } catch {}
+  // 'deadline' hides only the conference deadlines inside Paper; 'personal:t2' one Personal category.
+  const TAG_IDS = ['t1', 't2', 't3'];
+  try { for (const id of JSON.parse(localStorage.getItem('kh-calendar-hidden') || '[]')) if (calendars.has(id) || id === 'deadline' || TAG_IDS.some(t => id === 'personal:' + t)) state.hidden.add(id); } catch {}
   state.mini = new Date(state.date.getFullYear(), state.date.getMonth(), 1);
 
   const isDeadline = e => e.origin === 'deadline';
-  const visible = () => events.filter(e => !state.hidden.has(e.cal) && !(isDeadline(e) && state.hidden.has('deadline')));
+  const personalTags = () => palette?.tagsOf(config) || [{id: 't1', name: '기본'}];
+  const tagOf = e => e.cal === 'personal' ? (TAG_IDS.includes(e.tag) ? e.tag : 't1') : '';
+  const tagName = e => e.cal === 'personal' ? personalTags().find(t => t.id === tagOf(e))?.name || '' : '';
+  const tagAttr = e => e.cal === 'personal' ? ` data-tag="${tagOf(e)}"` : '';
+  const visible = () => events.filter(e => !state.hidden.has(e.cal) && !(isDeadline(e) && state.hidden.has('deadline')) && !(e.cal === 'personal' && state.hidden.has('personal:' + tagOf(e))));
   const between = (from, to) => visible().filter(e => e.start < to && e.end > from);
   const isSpan = e => e.allDay || e.end - e.start >= 864e5; // drawn as a bar, not in the time grid
   const isHoliday = d => holidays.has(dayKey(d)) && !state.hidden.has('holiday');
@@ -78,14 +86,14 @@
   // ---------------------------------------------------------------- shared pieces
   const eventLabel = e => {
     const c = calendars.get(e.cal);
-    const when = e.allDay
+    const when = isDeadline(e) ? `${fMonthDayWeek.format(e.start)} ${time(e.start)} 마감`
+      : e.allDay
       ? (e.end - e.start > 864e5 ? `${fMonthDayWeek.format(e.start)}부터 ${fMonthDayWeek.format(addDays(e.end, -1))}까지` : `${fMonthDayWeek.format(e.start)} 종일`)
       : `${fMonthDayWeek.format(e.start)} ${time(e.start)}부터 ${time(e.end)}까지`;
-    return `${e.title}, ${when}, ${c.name}`;
+    return `${e.title}, ${when}, ${c.name}${tagName(e) ? ' ' + tagName(e) : ''}`;
   };
-  const eventAttrs = e => `type="button" class="cal-event" data-cal="${e.cal}"${isDeadline(e) ? ' data-origin="deadline"' : ''} data-event="${esc(e.id)}" aria-label="${esc(eventLabel(e))}${isDeadline(e) ? `, ${esc(e.deadline?.year)}년 학회 마감 ${esc(e.deadline?.kst)} KST` : ''}"`;
-  // Conference deadlines read apart from the Paper events written here by their outlined bar and
-  // by the Korea-time moment that leads the title, the same way a timed event shows its start.
+  // Conference deadlines look like any timed event from Outlook: a dot, the Korea-time moment and the title.
+  const eventAttrs = e => `type="button" class="cal-event" data-cal="${e.cal}"${tagAttr(e)}${isDeadline(e) ? ' data-origin="deadline"' : ''} data-event="${esc(e.id)}" aria-label="${esc(eventLabel(e))}${isDeadline(e) ? `, ${esc(e.deadline?.year)}년 학회 마감` : ''}"`;
   const isAnniversary = e => e.origin === 'anniversary';
 
   // Lanes for bars inside one row of days: first-fit by start date.
@@ -110,7 +118,7 @@
   }
   const barHtml = (bar, row = null) => {
     const {e} = bar;
-    const at = isDeadline(e) ? e.deadline?.kst || '' : e.allDay ? '' : shortTime(e.start);
+    const at = e.allDay ? '' : shortTime(e.start);
     const timeText = at ? `<span class="cal-event-time">${esc(at)}</span>` : '';
     return `<button ${eventAttrs(e)} data-kind="bar"${bar.cutStart ? ' data-cut-start' : ''}${bar.cutEnd ? ' data-cut-end' : ''} style="grid-column:${bar.col + 1} / span ${bar.span};grid-row:${row ?? bar.lane + 1}">${timeText}<span class="cal-event-title">${esc(e.title)}</span></button>`;
   };
@@ -173,9 +181,9 @@
     const rows = items.map(e => {
       const c = calendars.get(e.cal);
       const span = isSpan(e);
-      const when = isDeadline(e) ? `${esc(e.deadline?.kst || '')}<small>마감</small>` : e.allDay ? '종일' : span ? `${time(e.start)}부터` : time(e.start);
-      const until = !e.allDay && !span ? time(e.end) : '';
-      return `<li data-cal="${e.cal}"><button ${eventAttrs(e)} data-kind="agenda"><span class="cal-agenda-time">${when}${until ? `<small>${until}</small>` : ''}</span><span class="cal-agenda-body"><span class="cal-event-title">${esc(e.title)}</span><span class="cal-agenda-meta"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}${isDeadline(e) ? '<span>학회 마감</span>' : isAnniversary(e) ? '<span>매년</span>' : ''}${e.place ? `<span>${esc(e.place)}</span>` : ''}</span>${e.note ? `<span class="cal-agenda-note">${esc(e.note)}</span>` : ''}</span></button></li>`;
+      const when = e.allDay ? '종일' : span ? `${time(e.start)}부터` : time(e.start);
+      const until = !e.allDay && !span && !isDeadline(e) ? time(e.end) : '';
+      return `<li data-cal="${e.cal}"${tagAttr(e)}><button ${eventAttrs(e)} data-kind="agenda"><span class="cal-agenda-time">${when}${until ? `<small>${until}</small>` : ''}</span><span class="cal-agenda-body"><span class="cal-event-title">${esc(e.title)}</span><span class="cal-agenda-meta"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}${tagName(e) ? `<span>${esc(tagName(e))}</span>` : ''}${isDeadline(e) ? '<span>학회 마감</span>' : isAnniversary(e) ? '<span>매년</span>' : ''}${e.place ? `<span>${esc(e.place)}</span>` : ''}</span>${e.note ? `<span class="cal-agenda-note">${esc(e.note)}</span>` : ''}</span></button></li>`;
     }).join('');
     return `<aside class="cal-agenda" aria-labelledby="cal-agenda-title"><h2 id="cal-agenda-title">이날 일정 <span>${items.length}개</span></h2>${holiday ? `<p class="cal-agenda-holiday">${esc(holiday.title)}</p>` : ''}${rows ? `<ol>${rows}</ol>` : '<p class="cal-agenda-empty">잡힌 일정이 없습니다.</p>'}</aside>`;
   }
@@ -279,11 +287,17 @@
 
   function renderSources() {
     const hasDeadlines = events.some(isDeadline);
-    $('[data-sources]').innerHTML = shownCalendars.slice().sort((a, b) => (a.id === 'holiday') - (b.id === 'holiday') || rank(a.id) - rank(b.id)).map(c => `<li><label class="cal-source" data-cal="${c.id}"><input type="checkbox" value="${c.id}"${state.hidden.has(c.id) ? '' : ' checked'}><span class="cal-swatch" aria-hidden="true"></span><span class="cal-source-name">${esc(c.name)}</span><span class="cal-source-detail">${esc(c.detail)}</span></label>${c.id === 'paper' && hasDeadlines
-      ? `<label class="cal-source is-sub" data-cal="paper"><input type="checkbox" value="deadline"${state.hidden.has('deadline') ? '' : ' checked'}${state.hidden.has('paper') ? ' disabled' : ''}><span class="cal-source-name">학회 마감</span><span class="cal-source-detail">자동 연동</span></label>` : ''}</li>`).join('');
+    const sub = (cal, value, attrs, name, detail) => `<label class="cal-source is-sub" data-cal="${cal}"${attrs}><input type="checkbox" value="${value}"${state.hidden.has(value) ? '' : ' checked'}${state.hidden.has(cal) ? ' disabled' : ''}><span class="cal-source-name">${esc(name)}</span><span class="cal-source-detail">${esc(detail)}</span></label>`;
+    $('[data-sources]').innerHTML = shownCalendars.slice().sort((a, b) => (a.id === 'holiday') - (b.id === 'holiday') || rank(a.id) - rank(b.id)).map(c => `<li><label class="cal-source" data-cal="${c.id}"><input type="checkbox" value="${c.id}"${state.hidden.has(c.id) ? '' : ' checked'}><span class="cal-swatch" aria-hidden="true"></span><span class="cal-source-name">${esc(c.name)}</span><span class="cal-source-detail">${esc(c.detail)}</span></label>${
+      c.id === 'paper' && hasDeadlines ? sub('paper', 'deadline', '', '학회 마감', '자동 연동')
+      : c.id === 'personal' ? personalTags().map(t => sub('personal', 'personal:' + t.id, ` data-tag="${t.id}"`, t.name, t.id === 't1' ? '기본 분류' : '')).join('') : ''}</li>`).join('');
   }
 
   function renderUpcoming() {
+    if (loading) {
+      $('[data-upcoming]').innerHTML = [60, 75, 50, 68].map(w => `<li class="cal-skel-row" aria-hidden="true"><span class="cal-skel" style="--w:${w}%"></span></li>`).join('');
+      return;
+    }
     const now = new Date();
     const next = visible().filter(e => e.cal !== 'holiday' && e.end > now).sort((a, b) => a.start - b.start).slice(0, 6);
     const today = startOfDay(now);
@@ -293,8 +307,47 @@
       const label = e.start < now ? '진행 중' : dayName(startOfDay(e.start));
       const heading = label !== lastDay ? `<li class="cal-up-day">${label}</li>` : '';
       lastDay = label;
-      return `${heading}<li><button ${eventAttrs(e)} data-kind="row"><span class="cal-swatch" aria-hidden="true"></span><span class="cal-event-title">${esc(e.title)}</span><span class="cal-event-time">${isDeadline(e) ? `${esc(e.deadline?.kst || '')} 마감` : e.allDay ? '종일' : time(e.start)}</span></button></li>`;
+      return `${heading}<li><button ${eventAttrs(e)} data-kind="row"><span class="cal-swatch" aria-hidden="true"></span><span class="cal-event-title">${esc(e.title)}</span><span class="cal-event-time">${e.allDay ? '종일' : time(e.start)}</span></button></li>`;
     }).join('') || '<li class="cal-up-empty">남은 일정이 없습니다.</li>';
+  }
+
+  // ---------------------------------------------------------------- skeleton
+  // While the first answer is on its way the real grid is drawn (dates, today, holidays) and grey
+  // shimmering placeholders stand where events will be, so nothing on screen has to be taken back.
+  function skeleton(view) {
+    let seed = dayKey(state.date) % 9973 + 11;
+    const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const bar = (style, cls = '') => `<span class="cal-skel${cls}" aria-hidden="true" style="${style}"></span>`;
+    if (state.view === 'month') {
+      for (const week of view.querySelectorAll('.cal-week')) {
+        let html = '';
+        week.querySelectorAll('.cal-cell').forEach((cell, c) => {
+          const first = isHoliday(parseIso(cell.dataset.day)) ? 3 : 2;
+          const n = Math.floor(r() * 3.2);
+          for (let i = 0; i < n && first + i <= MONTH_LINES + 1; i++) html += bar(`grid-column:${c + 1};grid-row:${first + i};--w:${45 + Math.round(r() * 45)}%`);
+        });
+        week.insertAdjacentHTML('beforeend', html);
+      }
+    } else if (state.view === 'year') {
+      view.querySelector('.cal-year')?.setAttribute('data-loading', '');
+    } else {
+      for (const col of view.querySelectorAll('.cal-col')) {
+        const n = 1 + Math.floor(r() * 2.5);
+        let hour = 8 + Math.floor(r() * 3), html = '';
+        for (let i = 0; i < n && hour < 21; i++) {
+          const len = r() < 0.5 ? 1 : 1.5;
+          html += bar(`top:${hour * HOUR + 2}px;height:${len * HOUR - 6}px`, ' cal-skel-block');
+          hour += len + 1 + Math.floor(r() * 3);
+        }
+        col.insertAdjacentHTML('beforeend', html);
+      }
+      const agenda = view.querySelector('.cal-agenda');
+      if (agenda) {
+        agenda.querySelector('h2 span')?.remove();
+        agenda.querySelector('.cal-agenda-empty, ol')?.replaceWith(Object.assign(document.createElement('div'), {className: 'cal-skel-list', innerHTML: [70, 55, 80].map(w => `<div>${bar('--w:38px')}${bar(`--w:${w}%`)}</div>`).join('')}));
+      }
+    }
+    view.setAttribute('aria-busy', 'true');
   }
 
   // ---------------------------------------------------------------- toolbar and render
@@ -333,6 +386,7 @@
     else if (state.view === 'week') view.innerHTML = timeGrid(Array.from({length: 7}, (_, i) => addDays(startOfWeek(state.date), i)));
     else if (state.view === 'month') view.innerHTML = monthView();
     else view.innerHTML = yearView();
+    if (loading) skeleton(view);
     const grid = $('[data-grid-scroll]');
     if (grid) {
       const now = new Date();
@@ -374,8 +428,9 @@
       : `${fLong.format(e.start)}`;
     const hours = e.allDay ? (days > 1 ? `종일, ${days}일` : '종일') : `${time(e.start)} – ${time(e.end)}`;
     pop.dataset.cal = e.cal;
+    if (e.cal === 'personal') pop.dataset.tag = tagOf(e); else delete pop.dataset.tag;
     if (isDeadline(e)) return showDeadline(e, button);
-    pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}</span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}${tagName(e) ? `<span class="cal-pop-tag">${esc(tagName(e))}</span>` : ''}</span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <h2 id="cal-pop-title">${esc(e.title)}</h2>
       <dl><div><dt>날짜</dt><dd>${esc(when)}</dd></div><div><dt>시간</dt><dd>${esc(hours)}</dd></div>${e.place ? `<div><dt>장소</dt><dd>${esc(e.place)}</dd></div>` : ''}${e.note ? `<div><dt>메모</dt><dd>${esc(e.note)}</dd></div>` : ''}</dl>
       ${e.editable ? `<div class="cal-pop-actions"><button type="button" class="btn btn--secondary" data-pop-edit="${esc(e.id)}">수정</button><button type="button" class="cal-pop-delete" data-pop-delete="${esc(e.id)}">삭제</button></div>` : isAnniversary(e) ? '<p class="cal-pop-source">매년 이날 자동으로 들어가는 기념일이라 여기서 고치거나 지울 수 없습니다.</p>' : e.cal === 'work' && app.dataset.source === 'live' ? '<p class="cal-pop-source">Outlook에서 읽어 온 일정이라 여기서는 고칠 수 없습니다.</p>' : ''}`;
@@ -388,7 +443,7 @@
     const link = (href, label) => href ? `<a class="cal-pop-link" href="${esc(href)}"${href.startsWith('/') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${esc(label)}</a>` : '';
     pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>Paper<span class="cal-pop-tag">학회 마감</span></span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <h2 id="cal-pop-title">${esc(`${d.name || ''} ${d.year || ''} ${d.kindName || ''}`)}</h2>
-      <dl><div><dt>항목</dt><dd>${esc(d.label || '')}</dd></div><div><dt>마감</dt><dd>${esc(fLong.format(e.start))} ${esc(d.kst || '')} KST</dd></div><div><dt>공지</dt><dd>${esc(d.original || '')}</dd></div>${d.place ? `<div><dt>장소</dt><dd>${esc(d.place)}</dd></div>` : ''}${d.note ? `<div><dt>메모</dt><dd>${esc(d.note)}</dd></div>` : ''}</dl>
+      <dl><div><dt>항목</dt><dd>${esc(d.label || '')}</dd></div><div><dt>마감</dt><dd>${esc(fLong.format(e.start))} ${esc(d.kst || time(e.start))} KST</dd></div><div><dt>공지</dt><dd>${esc(d.original || '')}</dd></div>${d.place ? `<div><dt>장소</dt><dd>${esc(d.place)}</dd></div>` : ''}${d.note ? `<div><dt>메모</dt><dd>${esc(d.note)}</dd></div>` : ''}</dl>
       ${d.disagreement ? '<p class="cal-pop-source is-warning">공개 데이터셋끼리 날짜가 다릅니다. 학회 공식 페이지를 다시 확인해 주세요.</p>' : ''}
       <div class="cal-pop-links">${link(d.link, '학회 사이트')}${link('/paper#deadlines', '데드라인 페이지')}</div>
       <p class="cal-pop-source">AI 컨퍼런스 데드라인에서 자동으로 가져온 일정입니다. 데이터가 매주 목요일 갱신되면 Calendar에도 같이 바뀌고, 여기서는 고칠 수 없습니다. 연동할 학회와 종류는 설정의 캘린더에서 고릅니다.</p>`;
@@ -453,6 +508,7 @@
     if (input.checked) state.hidden.delete(input.value); else state.hidden.add(input.value);
     try { localStorage.setItem('kh-calendar-hidden', JSON.stringify([...state.hidden])); } catch {}
     if (input.value === 'paper') { const sub = $('[data-sources] input[value="deadline"]'); if (sub) sub.disabled = !input.checked; }
+    if (input.value === 'personal') for (const sub of app.querySelectorAll('[data-sources] input[value^="personal:"]')) sub.disabled = !input.checked;
     render({keepScroll: true});
   });
   document.addEventListener('click', event => { if (!pop.hidden && !pop.contains(event.target)) closePop(); });
@@ -492,9 +548,24 @@
     const [y, m, d] = value.split('-').map(Number);
     return new Date(y, m - 1, d);
   };
-  const fromWire = e => ({...e, start: parseEventDate(e.start, e.allDay), end: parseEventDate(e.end, e.allDay)});
+  const fromWire = e => {
+    // A conference deadline is one moment: drawn like a timed Outlook event at that moment in Korea time
+    // (a one-minute event, kept inside its own day).
+    const at = e.origin === 'deadline' ? new Date(e.deadline?.at) : null;
+    if (at && !Number.isNaN(+at)) return {...e, allDay: false, start: at, end: new Date(Math.min(+at + 60e3, +addDays(startOfDay(at), 1)))};
+    return {...e, start: parseEventDate(e.start, e.allDay), end: parseEventDate(e.end, e.allDay)};
+  };
   const ownCalendars = () => sample.calendars.filter(c => c.own).sort((a, b) => rank(a.id) - rank(b.id));
-  let live = false, canEdit = false, lastLoad = 0, pendingRender = false;
+  let live = false, canEdit = false, canTag = false, lastLoad = 0, pendingRender = false;
+  // No real schedule to show (signed out on the dev server, or the first request failed): the sample.
+  function showSample(text, warning) {
+    setNote(text, warning);
+    if (!loading) return;
+    loading = false;
+    events = sample.events.slice().sort(byStart);
+    $('[data-cal-view]').removeAttribute('aria-busy');
+    refreshView();
+  }
 
   function setNote(text, warning = false) {
     note.textContent = text;
@@ -521,17 +592,21 @@
     try {
       const response = await fetch('/api/calendar/events', {credentials: 'same-origin', headers: {accept: 'application/json'}});
       if (!response.ok) {
-        if (!live) setNote('예시 일정입니다. 로그인하면 실제 일정이 보입니다.');
+        if (!live) showSample('예시 일정입니다. 로그인하면 실제 일정이 보입니다.');
         return;
       }
       data = await response.json();
     } catch {
-      setNote(live ? '일정을 새로 불러오지 못했습니다. 잠시 뒤 다시 시도합니다.' : '일정을 불러오지 못해 예시 일정을 보여 줍니다.', true);
+      if (live) setNote('일정을 새로 불러오지 못했습니다. 잠시 뒤 다시 시도합니다.', true);
+      else showSample('일정을 불러오지 못해 예시 일정을 보여 줍니다.', true);
       return;
     }
     live = true;
+    loading = false;
+    $('[data-cal-view]').removeAttribute('aria-busy');
     lastLoad = Date.now();
     canEdit = data.store?.ready === true;
+    canTag = data.store?.tags !== false;
     app.dataset.source = 'live';
     applyConfig(data.settings?.config);
     const real = data.events.filter(e => calendars.has(e.cal)).map(fromWire);
@@ -566,7 +641,7 @@
     if (!response.ok) throw Object.assign(new Error(result.error || '일정을 저장하지 못했습니다.'), {status: response.status});
     return result;
   }
-  const toWire = e => ({cal: e.cal, title: e.title, allDay: e.allDay, place: e.place || '', note: e.note || '',
+  const toWire = e => ({cal: e.cal, ...(e.cal === 'personal' ? {tag: tagOf(e)} : {}), title: e.title, allDay: e.allDay, place: e.place || '', note: e.note || '',
     start: e.allDay ? iso(e.start) : e.start.toISOString(), end: e.allDay ? iso(e.end) : e.end.toISOString()});
   function putEvent(saved, replacing) {
     events = events.filter(e => e.id !== replacing).concat(fromWire(saved)).sort(byStart);
@@ -600,8 +675,16 @@
     for (const input of form.querySelectorAll('[data-time]')) input.hidden = allDay;
     form.classList.toggle('is-allday', allDay);
   }
+  // Personal events also pick one of the three categories from Settings; the row shows only for Personal.
+  function syncTags() {
+    const personal = form.querySelector('[name="cal"]:checked')?.value === 'personal';
+    $('[data-editor-tags]').hidden = !personal || !canTag;
+  }
   function fill(e) {
     $('[data-editor-cals]').innerHTML = ownCalendars().map(c => `<label class="cal-editor-cal" data-cal="${c.id}"><input type="radio" name="cal" value="${c.id}"${c.id === e.cal ? ' checked' : ''}><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}</label>`).join('');
+    const tag = e.cal === 'personal' ? tagOf(e) : 't1';
+    $('[data-editor-tags]').innerHTML = personalTags().map(t => `<label class="cal-editor-cal" data-cal="personal" data-tag="${t.id}"><input type="radio" name="tag" value="${t.id}"${t.id === tag ? ' checked' : ''}><span class="cal-swatch" aria-hidden="true"></span>${esc(t.name)}</label>`).join('');
+    syncTags();
     field('title').value = e.title || '';
     field('allDay').checked = e.allDay;
     field('startDate').value = iso(e.start);
@@ -616,7 +699,7 @@
 
   function openEditor({event: e = null, day = state.date, minute = null} = {}) {
     if (!live || !canEdit) {
-      return showToast(live ? '일정 저장소에 연결되지 않아 지금은 저장할 수 없습니다.' : '예시 화면이라 일정을 저장할 수 없습니다.', {label: '닫기', error: true});
+      return showToast(live ? '일정 저장소에 연결되지 않아 지금은 저장할 수 없습니다.' : loading ? '일정을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요.' : '예시 화면이라 일정을 저장할 수 없습니다.', {label: '닫기', error: true});
     }
     editing = e;
     editorFrom = document.activeElement;
@@ -651,6 +734,7 @@
     if (event.target.closest('[data-editor-delete]') && editing) { const e = editing; closeEditor(); removeEvent(e); }
   });
   field('allDay').addEventListener('change', syncAllDay);
+  form.addEventListener('change', event => { if (event.target.name === 'cal') syncTags(); });
   // Moving the start keeps the length of the event.
   let lastStart = null;
   form.addEventListener('focusin', event => { if (event.target.name === 'startDate' || event.target.name === 'startTime') lastStart = readRange().start; });
@@ -679,7 +763,7 @@
     const {start, end} = readRange();
     if (!start || !end) return fail('날짜와 시간을 확인해 주세요.', field('startDate'));
     if (end <= start) return fail(field('allDay').checked ? '종료일이 시작일보다 빠릅니다.' : '종료 시간이 시작 시간보다 늦어야 합니다.', field(field('allDay').checked ? 'endDate' : 'endTime'));
-    const draft = {cal: form.querySelector('[name="cal"]:checked')?.value, title, allDay: field('allDay').checked, start, end, place: field('place').value.trim(), note: field('note').value.trim()};
+    const draft = {cal: form.querySelector('[name="cal"]:checked')?.value, tag: form.querySelector('[name="tag"]:checked')?.value, title, allDay: field('allDay').checked, start, end, place: field('place').value.trim(), note: field('note').value.trim()};
     const save = $('[data-editor-save]');
     save.disabled = true;
     try {
