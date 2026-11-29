@@ -13,7 +13,7 @@ const seed={version:4,goals:[{id:'g1',title:'검증용 연구축'}],phases:[],no
   {id:'future',title:'원천 데이터의 구조화 모달리티 확장 기술',goalId:'g1'}
 ]};
 async function fixture(role='editor', initial=seed, catalog=[], currentDate='2026-11-09', {savedUnit,query=''}={}) {
-  const html=(await readFile(new URL('work-app/index.html',root),'utf8')).replace(/<script[^>]*src=[^>]*><\/script>/g,'');
+  const html=(await readFile(new URL('work/app/index.html',root),'utf8')).replace(/<script[^>]*src=[^>]*><\/script>/g,'');
   const dom=new JSDOM(html,{url:'https://fixture.invalid/work/app/index.html'+query,runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,puts=[],gets=[];
   const RealDate=w.Date;w.Date=class extends RealDate {constructor(...args){super(...(args.length?args:[currentDate+'T12:00:00']));}static now(){return new RealDate(currentDate+'T12:00:00').getTime();}};let remote={revision:'4',state:clone(initial)};
@@ -27,7 +27,7 @@ async function fixture(role='editor', initial=seed, catalog=[], currentDate='202
     else gets.push(url);
     return {ok:true,status:200,json:async()=>clone(remote)};
   };
-  for(const name of ['papers','taxonomy','notebook','periods','date-picker','hierarchy','timeline','calendar','resources','workspace-sync','app'])w.eval(await readFile(new URL(`work-app/${name}.js`,root),'utf8'));
+  for(const name of ['papers','taxonomy','notebook','periods','date-picker','hierarchy','timeline','calendar','resources','workspace-sync','app'])w.eval(await readFile(new URL(`work/app/${name}.js`,root),'utf8'));
   await tick();
   return {w,document:w.document,puts,gets,close:()=>w.close()};
 }

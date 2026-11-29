@@ -149,7 +149,7 @@ test('the editor offers the Personal categories only for Personal', async () => 
 });
 
 test('settings name the three Personal categories and colour the last two', async () => {
-  const {DEFAULT_CALENDAR_SETTINGS} = await import('../server/calendar-routes.mjs');
+  const {DEFAULT_CALENDAR_SETTINGS} = await import('../server/calendar/routes.mjs');
   const w = new JSDOM('<div data-calendar-settings></div>', {url: 'https://fixture.invalid/settings', runScripts: 'outside-only'}).window;
   const puts = [];
   w.fetch = async (url, options = {}) => {

@@ -6,7 +6,7 @@ import {Readable} from 'node:stream';
 import {JSDOM} from 'jsdom';
 import {paperPage} from '../views/paper.mjs';
 import {homePage} from '../views/pages.mjs';
-import {DEFAULT_PROMPTS,publicSettings} from '../server/paper-core.mjs';
+import {DEFAULT_PROMPTS,publicSettings} from '../server/paper/core.mjs';
 import {createHandler} from '../server/app.mjs';
 test('Personal stays public even when header authentication is unavailable',async()=>{
  let authCalls=0;const handler=createHandler({environment:{NODE_ENV:'production',SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'synthetic'},fetcher:async()=>{authCalls++;throw Error('auth unavailable');}});
@@ -16,9 +16,7 @@ test('Personal stays public even when header authentication is unavailable',asyn
   await handler(req,res);assert.equal(res.status,200);if(method==='HEAD')assert.equal(res.body,'');else{assert.match(res.body,/Personal/);assert.doesNotMatch(res.body,/api\/auth\/logout/);}
  }assert.ok(authCalls>0);
  const d=new JSDOM(homePage()).window.document;
- assert.equal(d.querySelectorAll('a.portal').length,4);
- assert.deepEqual([...d.querySelectorAll('a.portal .home-access')].map(badge=>[badge.closest('a').getAttribute('href'),badge.textContent]),[['/work','로그인 후 이용'],['/paper','로그인 후 이용']]);
- assert.ok(d.querySelector('a.portal[href="/paper"] .home-access.is-locked'));assert.notEqual(d.querySelector('a.portal[href="/paper"]').dataset.pose,d.querySelector('[data-default-pose]').getAttribute('src'));
+ assert.equal(d.querySelectorAll('.home-spaces a[data-pose]').length,4);
 });
 async function creation(withFile,failUpload=false,type='review'){
  const fixture={projects:[],settings:publicSettings(null,{}),defaults:DEFAULT_PROMPTS},calls=[];

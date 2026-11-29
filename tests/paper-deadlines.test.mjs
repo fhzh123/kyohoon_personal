@@ -106,7 +106,7 @@ test('the deadline screen counts down in KST, shows the announced time and filte
 });
 
 test('the deadline list is behind the same sign-in as the rest of Paper',async()=>{
-  const {paperRoutes}=await import('../server/paper-routes.mjs');
+  const {paperRoutes}=await import('../server/paper/routes.mjs');
   const sent=[];
   const handler=paperRoutes({authorize:async()=>null,send:(res,status,value)=>sent.push([status,value]),rootDir:new URL('..',import.meta.url).pathname,environment:{}});
   await handler({method:'GET'},{}, new URL('https://fixture.invalid/api/paper/deadlines'));

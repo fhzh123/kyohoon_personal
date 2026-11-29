@@ -73,7 +73,7 @@ test('Selectstar company members use the Work pages and private assets in read-o
     ['/api/research-state', 'PUT'], ['/api/card-ledger/inspect', 'POST'],
     ['/api/card-ledger/upload', 'POST'], ['/api/card-ledger/settings', 'PUT'],
   ]) assert.equal((await request(path, 'company', method, {})).status, 403, path);
-  for (const path of ['/work-app/index.html', '/work-expenses/index.html', '/private/work/example.pdf']) {
+  for (const path of ['/work/demos/sources.json', '/private/work/example.pdf']) {
     assert.equal((await request(path, 'company')).status, 404, path);
   }
   assert.equal((await request('/work/app/app.js')).status, 401);

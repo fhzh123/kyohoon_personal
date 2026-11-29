@@ -1,5 +1,5 @@
 -- Run as a database administrator on a disposable Supabase database after
--- applying the migrations in docs/deployment.md. All fixtures are rolled back.
+-- applying the migrations listed in README.md. All fixtures are rolled back.
 begin;
 
 insert into auth.users (id) values

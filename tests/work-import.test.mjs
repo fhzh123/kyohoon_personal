@@ -34,7 +34,7 @@ test('Work importer accepts all source settings and preserves integrated code an
     };
     run(['--source',source]);
     const destination=path.join(project,'private/work/workspace-state.json');
-    const code=path.join(project,'work-app/app.js');
+    const code=path.join(project,'work/app/app.js');
     const firstManifest=await fs.readFile(path.join(project,'private/work/source-manifest.json'),'utf8');
     await fs.writeFile(code,'// integrated reader and logout fixes');
     const edited=JSON.stringify({revision:'project-edited',state});

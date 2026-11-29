@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {paperPage} from '../views/paper.mjs';
-import {DEFAULT_PROMPTS,publicSettings,validateProject} from '../server/paper-core.mjs';
+import {DEFAULT_PROMPTS,publicSettings,validateProject} from '../server/paper/core.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function row(status,venue='ACL ARR'){const id=randomUUID();return{id,revision:randomUUID(),updated_at:'2026-11-15T00:00:00.000Z',data:{id,type:'review',title:'Paper '+status,venue,deadline:'',status,charLimit:0,context:'',pdf:null,reviewers:[],sections:{summary:'a',strength:'b',weakness:'c',etc:'d'},reviewDraft:'A draft',history:[]}};}
 test('Paper removes memo counters and duplicate settings, uses conference identity and places save below the editor',async()=>{

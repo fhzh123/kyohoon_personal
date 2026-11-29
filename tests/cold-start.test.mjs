@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const load = specifier => spawnSync(process.execPath, ['--no-experimental-require-module', '--input-type=module', '-e', `await import(${JSON.stringify(specifier)});`], {cwd:root, encoding:'utf8', env:{...process.env, VERCEL:'1', NODE_ENV:'production'}});
 
-for (const entry of ['./api/index.mjs', './server/markdown-pdf.mjs']) {
+for (const entry of ['./api/index.mjs', './server/markdown/pdf.mjs']) {
   test(`${entry} loads without require(esm)`, () => {
     const result = load(entry);
     assert.equal(result.status, 0, result.stderr);

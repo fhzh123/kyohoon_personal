@@ -5,10 +5,8 @@ private/
 artifacts/
 .cache/
 .env*
-scripts/pdf-review/
 server/dev.mjs
-docs/
 
 # Research demo resources must be included in deployments.
-!work-demos/
-!work-demos/**
+!work/demos/
+!work/demos/**

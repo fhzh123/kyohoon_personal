@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {mkdir, writeFile} from 'node:fs/promises';
-import {renderMarkdownPdf, closeMarkdownPdfBrowser} from '../server/markdown-pdf.mjs';
+import {renderMarkdownPdf, closeMarkdownPdfBrowser} from '../server/markdown/pdf.mjs';
 import {MARKDOWN_THEME_KEYS} from '../views/markdown-themes.mjs';
 import {createHandler} from '../server/app.mjs';
 

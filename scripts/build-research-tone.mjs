@@ -1,6 +1,6 @@
 // Re-tones the research journal's legacy navy surfaces to the neutral Work palette.
 // The legacy stylesheets hard-code hundreds of blue-grey hex values. Instead of editing
-// them, this script reads them and writes `work-app/research-tone.css`: the same
+// them, this script reads them and writes `work/app/research-tone.css`: the same
 // selectors and declarations, with only the low-chroma blue hues desaturated (lightness
 // and alpha kept). Accents, category and status colours are left untouched.
 // `node scripts/build-research-tone.mjs` writes the file; `--check` only verifies it.
@@ -12,8 +12,8 @@ import postcss from 'postcss';
 const root = fileURLToPath(new URL('../', import.meta.url));
 // Every stylesheet the research page loads, in the page's order, so the copied colour
 // declarations keep the same cascade among themselves.
-const SOURCES = ['work-app/workspace.bundle.css', 'public/theme.css', 'public/typography.css', 'public/taste.css', 'public/atmosphere.css', 'public/space-navigation.css', 'public/work-shell.css'];
-const OUTPUT = 'work-app/research-tone.css';
+const SOURCES = ['work/app/workspace.bundle.css', 'public/theme.css', 'public/typography.css', 'public/taste.css', 'public/atmosphere.css', 'public/space-navigation.css', 'public/work-shell.css'];
+const OUTPUT = 'work/app/research-tone.css';
 // One id-level bump for every copied selector: each copy beats its original while the
 // copies keep their original order among themselves. The shared sidebar and top bar
 // stay on their own tokens.

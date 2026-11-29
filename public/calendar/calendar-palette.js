@@ -1,7 +1,7 @@
 /* Calendar colours, shared by the Calendar page and Settings. Each colour has a light and a dark
    pair: the hue for dots and fills, and a deeper "ink" for text on a tinted fill. The ink values
    keep 4.5:1 or more against the tinted event fill in their theme. The keys must match
-   PALETTE_KEYS in server/calendar-routes.mjs. */
+   PALETTE_KEYS in server/calendar/routes.mjs. */
 (() => {
   'use strict';
   const colors = {

@@ -10,7 +10,7 @@ on:
       - 'tests/**'
       - 'public/paper*'
       - 'scripts/deadlines-sync.mjs'
-      - 'work-app/**'
+      - 'work/app/**'
       - 'types/**'
       - 'scripts/build.mjs'
       - 'package*.json'
