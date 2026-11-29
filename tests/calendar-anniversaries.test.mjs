@@ -5,9 +5,9 @@ import {readFile, mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {JSDOM} from 'jsdom';
-import {calendarRoutes, DEFAULT_CALENDAR_SETTINGS} from '../server/calendar-routes.mjs';
-import {anniversaryEvents} from '../server/calendar-anniversaries.mjs';
-import {deadlineCatalog} from '../server/calendar-deadlines.mjs';
+import {calendarRoutes, DEFAULT_CALENDAR_SETTINGS} from '../server/calendar/routes.mjs';
+import {anniversaryEvents} from '../server/calendar/anniversaries.mjs';
+import {deadlineCatalog} from '../server/calendar/deadlines.mjs';
 import {calendarPage} from '../views/calendar.mjs';
 
 const DAY = 864e5;

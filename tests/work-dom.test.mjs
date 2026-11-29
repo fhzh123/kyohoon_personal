@@ -25,14 +25,14 @@ async function fixture(role = 'editor') {
     fetch(url) {
       const name = new URL(url).pathname.replace('/work/app/','');
       if (!/^[a-z.-]+\.js$/.test(name)) return null;
-      const promise = fs.readFile(path.join(root,'work-app',name));
+      const promise = fs.readFile(path.join(root,'work/app',name));
       promise.abort = () => {};
       return promise;
     }
   }
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.message));
-  const dom = new JSDOM(await fs.readFile(path.join(root,'work-app/index.html'),'utf8'), {
+  const dom = new JSDOM(await fs.readFile(path.join(root,'work/app/index.html'),'utf8'), {
     url:'http://127.0.0.1:3000/work/app/index.html',runScripts:'dangerously',resources:new LocalScripts(),
     pretendToBeVisual:true,virtualConsole,
     beforeParse(window) {

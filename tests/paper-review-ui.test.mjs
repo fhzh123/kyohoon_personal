@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {paperPage} from '../views/paper.mjs';
-import {DEFAULT_PROMPTS,publicSettings} from '../server/paper-core.mjs';
+import {DEFAULT_PROMPTS,publicSettings} from '../server/paper/core.mjs';
 test('review tabs retain rough notes and offer direct editing without Markdown import',async()=>{
  const p={id:randomUUID(),type:'review',title:'Review fixture',venue:'ARR',deadline:'',status:'active',charLimit:0,context:'',pdf:null,reviewers:[],sections:{summary:'rough summary',strength:'rough strength',weakness:'rough weakness',etc:''},reviewDraft:'',history:[]};
  const w=new JSDOM(paperPage(),{url:'https://fixture.invalid/paper',runScripts:'outside-only'}).window;

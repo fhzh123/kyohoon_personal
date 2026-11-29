@@ -5,7 +5,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {Readable} from 'node:stream';
-import {markdownRoutes, THEMES} from '../server/markdown-routes.mjs';
+import {markdownRoutes, THEMES} from '../server/markdown/routes.mjs';
 import {MARKDOWN_THEME_KEYS} from '../views/markdown-themes.mjs';
 import {createHandler} from '../server/app.mjs';
 

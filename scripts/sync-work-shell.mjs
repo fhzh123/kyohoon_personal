@@ -8,11 +8,11 @@ import {workSidebar, workTopbar, WORK_SHELL_ASSETS} from '../views/work-shell.mj
 const root = fileURLToPath(new URL('../', import.meta.url));
 
 export const STATIC_PAGES = {
-  'work-app/index.html': {
+  'work/app/index.html': {
     section: 'research',
     topbar: {
       crumb: '연구 로드맵', crumbId: 'breadcrumb-view',
-      // 검색, 큰 그림 보관, 구간 추가는 상단 바가 아니라 본문 제목 줄 오른쪽에 있습니다 (work-app/index.html).
+      // 검색, 큰 그림 보관, 구간 추가는 상단 바가 아니라 본문 제목 줄 오른쪽에 있습니다 (work/app/index.html).
     },
     footer: '<div class="ws-foot-mascot"><img src="/mascot/journal.webp" alt="" width="44" height="44"><p>큰 목표를, 작은 한 걸음으로.</p></div><div class="ws-foot-status workspace-note"><span class="save-dot"></span><span id="storage-status">이 브라우저에 자동 저장</span></div><button id="backup-open" type="button">백업 · 가져오기</button>',
   },
@@ -21,7 +21,7 @@ export const STATIC_PAGES = {
     topbar: {crumb: '과업 배분', crumbId: 'crumb'},
     footer: '<div class="ws-foot-mascot"><img src="/mascot/team-resources.png" alt="" width="44" height="44"><p>주간 기록은 매주 목요일 오전 7시에 갱신합니다.</p></div><button type="button" data-action="method">집계 기준 보기</button>',
   },
-  'work-expenses/index.html': {
+  'work/expenses/index.html': {
     section: 'expenses',
     topbar: {crumb: '품의 분석', crumbId: 'ws-crumb'},
     footer: '<div class="ws-foot-mascot"><img src="/mascot/expenses.webp" alt="" width="44" height="44"><p>원본 엑셀은 허용된 계정만 열 수 있습니다.</p></div>',

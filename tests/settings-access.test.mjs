@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {settingsPage} from '../views/settings.mjs';
-import {publicSettings,DEFAULT_PROMPTS} from '../server/paper-core.mjs';
+import {publicSettings,DEFAULT_PROMPTS} from '../server/paper/core.mjs';
 import {validateBackgroundImage} from '../server/appearance-routes.mjs';
 const source=f=>readFile(new URL('../public/'+f,import.meta.url),'utf8'),sleep=()=>new Promise(r=>setTimeout(r,25));
 test('every settings menu shows to visitors, only the screen mode is usable without login, and gates preserve login destinations',async()=>{

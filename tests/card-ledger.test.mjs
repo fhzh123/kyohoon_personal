@@ -6,8 +6,8 @@ import {mkdtemp,mkdir,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createHandler} from '../server/app.mjs';
-import {parseLedger,validateConfig} from '../server/card-ledger.mjs';
-import {approvalNumber,approvalsIn,reportFor,budgetFor,monthStatus,recurringFor,classify} from '../work-expenses/core.js';
+import {parseLedger,validateConfig} from '../server/work/card-ledger.mjs';
+import {approvalNumber,approvalsIn,reportFor,budgetFor,monthStatus,recurringFor,classify} from '../work/expenses/core.js';
 import {JSDOM,VirtualConsole} from 'jsdom';
 
 const headers=['번호','사용일자','사용시간','카드번호','승인번호','이용금액(원)','부가세(원)','내부 사용자','메모','필수 정보','제출 및 승인상태','가맹점명','용도'];
@@ -64,7 +64,7 @@ async function request(handler,url,{method='GET',headers={},body}={}){
   const res={status:0,headers:{},data:null,setHeader(k,v){this.headers[k.toLowerCase()]=v;},writeHead(s,h){this.status=s;for(const[k,v]of Object.entries(h))this.setHeader(k,v);},end(data){this.data=data;}};await handler(req,res);return res;
 }
 async function context(){
-  const rootDir=await mkdtemp(path.join(os.tmpdir(),'card-ledger-test-'));await mkdir(path.join(rootDir,'private/work'),{recursive:true});await writeFile(path.join(rootDir,'private/work/workspace-state.json'),'{}');await mkdir(path.join(rootDir,'work-expenses'));await writeFile(path.join(rootDir,'work-expenses/index.html'),'<title>synthetic expenses</title>');
+  const rootDir=await mkdtemp(path.join(os.tmpdir(),'card-ledger-test-'));await mkdir(path.join(rootDir,'private/work'),{recursive:true});await writeFile(path.join(rootDir,'private/work/workspace-state.json'),'{}');await mkdir(path.join(rootDir,'work/expenses'),{recursive:true});await writeFile(path.join(rootDir,'work/expenses/index.html'),'<title>synthetic expenses</title>');
   const handler=createHandler({rootDir,localPreview:true,environment:{NODE_ENV:'development'}}),preview=await request(handler,'/work/preview');return {handler,rootDir,headers:{cookie:preview.headers['set-cookie'].split(';')[0]}};
 }
 const payload=()=>({fileName:options.fileName,fileBase64:bytes().toString('base64'),year:2026,month:1,asOf:options.asOf,complete:true,expectedRevision:null});
@@ -100,7 +100,7 @@ test('Selectstar retains approval expenses',async()=>{
 });
 
 async function ui(role='editor'){
-  const root=new URL('../',import.meta.url),html=await readFile(new URL('work-expenses/index.html',root),'utf8'),core=await readFile(new URL('work-expenses/core.js',root),'utf8'),app=await readFile(new URL('work-expenses/app.js',root),'utf8');
+  const root=new URL('../',import.meta.url),html=await readFile(new URL('work/expenses/index.html',root),'utf8'),core=await readFile(new URL('work/expenses/core.js',root),'utf8'),app=await readFile(new URL('work/expenses/app.js',root),'utf8');
   const errors=[],virtualConsole=new VirtualConsole();virtualConsole.on('jsdomError',e=>errors.push(e.message));
   const dom=new JSDOM(html,{url:'https://fixture.invalid/work/expenses/?year=2026&approval=2026-999',runScripts:'outside-only',pretendToBeVisual:true,virtualConsole});
   const w=dom.window,m=parse();let config={budgets:{'2026-999':{amount:100,currency:'USD',fx:1000}},recurring:{},activeUsers:'테스트사용자'},revision='config-1';

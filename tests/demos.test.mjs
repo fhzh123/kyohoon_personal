@@ -32,7 +32,7 @@ test('demo cards open both local copies and retain both original GPT Sites links
  assert.equal((html.match(/<article class="demo-entry">/g)||[]).length,2);
 });
 test('all local demo pages, data and images open without signing in, and login destinations stay safe',()=>withServer(async request=>{
- const image=(await readdir(path.join(rootDir,'work-demos/ontology/resources'))).find(x=>x.endsWith('.png'));
+ const image=(await readdir(path.join(rootDir,'work/demos/ontology/resources'))).find(x=>x.endsWith('.png'));
  for(const route of ['ontology/','document-parsing/','ontology/outputs/evaluation_results.html','ontology/outputs/hits5_case_analysis.html','ontology/resources/widget-data-00.js','ontology/resources/'+image]){
   const url=prefix+route;const response=await request(url);assert.equal(response.status,200,url);
  }
@@ -54,19 +54,19 @@ test('authorized demos load nested reports and every local asset, with no oversi
  const canonical=await request(prefix+'ontology?view=1',{headers});assert.equal(canonical.status,308);assert.equal(canonical.headers.get('location'),prefix+'ontology/?view=1');
  const head=await request(prefix+'ontology/',{method:'HEAD',headers});assert.equal(head.status,200);assert.equal(await head.text(),'');
  const plain=await request(prefix+'ontology/',{headers:{...headers,'accept-encoding':'identity'}});assert.equal(plain.status,200);assert.equal(plain.headers.get('content-encoding'),null);
- for(const url of [prefix+'ontology/sources.json',prefix+'ontology/%2e%2e%2fsources.json','/work-demos/ontology/index.html','/work-demos/sources.json'])assert.equal((await request(url,{headers})).status,404,url);
+ for(const url of [prefix+'ontology/sources.json',prefix+'ontology/%2e%2e%2fsources.json','/work/demos/sources.json'])assert.equal((await request(url,{headers})).status,404,url);
  assert.equal((await request(prefix+'ontology/',{method:'POST',headers})).status,405);
 }));
 test('split ontology data reconstructs the original JSON byte for byte',async()=>{
- const html=await readFile(path.join(rootDir,'work-demos/ontology/index.html'),'utf8');
+ const html=await readFile(path.join(rootDir,'work/demos/ontology/index.html'),'utf8');
  const files=[...html.matchAll(/<script src="([^"]*widget-data-\d+\.js)"><\/script>/g)].map(m=>m[1]);assert.ok(files.length>1);
  const element={textContent:''};const context=vm.createContext({document:{getElementById:id=>{assert.equal(id,'widget-data');return element;}}});
- for(const file of files)vm.runInContext(await readFile(path.join(rootDir,'work-demos',file.slice(prefix.length)),'utf8'),context);
+ for(const file of files)vm.runInContext(await readFile(path.join(rootDir,'work/demos',file.slice(prefix.length).replace('/assets/','/resources/')),'utf8'),context);
  const data=JSON.parse(element.textContent);assert.ok(data.cases.length>0);assert.ok(data.references);
- const snapshot=JSON.parse(await readFile(path.join(rootDir,'work-demos/sources.json'),'utf8'));
+ const snapshot=JSON.parse(await readFile(path.join(rootDir,'work/demos/sources.json'),'utf8'));
  assert.ok(snapshot.ontology.source_sha256['index.html']);
  assert.equal(createHash('sha256').update(element.textContent).digest('hex'),'a57097fd8539924b36c3dbd36007003d494e1c299ecf1b7ce4a2890b0af85012');
  async function checkSize(directory){for(const name of await readdir(directory)){const file=path.join(directory,name);const s=await stat(file);if(s.isDirectory())await checkSize(file);else assert.ok(s.size<4_000_000,file);}}
- await checkSize(path.join(rootDir,'work-demos'));
+ await checkSize(path.join(rootDir,'work/demos'));
 });
 

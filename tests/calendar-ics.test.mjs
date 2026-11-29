@@ -4,8 +4,8 @@ import {readFile, mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Readable} from 'node:stream';
-import {expandIcs} from '../server/ics.mjs';
-import {calendarRoutes, feedUrl} from '../server/calendar-routes.mjs';
+import {expandIcs} from '../server/calendar/ics.mjs';
+import {calendarRoutes, feedUrl} from '../server/calendar/routes.mjs';
 
 const fixture = () => readFile(new URL('./fixtures/outlook-sample.ics', import.meta.url), 'utf8');
 const window = {cal: 'work', from: Date.UTC(2026, 0, 1), to: Date.UTC(2027, 1, 1)};

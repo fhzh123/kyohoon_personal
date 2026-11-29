@@ -12,7 +12,7 @@ const sourceArg = args[0] === '--source' && args.length === 2 ? args[1]
 if (!sourceArg) throw new Error('Usage: node scripts/import-work.mjs [--source] <read-only research source folder>, or set WORK_SOURCE_DIR');
 const source = path.resolve(sourceArg);
 const appSource = path.join(source, 'research-planner');
-const appOut = path.join(root, 'work-app');
+const appOut = path.join(root, 'work/app');
 const privateOut = path.join(root, 'private/work');
 await fs.mkdir(appOut, { recursive: true });
 await fs.mkdir(path.join(privateOut, 'assets'), { recursive: true });
@@ -90,4 +90,4 @@ for (const name of files) {
 }
 await preserveExisting(path.join(privateOut, 'source-manifest.json'), JSON.stringify(sourceManifest, null, 2) + '\n');
 await fs.appendFile(path.join(privateOut, 'import-log.jsonl'), JSON.stringify({importedAt:new Date().toISOString(),sourceFiles:sourceManifest}) + '\n');
-console.log('Work source imported to guarded work-app + private/work; source files were read only.');
+console.log('Work source imported to guarded work/app + private/work; source files were read only.');

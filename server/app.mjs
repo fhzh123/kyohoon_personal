@@ -7,18 +7,18 @@ import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import { homePage, loginPage, workPage, demosPage, personalPage, markdownPage, accessDeniedPage } from '../views/pages.mjs';
 import { previewAllowed, safeRelativePath, safeLoginDestination, validState, isSelectstarReader, canManageHomeSettings, canAccessMarkdown, memberLoginDestination } from './policy.mjs';
-import {demoRoutes} from './demo-routes.mjs';
-import {teamResourceRoutes} from './team-resource-routes.mjs';
-import { expenseRoutes } from './expense-routes.mjs';
-import { paperRoutes } from './paper-routes.mjs';
+import {demoRoutes} from './work/demos.mjs';
+import {teamResourceRoutes} from './work/team-resources.mjs';
+import { expenseRoutes } from './work/expenses.mjs';
+import { paperRoutes } from './paper/routes.mjs';
 import { appearanceRoutes } from './appearance-routes.mjs';
 import {travelRoutes} from './travel-routes.mjs';
 import {loadHomeWeather} from './home-weather.mjs';
-import {markdownRoutes} from './markdown-routes.mjs';
+import {markdownRoutes} from './markdown/routes.mjs';
 import {travelPage} from '../views/travel.mjs';
 import {galleryPage} from '../views/gallery.mjs';
 import {calendarPage} from '../views/calendar.mjs';
-import {calendarRoutes} from './calendar-routes.mjs';
+import {calendarRoutes} from './calendar/routes.mjs';
 import {IDLE_MS,SESSION_COOKIE_AGE,sealIdle,readIdle} from './idle-session.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -299,7 +299,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
         res.setHeader('Server-Timing',authTiming);
         if (pathname === '/work/app/index.html' && ['GET','HEAD'].includes(req.method)) {
           const dataStart=performance.now();
-          const [html,value]=await Promise.all([readFile(path.join(rootDir,'work-app/index.html'),'utf8'),bootstrapEnvelope(access)]);
+          const [html,value]=await Promise.all([readFile(path.join(rootDir,'work/app/index.html'),'utf8'),bootstrapEnvelope(access)]);
           // Escape script delimiters before embedding confidential JSON in an authorized response.
           const json=JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
           const document=html.replace('<!--WORK_INITIAL_DATA-->',()=>`<script id="work-initial-data" type="application/json">${json}</script>`);
@@ -346,7 +346,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
           return send(res,200,Buffer.from(await result.arrayBuffer()),mime[path.extname(safe)]||'application/octet-stream');
         }
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
-        return serveFile(req,res,path.join(rootDir,'work-app'),relative);
+        return serveFile(req,res,path.join(rootDir,'work/app'),relative);
       }
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
       if (pathname === '/') {

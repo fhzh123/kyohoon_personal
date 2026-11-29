@@ -7,7 +7,7 @@ import {workPage,demosPage,personalPage,loginPage} from '../views/pages.mjs';
 import {paperPage} from '../views/paper.mjs';
 import {settingsPage} from '../views/settings.mjs';
 import {travelPage} from '../views/travel.mjs';
-import {demoRoutes} from '../server/demo-routes.mjs';
+import {demoRoutes} from '../server/work/demos.mjs';
 const source=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 const check=(html,parent,icon)=>{
  const w=new JSDOM(html),nav=w.window.document.querySelector('[data-space-navigation]');assert.ok(nav);
@@ -20,7 +20,7 @@ test('Work, Paper and Personal expose two icon-only root destinations with one s
  check(workPage({mode:'supabase',role:'editor'}),'/work','briefcase-business');check(demosPage(),'/work','briefcase-business');
  check(paperPage(),'/paper','book-open');check(personalPage(),'/personal','user-round');check(personalPage({role:'editor'}),'/personal','user-round');
  check(travelPage(null),'/personal','user-round');check(travelPage({role:'editor'}),'/personal','user-round');
- check(await source('work-app/index.html'),'/work','briefcase-business');check(await source('work-expenses/index.html'),'/work','briefcase-business');
+ check(await source('work/app/index.html'),'/work','briefcase-business');check(await source('work/expenses/index.html'),'/work','briefcase-business');
 });
 test('Settings inherits only a safe same-origin space and includes one overall-home destination',async()=>{
  for(const [path,expected]of [['/work/app/index.html','/work'],['/paper#review','/paper'],['/personal/travel','/personal'],['/resume',null],['https://outside.invalid/work',null],['//outside.invalid/paper',null]]){
@@ -33,7 +33,7 @@ test('demos are served as built, without the site navigation bar',async()=>{
  const route=demoRoutes({authorize:async()=>null,rootDir:fileURLToPath(new URL('..',import.meta.url)),send:(res,status,body)=>{res.status=status;res.body=String(body);}});
  for(const name of ['ontology','document-parsing']){
   const res={};await route({method:'GET',headers:{}},res,new URL('https://fixture.invalid/work/demos/'+name+'/'));
-  assert.equal(res.status,200);assert.equal(res.body,await source('work-demos/'+name+'/index.html'));assert.doesNotMatch(res.body,/space-navigation|demo-spacebar/);
+  assert.equal(res.status,200);assert.equal(res.body,await source('work/demos/'+name+'/index.html'));assert.doesNotMatch(res.body,/space-navigation|demo-spacebar/);
  }
 });
 test('Resume does not receive the shared navigation code or stylesheet',async()=>{

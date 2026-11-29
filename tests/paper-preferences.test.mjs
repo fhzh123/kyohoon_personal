@@ -5,9 +5,9 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {paperPage} from '../views/paper.mjs';
 import {settingsPage} from '../views/settings.mjs';
-import {paperRoutes} from '../server/paper-routes.mjs';
-import {DEFAULT_PROMPTS,publicSettings,validateSettings,encryptKey,MAX_PDF_BYTES} from '../server/paper-core.mjs';
-import {generate} from '../server/paper-providers.mjs';
+import {paperRoutes} from '../server/paper/routes.mjs';
+import {DEFAULT_PROMPTS,publicSettings,validateSettings,encryptKey,MAX_PDF_BYTES} from '../server/paper/core.mjs';
+import {generate} from '../server/paper/providers.mjs';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const makeProject=()=>{const id=randomUUID();return {id,revision:randomUUID(),updated_at:new Date().toISOString(),data:{id,type:'review',title:'Cross-device review',venue:'ARR',deadline:'',status:'active',charLimit:0,context:'',pdf:null,reviewers:[],sections:{summary:'',strength:'',weakness:'',etc:''},reviewDraft:'',history:[]}};};
 test('automatic saves reach the server while typing and another device reads them; back retains review contents',async()=>{

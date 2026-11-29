@@ -5,7 +5,7 @@ import {readFile, mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import {calendarRoutes, validateEntry, validateCalendarSettings, rowToEvent, resetTagColumnCheck, PALETTE_KEYS, DEFAULT_CALENDAR_SETTINGS} from '../server/calendar-routes.mjs';
+import {calendarRoutes, validateEntry, validateCalendarSettings, rowToEvent, resetTagColumnCheck, PALETTE_KEYS, DEFAULT_CALENDAR_SETTINGS} from '../server/calendar/routes.mjs';
 
 const owner = {mode: 'local', role: 'editor'};
 

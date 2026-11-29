@@ -16,6 +16,7 @@ test('home swaps one mascot after decoding and ignores superseded hover requests
     }
   };
   window.requestIdleCallback = () => {};
+  window.fetch = () => new Promise(() => {});
   const stage = window.document.querySelector('[data-home-stage]');
   const mascot = stage.querySelector('[data-default-pose]');
   const original = mascot.getAttribute('src');
@@ -48,6 +49,9 @@ test('home swaps one mascot after decoding and ignores superseded hover requests
     await flushEvents();
     assert.deepEqual(shown(), [resume.dataset.pose]);
     resume.blur();
+    // Going back to the default pose decodes it first, like any other pose.
+    pending.get(original).resolve();
+    await flushEvents();
     assert.deepEqual(shown(), [original]);
     assert.equal(mascot.classList.contains('is-space-pose'), false);
 

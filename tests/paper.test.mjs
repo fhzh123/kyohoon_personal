@@ -6,9 +6,9 @@ import path from 'node:path';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {Readable} from 'node:stream';
 import {JSDOM} from 'jsdom';
-import {encryptKey,decryptKey,publicSettings,validateProject,DEFAULT_PROMPTS,DEFAULT_MODELS,buildTask} from '../server/paper-core.mjs';
-import {generate,listModels} from '../server/paper-providers.mjs';
-import {paperRoutes} from '../server/paper-routes.mjs';
+import {encryptKey,decryptKey,publicSettings,validateProject,DEFAULT_PROMPTS,DEFAULT_MODELS,buildTask} from '../server/paper/core.mjs';
+import {generate,listModels} from '../server/paper/providers.mjs';
+import {paperRoutes} from '../server/paper/routes.mjs';
 import {paperPage} from '../views/paper.mjs';
 import {createHandler} from '../server/app.mjs';
 

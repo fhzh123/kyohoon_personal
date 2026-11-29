@@ -5,7 +5,7 @@
     "api/index.mjs": {
       "maxDuration": 180,
       "memory": 1769,
-      "includeFiles": "{server,views,work-app,work-expenses,public,work-demos,node_modules/@sparticuz/chromium/bin}/**/*",
+      "includeFiles": "{server,views,work,public,node_modules/@sparticuz/chromium/bin}/**/*",
       "excludeFiles": "{private,Assets,assets-extracted,assets-generated,artifacts}/**"
     }
   },

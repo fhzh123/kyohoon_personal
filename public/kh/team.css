@@ -1,6 +1,6 @@
 /* kh design system: team page polish. Loaded after /kh-site.css. */
 
-/* 팀 리소스 in the kh system. Same move as the research journal (work-app/lab.css):
+/* 팀 리소스 in the kh system. Same move as the research journal (work/app/lab.css):
    the per-person cards become one panel split into columns, the three team tiles become
    one ruled summary line, the month cards become one list, and the note loses its side bar.
    Task and person colours stay; they carry meaning. Every rule is prefixed with

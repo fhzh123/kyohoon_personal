@@ -17,14 +17,14 @@ async function fixture() {
   await mkdir(fixtureParent, { recursive: true });
   const rootDir = await mkdtemp(path.join(fixtureParent, 'case-'));
   await mkdir(path.join(rootDir, 'private/work/assets'), { recursive: true });
-  await mkdir(path.join(rootDir, 'work-app'), { recursive: true });
+  await mkdir(path.join(rootDir, 'work/app'), { recursive: true });
   await mkdir(path.join(rootDir, 'public'), { recursive: true });
   await writeFile(path.join(rootDir, 'private/work/workspace-state.json'), JSON.stringify({ revision: 'fixture-r1', state: state(), updatedAt: '2026-01-01T00:00:00Z' }));
   await writeFile(path.join(rootDir, 'private/work/taxonomy-source.json'), JSON.stringify({ fixture: marker }));
   await writeFile(path.join(rootDir, 'private/work/legacy-seed.json'), JSON.stringify({ fixture: marker }));
   await writeFile(path.join(rootDir, 'private/work/assets/fixture.png'), Buffer.from(marker));
-  await writeFile(path.join(rootDir, 'work-app/index.html'), '<!doctype html><title>Synthetic fixture</title>');
-  await writeFile(path.join(rootDir, 'work-app/taxonomy.js'), '// guarded synthetic fixture');
+  await writeFile(path.join(rootDir, 'work/app/index.html'), '<!doctype html><title>Synthetic fixture</title>');
+  await writeFile(path.join(rootDir, 'work/app/taxonomy.js'), '// guarded synthetic fixture');
   return rootDir;
 }
 
@@ -68,7 +68,7 @@ test('public homepage exposes only the three public navigation targets', async (
 
 test('authorized HTML contains one escaped bootstrap record, no tokens and no extra bootstrap read', async () => {
   const rootDir=await fixture(),calls=[];
-  await writeFile(path.join(rootDir,'work-app/index.html'),'<!doctype html><!--WORK_INITIAL_DATA--><script src="workspace.bundle.js" defer></script>');
+  await writeFile(path.join(rootDir,'work/app/index.html'),'<!doctype html><!--WORK_INITIAL_DATA--><script src="workspace.bundle.js" defer></script>');
   const malicious='</script><script>alert("fixture")</script>';
   const fetcher=async url=>{
     calls.push(url);
@@ -97,7 +97,7 @@ test('unauthenticated API, application code and attachments are all guarded befo
 
 test('project private files and source are never served through a static fallback', async () => {
   const { handler, cookie } = await localContext();
-  for (const url of ['/private/work/workspace-state.json', '/private/work/taxonomy-source.json', '/server/app.mjs', '/work-app/index.html', '/.env.local', '/docs/work-source.md']) {
+  for (const url of ['/private/work/workspace-state.json', '/private/work/taxonomy-source.json', '/server/app.mjs', '/work/demos/sources.json', '/.env.local', '/docs/work-source.md']) {
     const response = await request(handler, url, { headers: { cookie } });
     assert.equal(response.status, 404, url);
     noPrivateContent(response);

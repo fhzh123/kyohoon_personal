@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {buffer} from 'node:stream/consumers';
 import {JSDOM} from 'jsdom';
-import {buildMarkdownPdfHtml, pdfDisposition, allowPdfRequest, createMarkdownPdfRenderer, localChromePath} from '../server/markdown-pdf.mjs';
+import {buildMarkdownPdfHtml, pdfDisposition, allowPdfRequest, createMarkdownPdfRenderer, localChromePath} from '../server/markdown/pdf.mjs';
 import {MARKDOWN_THEME_KEYS} from '../views/markdown-themes.mjs';
 
 test('PDF embeds the bundled colour emoji font in body and every theme font stack', async () => {

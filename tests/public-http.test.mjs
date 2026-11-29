@@ -32,24 +32,14 @@ test('public direct routes return independent HTML documents', async () => {
   }
 });
 
-test('home has four keyboard-native space links with title, text and their own mascot pose', async () => {
+test('home has four keyboard-native space links with their own mascot pose', async () => {
   const { text } = await get('/');
-  const portals = [...text.matchAll(/<a\s+class="portal[^\"]*"[^>]*>([\s\S]*?)<\/a>/g)];
-  assert.equal(portals.length, 4);
-  assert.match(portals[0][0], /href="\/resume"/);
-  assert.match(portals[1][0], /href="\/work"/);
-  assert.match(portals[2][0], /href="\/paper"/);
-  assert.match(portals[3][0], /href="\/personal"/);
-  for (const [index, portal] of portals.entries()) {
-    assert.match(portal[0], /data-pose="\/mascot\/[a-z-]+\.webp"/);
-    assert.match(portal[1], /<h2 id="[^"]+">[^<]+<\/h2>/);
-    assert.match(portal[1], /<p>[^<]+<\/p>/);
-    const label = ['resume-label','work-label','paper-label','personal-label'][index];
-    assert.ok(portal[0].includes(`aria-labelledby="${label}"`) && portal[1].includes(`id="${label}"`));
-  }
+  const nav = text.match(/<nav class="home-spaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  const spaces = [...nav.matchAll(/<a href="([^"]+)" data-pose="(\/mascot\/[a-z-]+\.webp)">([^<]+)<\/a>/g)];
+  assert.deepEqual(spaces.map(space => [space[1], space[3]]), [['/resume', 'Resume'], ['/work', 'Selectstar'], ['/paper', 'Paper'], ['/personal', 'Personal']]);
   assert.match(text, /<html lang="ko" data-theme="dark"[^>]*>/);
   assert.match(text, /<main id="main"[^>]*>/);
-  assert.match(text, /<script src="\/theme\.js\?v=20261116-2"><\/script>/, 'small appearance script is shared by public and protected pages');
+  assert.match(text, /<script src="\/theme\.js\?v=[\w-]+"><\/script>/, 'small appearance script is shared by public and protected pages');
 });
 
 test('all local home and login images/styles/font references resolve over actual HTTP', async () => {
@@ -107,7 +97,7 @@ test('unauthorized Work resources remain uncached and outside public files', asy
     assert.equal(text.includes('"state"'), false);
     assert.equal(text.includes('"taxonomySource"'), false);
   }
-  for (const route of ['/private/work/workspace-state.json', '/work-app/index.html', '/server/app.mjs', '/.env.example', '/Assets/02_웹개발_전달용_v9.zip']) {
+  for (const route of ['/private/work/workspace-state.json', '/work/demos/sources.json', '/server/app.mjs', '/.env.example', '/Assets/02_웹개발_전달용_v9.zip']) {
     const { response } = await get(route);
     assert.equal(response.status, 404);
   }

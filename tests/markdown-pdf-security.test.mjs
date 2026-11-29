@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buffer} from 'node:stream/consumers';
-import {createMarkdownPdfRenderer, allowPdfRequest, buildMarkdownPdfHtml, pdfDisposition} from '../server/markdown-pdf.mjs';
+import {createMarkdownPdfRenderer, allowPdfRequest, buildMarkdownPdfHtml, pdfDisposition} from '../server/markdown/pdf.mjs';
 
 test('PDF request policy blocks navigation, executable resources and local schemes', () => {
   const request = (url, type = 'image', navigation = false) => ({url:() => url, resourceType:() => type, isNavigationRequest:() => navigation});

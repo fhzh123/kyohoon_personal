@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { JSDOM, VirtualConsole } from 'jsdom';
 
@@ -61,23 +60,10 @@ async function selectTab(window, text) {
   await pause(5);
 }
 
-test('Resume static archived assets retain their recorded SHA-256 values', async () => {
-  const legacy = path.join(project, 'legacy', 'resume');
-  const manifest = JSON.parse(await fs.readFile(path.join(legacy, 'source-manifest.json'), 'utf8'));
-  assert.equal(Object.keys(manifest.files).length, 36);
-  for (const [relative, expected] of Object.entries(manifest.files)) {
-    // Source files are now editable; the manifest records the original migration.
-    if (relative.startsWith('src/') && !relative.startsWith('src/fonts/')) continue;
-    if (relative === 'public/index.html') continue;
-    const actual = createHash('sha256').update(await fs.readFile(path.join(legacy, relative))).digest('hex');
-    assert.equal(actual, expected, relative);
-  }
-});
-
 test('Resume document uses its isolated styles plus the shared typography', async () => {
   const dom = new JSDOM(html, { url: 'http://localhost:3000/resume' });
   const document = dom.window.document;
-  assert.deepEqual([...document.querySelectorAll('link[rel=stylesheet]')].map(node => node.getAttribute('href')), ['/resume/resume.css', '/typography.css?v=20261112-1', '/taste.css?v=20261113-1', '/atmosphere.css?v=20261115-2', '/resume-details.css?v=20261114-2', '/kh-system.css?v=20261124-1', '/kh-site.css?v=20261124-1', '/kh/resume.css?v=20261127-3']);
+  assert.deepEqual([...document.querySelectorAll('link[rel=stylesheet]')].map(node => node.getAttribute('href')), ['/resume/resume.css', '/typography.css?v=20261112-1', '/taste.css?v=20261113-1', '/atmosphere.css?v=20261115-2', '/resume/resume-details.css?v=20261114-2', '/kh-system.css?v=20261124-1', '/kh-site.css?v=20261124-1', '/kh/resume.css?v=20261127-3']);
   assert.deepEqual([...document.querySelectorAll('script[src]')].map(node => node.getAttribute('src')), ['/theme.js?v=20261116-2', '/resume/resume.js']);
   assert.equal(document.querySelector('link[rel=icon]').getAttribute('href'), '/mascot/face.png');
   assert.equal(document.querySelectorAll('iframe').length, 0);

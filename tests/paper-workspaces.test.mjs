@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
 import {JSDOM} from 'jsdom';
 import {paperPage} from '../views/paper.mjs';
-import {DEFAULT_PROMPTS,publicSettings} from '../server/paper-core.mjs';
+import {DEFAULT_PROMPTS,publicSettings} from '../server/paper/core.mjs';
 test('Paper starts with three choices, keeps each workspace\'s prompts in it, and isolates list, status, search and create actions by workspace',async()=>{
  const projects=['rebuttal','review'].flatMap(type=>['planned','active','done'].map(status=>{const id=randomUUID();return {id,revision:randomUUID(),updated_at:'2026-11-14T00:00:00.000Z',data:{id,type,title:type+' '+status,venue:'ACL',status,deadline:'',charLimit:0,context:'',pdf:null,reviewers:[],sections:{summary:'',strength:'',weakness:'',etc:''},reviewDraft:'',history:[]}};}));
  const w=new JSDOM(paperPage(),{url:'https://fixture.invalid/paper',runScripts:'outside-only'}).window;

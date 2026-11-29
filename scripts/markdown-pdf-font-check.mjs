@@ -6,7 +6,7 @@ import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import puppeteer from 'puppeteer-core';
-import {buildMarkdownPdfHtml, localChromePath, allowPdfRequest} from '../server/markdown-pdf.mjs';
+import {buildMarkdownPdfHtml, localChromePath, allowPdfRequest} from '../server/markdown/pdf.mjs';
 
 const output = new URL('../artifacts/pdf-samples/', import.meta.url);
 await mkdir(output, {recursive:true});

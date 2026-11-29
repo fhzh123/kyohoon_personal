@@ -36,7 +36,7 @@ test('static Work pages carry the current shared shell markup', async () => {
 test('every Work page shows one sidebar with the same sections and only its own section expanded', async () => {
   const pages = {
     demos: demosPage(),
-    research: await source('work-app/index.html'), team: await source('views/team-resources.html'), expenses: await source('work-expenses/index.html'),
+    research: await source('work/app/index.html'), team: await source('views/team-resources.html'), expenses: await source('work/expenses/index.html'),
   };
   for (const [key, html] of Object.entries(pages)) {
     const d = new JSDOM(html).window.document;
@@ -54,11 +54,11 @@ test('every Work page shows one sidebar with the same sections and only its own 
 });
 
 test('the research journal loads the neutral tone and polish after the shared shell', async () => {
-  const html = await source('work-app/index.html');
+  const html = await source('work/app/index.html');
   const shell = html.indexOf('<!--/ws:assets-->'), tone = html.indexOf('href="research-tone.css'), polish = html.indexOf('href="refine.css');
   assert.ok(shell > 0 && tone > shell && polish > tone);
   const {buildTone, retone, scopeSelector} = await import('../scripts/build-research-tone.mjs');
-  assert.equal(await source('work-app/research-tone.css'), await buildTone());
+  assert.equal(await source('work/app/research-tone.css'), await buildTone());
   // Navy surfaces lose their blue cast; accents, category and status colours stay.
   assert.ok(retone('#121823'));
   for (const kept of ['#3479e9', '#a8c3ff', '#12a898', '#291313', '#ffffff']) assert.equal(retone(kept), null, kept);

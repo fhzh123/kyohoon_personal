@@ -5,8 +5,8 @@ import {readFile, mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {JSDOM} from 'jsdom';
-import {calendarRoutes, validateCalendarSettings, DEFAULT_CALENDAR_SETTINGS} from '../server/calendar-routes.mjs';
-import {deadlineEvents} from '../server/calendar-deadlines.mjs';
+import {calendarRoutes, validateCalendarSettings, DEFAULT_CALENDAR_SETTINGS} from '../server/calendar/routes.mjs';
+import {deadlineEvents} from '../server/calendar/deadlines.mjs';
 import {calendarPage} from '../views/calendar.mjs';
 
 const DAY = 864e5;

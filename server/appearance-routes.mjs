@@ -1,7 +1,7 @@
 import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {fail,uuid} from './paper-core.mjs';
+import {fail,uuid} from './paper/core.mjs';
 
 export const DEFAULT_APPEARANCE={images:{light:null,dark:null},speed:40};
 const types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'},maxBytes=15000000;
