@@ -65,7 +65,7 @@ test('the owner adds, edits and deletes events; stale edits are refused', async 
   const {uid, revision} = created.body.event;
   const listed = await call('GET', '/api/calendar/events');
   assert.equal(listed.body.store.ready, true);
-  assert.deepEqual(listed.body.events.map(e => e.title), ['수영']);
+  assert.deepEqual(listed.body.events.filter(e => !e.origin).map(e => e.title), ['수영']);
   assert.deepEqual(listed.body.settings.config, DEFAULT_CALENDAR_SETTINGS);
   const edit = {cal: 'paper', title: '리뷰', start: '2026-11-29T07:00:00+09:00', end: '2026-11-29T09:00:00+09:00'};
   const edited = await call('PATCH', '/api/calendar/entries/' + uid, {...edit, expectedRevision: revision});

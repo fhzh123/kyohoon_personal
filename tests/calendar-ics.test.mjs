@@ -57,7 +57,7 @@ test('events API is owner-only, keeps the feed link on the server and reports fa
   assert.ok(ok.body.events.length > 5);
   assert.ok(!JSON.stringify(ok.body).includes('outlook.office365.com'));
   const none = await call({environment: {}, fetcher, clock}, {role: 'editor', mode: 'local'});
-  assert.deepEqual([none.body.connected, none.body.events.length], [false, 0]);
+  assert.deepEqual([none.body.connected, none.body.events.filter(e => e.cal === 'work').length], [false, 0]);
   const broken = await call({environment, fetcher: async () => new Response('nope', {status: 404}), clock}, {role: 'editor', mode: 'local'});
   assert.equal(broken.body.errors[0].cal, 'work');
   assert.equal(feedUrl('http://insecure.example/cal.ics'), null);

@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {expandIcs} from './ics.mjs';
 import {canManageHomeSettings} from './policy.mjs';
 import {deadlineEvents, deadlineCatalog, cleanDeadlineSettings, DEFAULT_DEADLINE_SETTINGS} from './calendar-deadlines.mjs';
+import {anniversaryEvents} from './calendar-anniversaries.mjs';
 
 // Calendar feeds come from published Outlook calendars (.ics links). Each link is a secret:
 // it stays in the server's environment and is never sent to the browser.
@@ -233,7 +234,7 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
         const config = settingsOrDefault(settings?.config);
         send(res, 200, {
           ...feed,
-          events: [...feed.events, ...own.events, ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})],
+          events: [...feed.events, ...own.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})],
           deadlines: deadlines ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule} : null,
           store: own.ready ? {ready: true} : {ready: false, message: own.message},
           settings: {config, revision: settings?.revision ?? null},

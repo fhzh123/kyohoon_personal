@@ -34,11 +34,15 @@
       const list = catalog.conferences.filter(c => c.categories[0] === cat.id);
       return list.length ? `<div class="cal-set-dl-group"><span class="cal-set-dl-cat">${esc(cat.name)}</span><div>${list.map(c => box('conf', c.id, c.name, '', !dl.hiddenConferences.includes(c.id))).join('')}</div></div>` : '';
     }).join('');
+    // To leave out a few, select all and untick them; to keep a few, clear all and tick them.
+    // Buttons in a fieldset's legend are not disabled with it, so they say so themselves.
+    const total = catalog.conferences.length, hidden = dl.hiddenConferences.length;
+    const bulk = `<span class="cal-set-dl-bulk"><button type="button" class="cal-set-bulk" data-dl-all${off || hidden === 0 ? ' disabled' : ''}>전체 선택</button><button type="button" class="cal-set-bulk" data-dl-none${off || hidden >= total ? ' disabled' : ''}>전체 해제</button><small>${total - hidden}/${total}개 선택</small></span>`;
     return `<section class="cal-set-dl" data-cal="paper" aria-labelledby="cal-set-dl-title">
       <h3 id="cal-set-dl-title">학회 마감 연동</h3>
       <p class="paper-subtle">Paper의 AI 컨퍼런스 데드라인 일정을 Paper 캘린더에 읽기 전용으로 보여 줍니다. 데드라인 데이터가 매주 목요일 오전 9시(KST)에 갱신되면 Calendar도 같이 바뀝니다.</p>
       <label class="cal-set-switch"><input type="checkbox" data-dl-enabled${dl.enabled ? ' checked' : ''}><span>Paper 캘린더에 학회 마감 넣기</span></label>
-      <fieldset class="cal-set-dl-box"${off ? ' disabled' : ''}><legend>학회</legend>${groups}</fieldset>
+      <fieldset class="cal-set-dl-box"${off ? ' disabled' : ''}><legend class="cal-set-dl-legend">학회${bulk}</legend>${groups}</fieldset>
       <fieldset class="cal-set-dl-box"${off ? ' disabled' : ''}><legend>마감 종류</legend><div class="cal-set-dl-kinds">${catalog.kinds.map(k => box('kind', k.id, k.name, KIND_HELP[k.id], !dl.hiddenKinds.includes(k.id))).join('')}</div></fieldset>
     </section>`;
   }
@@ -71,6 +75,12 @@
       // Keep the keyboard on the row that moved; at an end, the other arrow is the one left.
       const id = t.dataset.move, dir = t.dataset.dir, edge = j === 0 || j === draft.order.length - 1;
       return render(`[data-move="${id}"][data-dir="${edge ? -dir : dir}"]`);
+    }
+    if (t.matches('[data-dl-all], [data-dl-none]')) {
+      const all = t.matches('[data-dl-all]');
+      draft.deadlines.hiddenConferences = all ? [] : catalog.conferences.map(c => c.id);
+      // The pressed button turns disabled, so the keyboard moves to the other one.
+      return render(all ? '[data-dl-none]' : '[data-dl-all]');
     }
     if (t.matches('[data-cal-reset]')) { draft = clone(defaults || palette.defaults); return render(); }
     if (t.matches('[data-cal-save]')) {

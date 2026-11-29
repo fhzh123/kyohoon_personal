@@ -13,11 +13,11 @@
   const kstTime=iso=>{const p=parts(iso,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});return p.hour+':'+p.minute;};
   const kstDay=iso=>{const p=parts(iso,{year:'numeric',month:'2-digit',day:'2-digit'});return p.year+'-'+p.month+'-'+p.day;};
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  // 학회가 쓴 그대로: "Dec 4, 2026 23:59 AoE (UTC-12)"
+  // 학회가 쓴 그대로: "Dec 4, 2026 23:59 AoE (UTC-12)". 시각을 공지하지 않은 날짜는 23:59로 둡니다.
   function original(d){
     const [date,time]=d.date.split(' '),[y,m,day]=date.split('-').map(Number);
     const zone=/^aoe$/i.test(d.timezone)||/^utc\s*-\s*12(:?00)?$/i.test(d.timezone)?'AoE (UTC-12)':d.timezone;
-    return MONTHS[m-1]+' '+day+', '+y+(d.dateOnly?'':' '+(time||'23:59').slice(0,5))+' '+zone.replace(/ \(/,'\u00a0(').replace(/-/g,'\u2011');
+    return MONTHS[m-1]+' '+day+', '+y+' '+(time||'23:59').slice(0,5)+' '+zone.replace(/ \(/,'\u00a0(').replace(/-/g,'\u2011');
   }
   function left(ms){
     if(ms<=0)return '마감';
@@ -64,7 +64,7 @@
     return '<div class="dl-next" data-urgency="'+u+'">'+
       '<div class="dl-next-head">'+badge(d.kind)+'<span class="dl-next-label">'+esc(d.label)+'</span></div>'+
       '<div class="dl-next-row"><div class="dl-when"><strong>'+kstShort(d.at)+' '+kstTime(d.at)+' <small>KST</small></strong>'+
-      '<span>공지 '+esc(original(d))+(d.dateOnly?'<em>시각 미공지, 그날 끝 기준</em>':'')+'</span></div>'+
+      '<span>공지 '+esc(original(d))+'</span></div>'+
       '<div class="dl-left" data-at="'+esc(d.at)+'"><b>'+left(ms)+'</b><span>'+dday(d.at,now)+'</span></div></div>'+
       (d.note?'<p class="dl-note">'+esc(d.note)+'</p>':'')+
       (d.disagreement?'<p class="dl-note dl-warn">공개 데이터셋은 '+esc(original(d.disagreement))+'로 표기합니다. 공식 페이지를 다시 확인해 주세요.</p>':'')+
@@ -76,7 +76,7 @@
       const past=d.at&&Date.parse(d.at)<=now,tba=!d.at;
       return '<li class="'+(past?'is-past':'')+(tba?' is-tba':'')+(d===highlight?' is-next':'')+'">'+badge(d.kind)+
         '<span class="dl-t-label">'+esc(d.label)+'</span>'+
-        '<span class="dl-t-date">'+(tba?'TBA':kstShort(d.at)+(d.dateOnly?'':' '+kstTime(d.at)))+'</span>'+
+        '<span class="dl-t-date">'+(tba?'TBA':kstShort(d.at)+' '+kstTime(d.at))+'</span>'+
         '<span class="dl-t-left">'+(tba?'':past?'지남':dday(d.at,now))+'</span></li>';
     }).join('')+'</ol>';
   }

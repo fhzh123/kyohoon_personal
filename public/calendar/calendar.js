@@ -84,9 +84,9 @@
     return `${e.title}, ${when}, ${c.name}`;
   };
   const eventAttrs = e => `type="button" class="cal-event" data-cal="${e.cal}"${isDeadline(e) ? ' data-origin="deadline"' : ''} data-event="${esc(e.id)}" aria-label="${esc(eventLabel(e))}${isDeadline(e) ? `, ${esc(e.deadline?.year)}년 학회 마감 ${esc(e.deadline?.kst)} KST` : ''}"`;
-  // Conference deadlines carry a small flag so they read apart from the Paper events written here.
-  const FLAG = '<svg class="cal-flag" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M3.5 14.5V2m0 .5h8l-1.8 3 1.8 3h-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const flag = e => isDeadline(e) ? FLAG : '';
+  // Conference deadlines read apart from the Paper events written here by their outlined bar and
+  // by the Korea-time moment that leads the title, the same way a timed event shows its start.
+  const isAnniversary = e => e.origin === 'anniversary';
 
   // Lanes for bars inside one row of days: first-fit by start date.
   function laneBars(list, first, count) {
@@ -110,9 +110,9 @@
   }
   const barHtml = (bar, row = null) => {
     const {e} = bar;
-    const timeText = e.allDay ? '' : `<span class="cal-event-time">${shortTime(e.start)}</span>`;
-    const due = isDeadline(e) ? `<span class="cal-event-time">${esc(e.deadline?.kst || '')}</span>` : '';
-    return `<button ${eventAttrs(e)} data-kind="bar"${bar.cutStart ? ' data-cut-start' : ''}${bar.cutEnd ? ' data-cut-end' : ''} style="grid-column:${bar.col + 1} / span ${bar.span};grid-row:${row ?? bar.lane + 1}">${timeText}${flag(e)}<span class="cal-event-title">${esc(e.title)}</span>${due}</button>`;
+    const at = isDeadline(e) ? e.deadline?.kst || '' : e.allDay ? '' : shortTime(e.start);
+    const timeText = at ? `<span class="cal-event-time">${esc(at)}</span>` : '';
+    return `<button ${eventAttrs(e)} data-kind="bar"${bar.cutStart ? ' data-cut-start' : ''}${bar.cutEnd ? ' data-cut-end' : ''} style="grid-column:${bar.col + 1} / span ${bar.span};grid-row:${row ?? bar.lane + 1}">${timeText}<span class="cal-event-title">${esc(e.title)}</span></button>`;
   };
 
   // ---------------------------------------------------------------- day and week
@@ -175,7 +175,7 @@
       const span = isSpan(e);
       const when = isDeadline(e) ? `${esc(e.deadline?.kst || '')}<small>마감</small>` : e.allDay ? '종일' : span ? `${time(e.start)}부터` : time(e.start);
       const until = !e.allDay && !span ? time(e.end) : '';
-      return `<li data-cal="${e.cal}"><button ${eventAttrs(e)} data-kind="agenda"><span class="cal-agenda-time">${when}${until ? `<small>${until}</small>` : ''}</span><span class="cal-agenda-body"><span class="cal-event-title">${flag(e)}${esc(e.title)}</span><span class="cal-agenda-meta"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}${isDeadline(e) ? '<span>학회 마감</span>' : ''}${e.place ? `<span>${esc(e.place)}</span>` : ''}</span>${e.note ? `<span class="cal-agenda-note">${esc(e.note)}</span>` : ''}</span></button></li>`;
+      return `<li data-cal="${e.cal}"><button ${eventAttrs(e)} data-kind="agenda"><span class="cal-agenda-time">${when}${until ? `<small>${until}</small>` : ''}</span><span class="cal-agenda-body"><span class="cal-event-title">${esc(e.title)}</span><span class="cal-agenda-meta"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}${isDeadline(e) ? '<span>학회 마감</span>' : isAnniversary(e) ? '<span>매년</span>' : ''}${e.place ? `<span>${esc(e.place)}</span>` : ''}</span>${e.note ? `<span class="cal-agenda-note">${esc(e.note)}</span>` : ''}</span></button></li>`;
     }).join('');
     return `<aside class="cal-agenda" aria-labelledby="cal-agenda-title"><h2 id="cal-agenda-title">이날 일정 <span>${items.length}개</span></h2>${holiday ? `<p class="cal-agenda-holiday">${esc(holiday.title)}</p>` : ''}${rows ? `<ol>${rows}</ol>` : '<p class="cal-agenda-empty">잡힌 일정이 없습니다.</p>'}</aside>`;
   }
@@ -280,7 +280,7 @@
   function renderSources() {
     const hasDeadlines = events.some(isDeadline);
     $('[data-sources]').innerHTML = shownCalendars.slice().sort((a, b) => (a.id === 'holiday') - (b.id === 'holiday') || rank(a.id) - rank(b.id)).map(c => `<li><label class="cal-source" data-cal="${c.id}"><input type="checkbox" value="${c.id}"${state.hidden.has(c.id) ? '' : ' checked'}><span class="cal-swatch" aria-hidden="true"></span><span class="cal-source-name">${esc(c.name)}</span><span class="cal-source-detail">${esc(c.detail)}</span></label>${c.id === 'paper' && hasDeadlines
-      ? `<label class="cal-source is-sub" data-cal="paper"><input type="checkbox" value="deadline"${state.hidden.has('deadline') ? '' : ' checked'}${state.hidden.has('paper') ? ' disabled' : ''}>${FLAG}<span class="cal-source-name">학회 마감</span><span class="cal-source-detail">자동 연동</span></label>` : ''}</li>`).join('');
+      ? `<label class="cal-source is-sub" data-cal="paper"><input type="checkbox" value="deadline"${state.hidden.has('deadline') ? '' : ' checked'}${state.hidden.has('paper') ? ' disabled' : ''}><span class="cal-source-name">학회 마감</span><span class="cal-source-detail">자동 연동</span></label>` : ''}</li>`).join('');
   }
 
   function renderUpcoming() {
@@ -293,7 +293,7 @@
       const label = e.start < now ? '진행 중' : dayName(startOfDay(e.start));
       const heading = label !== lastDay ? `<li class="cal-up-day">${label}</li>` : '';
       lastDay = label;
-      return `${heading}<li><button ${eventAttrs(e)} data-kind="row"><span class="cal-swatch" aria-hidden="true"></span><span class="cal-event-title">${flag(e)}${esc(e.title)}</span><span class="cal-event-time">${isDeadline(e) ? `${esc(e.deadline?.kst || '')} 마감` : e.allDay ? '종일' : time(e.start)}</span></button></li>`;
+      return `${heading}<li><button ${eventAttrs(e)} data-kind="row"><span class="cal-swatch" aria-hidden="true"></span><span class="cal-event-title">${esc(e.title)}</span><span class="cal-event-time">${isDeadline(e) ? `${esc(e.deadline?.kst || '')} 마감` : e.allDay ? '종일' : time(e.start)}</span></button></li>`;
     }).join('') || '<li class="cal-up-empty">남은 일정이 없습니다.</li>';
   }
 
@@ -378,7 +378,7 @@
     pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}</span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <h2 id="cal-pop-title">${esc(e.title)}</h2>
       <dl><div><dt>날짜</dt><dd>${esc(when)}</dd></div><div><dt>시간</dt><dd>${esc(hours)}</dd></div>${e.place ? `<div><dt>장소</dt><dd>${esc(e.place)}</dd></div>` : ''}${e.note ? `<div><dt>메모</dt><dd>${esc(e.note)}</dd></div>` : ''}</dl>
-      ${e.editable ? `<div class="cal-pop-actions"><button type="button" class="btn btn--secondary" data-pop-edit="${esc(e.id)}">수정</button><button type="button" class="cal-pop-delete" data-pop-delete="${esc(e.id)}">삭제</button></div>` : e.cal === 'work' && app.dataset.source === 'live' ? '<p class="cal-pop-source">Outlook에서 읽어 온 일정이라 여기서는 고칠 수 없습니다.</p>' : ''}`;
+      ${e.editable ? `<div class="cal-pop-actions"><button type="button" class="btn btn--secondary" data-pop-edit="${esc(e.id)}">수정</button><button type="button" class="cal-pop-delete" data-pop-delete="${esc(e.id)}">삭제</button></div>` : isAnniversary(e) ? '<p class="cal-pop-source">매년 이날 자동으로 들어가는 기념일이라 여기서 고치거나 지울 수 없습니다.</p>' : e.cal === 'work' && app.dataset.source === 'live' ? '<p class="cal-pop-source">Outlook에서 읽어 온 일정이라 여기서는 고칠 수 없습니다.</p>' : ''}`;
     showPop(button);
   }
   // A conference deadline: the moment in Korea time, the time as the conference wrote it, and links.
@@ -386,9 +386,9 @@
   function showDeadline(e, button) {
     const d = e.deadline || {};
     const link = (href, label) => href ? `<a class="cal-pop-link" href="${esc(href)}"${href.startsWith('/') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${esc(label)}</a>` : '';
-    pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>Paper<span class="cal-pop-tag">${FLAG}학회 마감</span></span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>Paper<span class="cal-pop-tag">학회 마감</span></span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <h2 id="cal-pop-title">${esc(`${d.name || ''} ${d.year || ''} ${d.kindName || ''}`)}</h2>
-      <dl><div><dt>항목</dt><dd>${esc(d.label || '')}</dd></div><div><dt>마감</dt><dd>${esc(fLong.format(e.start))} ${esc(d.kst || '')} KST${d.dateOnly ? '\n시각이 공지되지 않아 그날 끝을 기준으로 했습니다.' : ''}</dd></div><div><dt>공지</dt><dd>${esc(d.original || '')}</dd></div>${d.place ? `<div><dt>장소</dt><dd>${esc(d.place)}</dd></div>` : ''}${d.note ? `<div><dt>메모</dt><dd>${esc(d.note)}</dd></div>` : ''}</dl>
+      <dl><div><dt>항목</dt><dd>${esc(d.label || '')}</dd></div><div><dt>마감</dt><dd>${esc(fLong.format(e.start))} ${esc(d.kst || '')} KST</dd></div><div><dt>공지</dt><dd>${esc(d.original || '')}</dd></div>${d.place ? `<div><dt>장소</dt><dd>${esc(d.place)}</dd></div>` : ''}${d.note ? `<div><dt>메모</dt><dd>${esc(d.note)}</dd></div>` : ''}</dl>
       ${d.disagreement ? '<p class="cal-pop-source is-warning">공개 데이터셋끼리 날짜가 다릅니다. 학회 공식 페이지를 다시 확인해 주세요.</p>' : ''}
       <div class="cal-pop-links">${link(d.link, '학회 사이트')}${link('/paper#deadlines', '데드라인 페이지')}</div>
       <p class="cal-pop-source">AI 컨퍼런스 데드라인에서 자동으로 가져온 일정입니다. 데이터가 매주 목요일 갱신되면 Calendar에도 같이 바뀌고, 여기서는 고칠 수 없습니다. 연동할 학회와 종류는 설정의 캘린더에서 고릅니다.</p>`;

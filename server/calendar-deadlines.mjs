@@ -49,13 +49,14 @@ export function deadlineEvents(data, {from, to, settings = DEFAULT_DEADLINE_SETT
           id: n > 1 ? `${base}-${n}` : base,
           cal: 'paper', origin: 'deadline', editable: false, allDay: true,
           // Short enough for a month cell; the year, the label and the time sit in `deadline`.
-          // A date with no announced time counts as the end of that day, as on the deadline page.
+          // A date with no announced time is 23:59 in the conference's zone (AoE unless it says
+          // otherwise); server/deadlines/time.mjs already turned it into that moment in `at`.
           title: `${conf.name} ${kind}${phase(d.label)}`,
           start: date, end: nextDate(date),
           deadline: {
             conference: conf.id, name: conf.name, year: edition.year, kind: d.kind, kindName: kind + phase(d.label), label: d.label,
-            at: d.at, kst: time, dateOnly: !!d.dateOnly,
-            original: `${d.dateOnly ? d.date.slice(0, 10) : d.date.slice(0, 16)} ${zoneLabel(d.timezone)}`,
+            at: d.at, kst: time,
+            original: `${d.dateOnly ? d.date.slice(0, 10) + ' 23:59' : d.date.slice(0, 16)} ${zoneLabel(d.timezone)}`,
             ...(/^https?:\/\//i.test(edition.link || '') ? {link: edition.link} : {}),
             ...(edition.place ? {place: edition.place} : {}),
             ...(d.note ? {note: d.note} : {}),
