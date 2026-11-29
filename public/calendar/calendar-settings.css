@@ -65,3 +65,26 @@ html[data-theme="dark"] .cal-set-color span { background: var(--sw-dark); }
   .settings-nav::-webkit-scrollbar { display: none; }
   .settings-nav a { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* 학회 마감 연동 */
+.cal-set-dl { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--k-line); }
+.cal-set-dl h3 { font-size: 1rem; font-weight: 650; }
+.cal-set-dl > .paper-subtle { margin-top: 6px; max-width: 620px; line-height: 1.55; word-break: keep-all; }
+.cal-set-switch { display: inline-flex; align-items: center; gap: 10px; margin-top: 16px; font-size: .9375rem; font-weight: 600; cursor: pointer; }
+.cal-set-switch input, .cal-set-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--c); cursor: pointer; flex: none; }
+.cal-set-dl-box { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
+.cal-set-dl-box[disabled] { opacity: .45; }
+.cal-set-dl-box legend { padding: 0; margin-bottom: 8px; font-size: .8125rem; font-weight: 600; color: var(--k-graphite); }
+.cal-set-dl-group { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 12px; align-items: start; padding: 6px 0; }
+.cal-set-dl-group + .cal-set-dl-group { border-top: 1px dashed var(--k-line); }
+.cal-set-dl-cat { padding-top: 7px; font-size: .8125rem; color: var(--k-graphite); }
+.cal-set-dl-group > div, .cal-set-dl-kinds { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.cal-set-check { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px 0 8px; border: 1px solid var(--k-line); border-radius: 8px; cursor: pointer; }
+.cal-set-check:has(input:checked) { border-color: color-mix(in srgb, var(--c) 55%, var(--k-line)); background: color-mix(in srgb, var(--c) 8%, transparent); }
+.cal-set-check b { font-size: .8125rem; font-weight: 600; }
+.cal-set-check small { margin-left: 6px; font-size: .75rem; color: var(--k-graphite); }
+.cal-set-dl-box[disabled] .cal-set-check { cursor: default; }
+@media (max-width: 720px) {
+  .cal-set-dl-group { grid-template-columns: minmax(0, 1fr); }
+  .cal-set-dl-cat { padding-top: 0; }
+}

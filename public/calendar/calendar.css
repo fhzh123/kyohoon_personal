@@ -502,3 +502,31 @@ html[data-theme="dark"] .cal-editor::backdrop { background: rgb(0 0 0 / .5); }
   .cal-pop, .cal-editor[open], .cal-toast { animation: none; }
   .cal-shell * { transition: none !important; }
 }
+
+/* ---------------------------------------------------------------- conference deadlines
+   Read-only Paper events from the AI conference deadline page: a flag before the title and a
+   dashed edge, so they read apart from the Paper events written here. */
+.cal-flag { flex: none; color: var(--c-ink); }
+.cal-event-title .cal-flag { display: inline-block; margin-right: 4px; vertical-align: -1px; }
+.cal-event[data-origin="deadline"][data-kind="bar"] {
+  background: color-mix(in srgb, var(--c) calc(var(--cal-fill) - 4%), var(--k-sheet));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent);
+  gap: 4px;
+}
+.cal-event[data-origin="deadline"][data-kind="bar"].is-open { box-shadow: 0 0 0 2px var(--c); }
+/* A month cell is too narrow for the name and the time; the time shows in week and day views and on click. */
+.cal-month .cal-event[data-origin="deadline"] .cal-event-time { display: none; }
+.cal-source.is-sub { grid-template-columns: 18px 12px minmax(0, 1fr) auto; gap: 8px; min-height: 32px; padding-left: 34px; }
+.cal-source.is-sub .cal-source-name { font-size: .875rem; font-weight: 500; }
+.cal-source.is-sub:has(input:disabled) { opacity: .5; cursor: default; }
+.cal-pop-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, transparent); font-size: .75rem; }
+.cal-pop-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.cal-pop-link {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border: 1px solid var(--k-line); border-radius: 8px;
+  color: var(--k-ink); font-size: .8125rem; font-weight: 600; text-decoration: none;
+}
+.cal-pop-link:hover { border-color: var(--k-ink); }
+.cal-pop-source.is-warning { color: var(--cal-holiday-ink); }
+@media (max-width: 640px) {
+  .cal-event[data-origin="deadline"][data-kind="bar"] .cal-flag { display: none; }
+}

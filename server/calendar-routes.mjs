@@ -3,6 +3,7 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {expandIcs} from './ics.mjs';
 import {canManageHomeSettings} from './policy.mjs';
+import {deadlineEvents, deadlineCatalog, cleanDeadlineSettings, DEFAULT_DEADLINE_SETTINGS} from './calendar-deadlines.mjs';
 
 // Calendar feeds come from published Outlook calendars (.ics links). Each link is a secret:
 // it stays in the server's environment and is never sent to the browser.
@@ -16,7 +17,8 @@ export const OWN_CALENDARS = ['personal', 'paper'];
 export const CALENDAR_IDS = ['personal', 'work', 'paper'];
 // Must match the keys in public/calendar/calendar-palette.js.
 export const PALETTE_KEYS = ['green', 'cobalt', 'amber', 'red', 'violet', 'teal', 'pink', 'orange', 'olive', 'slate'];
-export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}};
+// `deadlines`: AI conference deadlines added to Paper (server/calendar-deadlines.mjs).
+export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, deadlines: DEFAULT_DEADLINE_SETTINGS};
 
 const CACHE_MS = 5 * 60e3;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -85,7 +87,8 @@ export function validateCalendarSettings(value) {
     if (!PALETTE_KEYS.includes(colors[id])) throw fail('캘린더 색상을 확인해 주세요.');
     out[id] = colors[id];
   }
-  return {order: [...order], colors: out};
+  const deadlines = cleanDeadlineSettings(value.deadlines, () => fail('학회 마감 연동 설정을 확인해 주세요.'));
+  return {order: [...order], colors: out, deadlines};
 }
 const settingsOrDefault = config => { try { return validateCalendarSettings(config); } catch { return structuredClone(DEFAULT_CALENDAR_SETTINGS); } };
 
@@ -158,8 +161,13 @@ function localStore(file) {
 }
 
 // ---------------------------------------------------------------- routes
-export function calendarRoutes({authorize, send, environment = {}, fetcher = fetch, clock = () => Date.now(), authFetch, bearer, body, rootDir = '.'}) {
+export function calendarRoutes({authorize, send, environment = {}, fetcher = fetch, clock = () => Date.now(), authFetch, bearer, body, rootDir = '.', readDeadlines}) {
   const cache = new Map();
+  // The weekly workflow rewrites this file and a deploy ships it, so one read per instance is enough.
+  // Without the file (a test's empty folder) the calendar simply has no deadlines.
+  let deadlineData;
+  readDeadlines ??= async () => deadlineData ??= JSON.parse(await readFile(path.join(rootDir, 'server/deadlines/deadlines.json'), 'utf8'));
+  const loadDeadlines = () => readDeadlines().catch(error => { if (error.code !== 'ENOENT') console.error('calendar deadlines unreadable', error); return null; });
   const local = localStore(path.join(rootDir, 'private/calendar/state.json'));
   async function load(cal, url) {
     const hit = cache.get(cal);
@@ -216,16 +224,19 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
         const now = clock(), from = now - 400 * DAY, to = now + 400 * DAY;
         const fromIso = new Date(from).toISOString(), toIso = new Date(to).toISOString();
-        const [feed, own, settings] = await Promise.all([
+        const [feed, own, settings, deadlines] = await Promise.all([
           outlook(from, to),
           store.list(fromIso, toIso).then(rows => ({ready: true, events: rows.map(rowToEvent)}), error => ({ready: false, events: [], message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.'})),
           store.settings().catch(() => null),
+          loadDeadlines(),
         ]);
+        const config = settingsOrDefault(settings?.config);
         send(res, 200, {
           ...feed,
-          events: [...feed.events, ...own.events],
+          events: [...feed.events, ...own.events, ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})],
+          deadlines: deadlines ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule} : null,
           store: own.ready ? {ready: true} : {ready: false, message: own.message},
-          settings: {config: settingsOrDefault(settings?.config), revision: settings?.revision ?? null},
+          settings: {config, revision: settings?.revision ?? null},
         });
         return true;
       }
@@ -233,7 +244,7 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
       if (p === '/api/calendar/settings') {
         if (req.method === 'GET') {
           const row = await store.settings();
-          send(res, 200, {config: settingsOrDefault(row?.config), revision: row?.revision ?? null, defaults: DEFAULT_CALENDAR_SETTINGS});
+          send(res, 200, {config: settingsOrDefault(row?.config), revision: row?.revision ?? null, defaults: DEFAULT_CALENDAR_SETTINGS, deadlineCatalog: deadlineCatalog(await loadDeadlines())});
           return true;
         }
         if (req.method !== 'PUT') throw fail('허용되지 않은 요청입니다.', 405);
