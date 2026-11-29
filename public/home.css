@@ -330,6 +330,11 @@ html[data-home-motion="on"] .is-poked .home-pose { animation: desk-poke .48s var
   html:not([data-home-motion="off"]) .is-poked .home-pose { animation: desk-poke .48s var(--k-ease) both; }
 }
 
+/* First-visit wave: the frames carry the motion, so the entrance wobble stays off. */
+html .home-pose[data-greeting] { animation: none; }
+.home-pose[data-greeting="loading"] { opacity: 0; }
+.home-pose[data-greeting="playing"] { transition: opacity .16s ease-out; }
+
 @media (max-width: 760px) {
   html[data-theme] .home .home-header {
     grid-template-columns: 1fr auto;

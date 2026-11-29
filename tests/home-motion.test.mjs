@@ -53,3 +53,43 @@ test('the weather bubble stays dismissed after a menu preview and a late forecas
   assert.equal(bubble.hidden,true);
  } finally { w.close(); }
 });
+
+test('first visit plays the wave once per tab, keeps the bubble, and respects reduced motion',async()=>{
+ const open=({greeted=false,reduced=false,motion}={})=>new JSDOM(motion?homePage().replace('<html ',`<html data-home-motion="${motion}" `):homePage(),{url:'https://fixture.invalid/',runScripts:'dangerously',beforeParse(w){
+  w.matchMedia=query=>({matches:query.includes('reduced-motion')&&reduced,addEventListener(){}});
+  if(greeted)w.sessionStorage.setItem('kyohoon-home-greeted','1');
+ }}).window;
+ const first=open();
+ try {
+  const img=first.document.querySelector('[data-default-pose]');
+  assert.equal(img.dataset.greeting,'loading');
+  assert.match(img.getAttribute('src'),/^\/mascot\/hello\.webp/);
+  assert.equal(first.sessionStorage.getItem('kyohoon-home-greeted'),'1');
+  img.dispatchEvent(new first.Event('load'));
+  assert.equal(img.dataset.greeting,'playing');
+  first.fetch=()=>new Promise(()=>{});
+  first.Image.prototype.decode=async()=>{};
+  first.eval(await readFile(new URL('../public/home.js',import.meta.url),'utf8'));
+  assert.equal(first.document.querySelector('[data-desk-forecast]').hidden,false,'the bubble is up while waving');
+ } finally { first.close(); }
+ for(const options of [{greeted:true},{reduced:true},{motion:'off'}]){
+  const w=open(options);
+  try {
+   const img=w.document.querySelector('[data-default-pose]');
+   assert.equal(img.dataset.greeting,undefined);
+   assert.equal(img.getAttribute('src'),'/mascot/original.png');
+  } finally { w.close(); }
+ }
+ const forced=open({reduced:true,motion:'on'});
+ try { assert.equal(forced.document.querySelector('[data-default-pose]').dataset.greeting,'loading'); } finally { forced.close(); }
+});
+
+test('a missing wave falls back to the resting pose',()=>{
+ const w=new JSDOM(homePage(),{url:'https://fixture.invalid/',runScripts:'dangerously'}).window;
+ try {
+  const img=w.document.querySelector('[data-default-pose]');
+  img.dispatchEvent(new w.Event('error'));
+  assert.equal(img.dataset.greeting,'skipped');
+  assert.equal(img.getAttribute('src'),'/mascot/original.png');
+ } finally { w.close(); }
+});

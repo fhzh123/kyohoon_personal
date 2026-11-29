@@ -119,7 +119,9 @@
   const announcement = stage.querySelector('[data-desk-announce]');
   const changePose = stage.querySelector('[data-desk-pose]');
   const links = Array.from(nav.querySelectorAll('[data-pose]'));
-  const original = mascot.getAttribute('src');
+  const original = mascot.dataset.defaultPose || mascot.getAttribute('src');
+  // The inline greeting (views/pages.mjs) may be waving on first visit; it marks its state on the image.
+  const greeting = () => ['loading', 'playing'].includes(mascot.dataset.greeting);
   const wardrobe = [original, ...links.map(link => link.dataset.pose)];
   const poseKey = 'kyohoon-home-mascot';
   const validPose = src => typeof src === 'string' && /^\/(?:mascot|gallery\/assets)\/[\w-]+\.(?:png|webp|jpg)$/i.test(src);
@@ -130,6 +132,8 @@
 
   async function showPose(src) {
     requestedPose = src;
+    // A visitor's own hover or click wins over the greeting.
+    if (greeting() && mascot.getAttribute('src') !== src) mascot.dataset.greeting = 'interrupted';
     if (mascot.getAttribute('src') === src) return;
     if (!poseCache.has(src)) {
       const image = new Image();
@@ -147,7 +151,10 @@
       const saved = localStorage.getItem(poseKey);
       if (validPose(saved)) selectedPose = saved;
     } catch {}
-    void showPose(selectedPose);
+    if (!greeting()) void showPose(selectedPose);
+    else if (selectedPose !== original) {
+      mascot.addEventListener('greetingend', () => void showPose(selectedPose), {once: true});
+    }
 
     window.addEventListener('storage', event => {
       if (event.key !== poseKey && event.key !== null) return;

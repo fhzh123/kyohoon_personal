@@ -8,8 +8,23 @@ const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><
 const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
 const KH_V = '20261124-2';
-const HOME_V = '20261128-desk-4';
+const HOME_V = '20261129-hello-1';
 export const DEFAULT_HOME_TITLE = '작업실.';
+// The greeting runs inline right after the mascot image, before it is painted, so the
+// visitor sees the wave from its first frame instead of a swap from the resting pose.
+// It plays once per tab session, follows the home motion setting, holds its last frame,
+// and falls back to the resting pose if the animation is slow or missing.
+export const HOME_GREETING_SRC = '/mascot/hello.webp?v=20261129-1';
+export const HOME_GREETING_MS = 2880;
+const HOME_GREETING = `(()=>{const img=document.currentScript.previousElementSibling,root=document.documentElement,motion=root.dataset.homeMotion,key='kyohoon-home-greeted';
+try{if(sessionStorage.getItem(key)||motion==='off'||(motion!=='on'&&window.matchMedia?.('(prefers-reduced-motion: reduce)').matches))return;sessionStorage.setItem(key,'1');}catch{return;}
+const rest=img.dataset.defaultPose,active=()=>['loading','playing'].includes(img.dataset.greeting);
+const end=state=>{if(!active())return;img.dataset.greeting=state;img.dispatchEvent(new Event('greetingend'));};
+const skip=()=>{if(img.dataset.greeting!=='loading')return;img.src=rest;end('skipped');};
+const slow=setTimeout(skip,3000);
+img.addEventListener('load',()=>{if(img.dataset.greeting!=='loading'||!(img.currentSrc||img.src).includes('/mascot/hello.webp'))return;clearTimeout(slow);img.dataset.greeting='playing';setTimeout(()=>end('done'),${HOME_GREETING_MS}+120);});
+img.addEventListener('error',()=>{clearTimeout(slow);skip();});
+img.dataset.greeting='loading';img.src='${HOME_GREETING_SRC}';})();`;
 const KH_PAGES = new Set(['login', 'selectstar', 'personal', 'demos', 'paper', 'settings', 'travel', 'gallery']);
 const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!doctype html>
 <html lang="ko" data-theme="dark" data-type="service" data-radius="soft" data-motion${manageHome ? ' data-manage-home' : ''}>
@@ -103,7 +118,7 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
         <p class="desk-forecast" data-desk-forecast hidden></p>
         <div class="desk-horizon" aria-hidden="true"></div><div class="desk-plinth" aria-hidden="true"></div>
         <button class="desk-mascot" type="button" aria-label="마스코트 콕 찌르기" data-desk-poke disabled>
-          <img class="home-pose" src="/mascot/original.png" width="512" height="512" alt="" fetchpriority="high" data-default-pose>
+          <img class="home-pose" src="/mascot/original.png" width="512" height="512" alt="" fetchpriority="high" data-default-pose="/mascot/original.png"><script>${HOME_GREETING}</script>
           <span class="desk-poke-feedback" aria-hidden="true" hidden>콕!</span>
         </button>
         <span class="desk-announce" role="status" data-desk-announce></span>
