@@ -382,6 +382,17 @@ html[data-home-motion="on"] .is-poked .home-pose { animation: desk-poke .48s var
   font-weight: 600;
 }
 
+/* Open-Meteo asks for a credit link next to its data; kept as small and quiet as possible. */
+.desk-weather-source {
+  color: var(--desk-muted);
+  font-size: .6875rem;
+  font-weight: 500;
+  opacity: .6;
+  text-decoration: none;
+}
+.desk-weather-source:hover,
+.desk-weather-source:focus-visible { opacity: 1; text-decoration: underline; }
+
 .desk-forecast {
   position: absolute;
   top: clamp(13px, 3vh, 24px);
@@ -419,8 +430,6 @@ html[data-home-motion="on"] .is-poked .home-pose { animation: desk-poke .48s var
 
 
 .home .site-footer { gap: 12px; }
-.home .site-footer a { margin-inline-end: auto; }
-.home .site-footer a:hover { color: var(--desk-blue); }
 
 @media (max-width: 580px) {
   .desk-weather { font-size: .8125rem; }

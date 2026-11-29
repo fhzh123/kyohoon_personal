@@ -74,7 +74,8 @@ test('only the site owner gets editable home settings and home controls',async()
   const settingsWindow=new JSDOM(settings.text).window;
   try {
    const homeDoc=homeWindow.document, settingsDoc=settingsWindow.document;
-   for(const control of ['[data-home-motion-select]','[data-mascot-settings]','input[name="home-title"]','[data-settings-tab="home"]']){
+   assert.ok(settingsDoc.querySelector('[data-settings-tab="home"]'),'the home menu is listed for everyone');
+   for(const control of ['[data-home-motion-select]','[data-mascot-settings]','input[name="home-title"]']){
     assert.equal(Boolean(settingsDoc.querySelector(control)),owner,control);
    }
    for(const control of ['[data-desk-edit]','[data-desk-options]','[data-desk-dialog]','[data-desk-pose]','[data-default-home-title]']){

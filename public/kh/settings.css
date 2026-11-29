@@ -166,7 +166,9 @@ html[data-theme] body[data-surface="settings"] .settings-save-bar small { color:
 html[data-theme] body[data-surface="settings"] .settings-access { gap: 28px; min-height: 0; padding: 8px 0 24px; }
 html[data-theme] body[data-surface="settings"] .settings-access > img { width: 168px; height: 168px; }
 html[data-theme] body[data-surface="settings"] .settings-access h2 { margin: 0 0 8px; font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; }
-html[data-theme] body[data-surface="settings"] .settings-access p { margin: 0 0 20px; font-size: .9375rem; line-height: 1.65; color: var(--k-graphite); }
+html[data-theme] body[data-surface="settings"] .settings-access p { margin: 0 0 20px; max-width: 30em; font-size: .9375rem; line-height: 1.65; color: var(--k-graphite); text-wrap: balance; }
+/* Short notes split into even lines, so no line is left holding one word. */
+html[data-theme] body[data-surface="settings"] :is(.settings-heading > p, .settings-section-title p) { text-wrap: balance; }
 
 /* Toast */
 html[data-theme] body[data-surface="settings"] .paper-toast { border: 1px solid var(--k-line); border-radius: 10px; background: var(--k-ink); color: var(--k-paper); box-shadow: none; }
@@ -176,7 +178,8 @@ html[data-theme] body[data-surface="settings"] .paper-toast { border: 1px solid 
   html[data-theme] body[data-surface="settings"] .paper-shell { width: 100%; padding-inline: 16px; }
   html[data-theme] body[data-surface="settings"] .settings-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   html[data-theme] body[data-surface="settings"] .settings-nav { flex-direction: row; gap: 4px; padding: 4px; border: 0; border-radius: 12px; background: var(--k-sunk); }
-  html[data-theme] body[data-surface="settings"] .settings-nav a { flex: 1; justify-content: center; padding: 10px 6px; border: 0; font-size: .9375rem; }
+  html[data-theme] body[data-surface="settings"] .settings-nav { overflow-x: auto; scrollbar-width: none; }
+  html[data-theme] body[data-surface="settings"] .settings-nav a { flex: 1 0 auto; justify-content: center; padding: 10px 8px; border: 0; font-size: .875rem; white-space: nowrap; }
   html[data-theme] body[data-surface="settings"] .settings-nav a span { display: none; }
   html[data-theme] body[data-surface="settings"] .settings-nav a:hover { background: transparent; }
   html[data-theme] body[data-surface="settings"] .settings-nav a[aria-current=page] { border: 0; background: var(--k-sheet); }
@@ -193,3 +196,10 @@ html[data-theme] body[data-surface="settings"] .paper-toast { border: 1px solid 
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body[data-surface="settings"] .settings-main :is(.paper-btn, .appearance-option, input, select) { transition: none; }
 }
+
+/* Login state under the heading: green when signed in, amber when not or expired. */
+html[data-theme] body[data-surface="settings"] .settings-login-state { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; padding: 6px 12px; border: 1px solid var(--k-line); border-radius: 999px; font-size: .8125rem; line-height: 1.4; color: var(--k-graphite); }
+html[data-theme] body[data-surface="settings"] .settings-login-dot { width: 8px; height: 8px; border-radius: 50%; background: #d39a2c; flex: none; }
+html[data-theme] body[data-surface="settings"] .settings-login-state[data-login-state="in"] .settings-login-dot { background: #2fa36b; }
+html[data-theme] body[data-surface="settings"] .settings-login-state a { color: var(--k-cobalt-text); font-weight: 600; }
+

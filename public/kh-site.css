@@ -19,6 +19,13 @@ html[data-theme] {
   accent-color: var(--k-cobalt);
 }
 
+/* Korean breaks between words, not inside them ("주 / 세요"). A word too long for its box
+   still wraps instead of overflowing, and paragraphs avoid a lone last word. */
+html:lang(ko) body { word-break: keep-all; overflow-wrap: break-word; }
+html:lang(ko) body :is(p, li, dd, figcaption, blockquote) { text-wrap: pretty; }
+html:lang(ko) body :is(h1, h2, h3, h4) { text-wrap: balance; }
+:is(pre, code, kbd, samp, textarea) { word-break: normal; }
+
 html[data-theme] body {
   background: var(--k-paper);
   color: var(--k-ink);
@@ -60,6 +67,11 @@ html[data-theme] :focus-visible { outline: 2px solid var(--k-cobalt); outline-of
 html[data-theme] a { text-underline-offset: 3px; }
 
 html[data-theme] .site-footer { border-top: 1px solid var(--k-line); color: var(--k-graphite); }
+
+/* Login and logout are icon buttons on every screen; the word stays for screen readers and the tooltip. */
+html[data-theme] :is(.logout-button, .header-login, .ws-logout button, .ws-login) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html[data-theme] :is(.logout-button, .header-login) { position: relative; min-width: 44px; padding-inline: 10px; justify-content: center; }
+html[data-theme] .ws-topbar :is(.ws-logout button, .ws-login) { position: relative; width: 40px; padding: 0; justify-content: center; }
 
 /* Phones: the header stays one line; the wordmark and logout keep only their icons. */
 @media (max-width: 480px) {
