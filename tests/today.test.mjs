@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {todayRoutes, validateTodayConfig, starredDeadlines, weekdayKey, kstDay, cleanUrl} from '../server/today/routes.mjs';
+import {todayPage} from '../views/today.mjs';
+import {safeLoginDestination} from '../server/policy.mjs';
+
+// 2026-11-30 21:00 KST, a Monday.
+const NOW = Date.parse('2026-11-30T12:00:00Z');
+
+function harness({access = {mode: 'local', role: 'editor', userId: 'localhost'}, deadlines = null, events = []} = {}) {
+  let rootDir;
+  const ready = mkdtemp(path.join(tmpdir(), 'today-')).then(d => { rootDir = d; });
+  const call = async (pathname, method = 'GET', payload) => {
+    await ready;
+    const handle = todayRoutes({
+      authorize: async () => access, rootDir, clock: () => NOW,
+      body: async () => payload === undefined ? '' : JSON.stringify(payload),
+      send: (res, status, value) => { res.status = status; res.value = value; },
+      readDeadlines: async () => deadlines,
+      calendar: {eventsBetween: async () => ({feed: {connected: true, errors: [], fetchedAt: NOW}, config: {colors: {}, personalTags: []}, events})},
+    });
+    const res = {};
+    const handled = await handle({method, headers: {}}, res, new URL(pathname, 'http://local.invalid'));
+    return {handled, ...res};
+  };
+  return {call, cleanup: async () => { await ready; await rm(rootDir, {recursive: true, force: true}); }};
+}
+
+test('days and weekdays are Korean calendar days', () => {
+  assert.equal(kstDay(NOW), '2026-11-30');
+  assert.equal(kstDay(Date.parse('2026-11-30T15:00:00Z')), '2026-12-01');
+  assert.equal(weekdayKey('2026-11-30'), 'mon');
+  assert.equal(weekdayKey('2026-12-04'), 'fri');
+  assert.equal(weekdayKey('2026-12-05'), null);
+});
+
+test('config keeps known conferences and safe links only', () => {
+  const config = validateTodayConfig({routines: {mon: [{id: 'a', title: '  회의록 확인 '}]}, links: [{id: 'l', title: '팀장 회의록', url: 'www.notion.so/x'}], stars: ['acl', 'acl', 'nope']});
+  assert.deepEqual(config.routines.mon, [{id: 'a', title: '회의록 확인'}]);
+  assert.deepEqual(config.routines.fri, []);
+  assert.equal(config.links[0].url, 'https://www.notion.so/x');
+  assert.deepEqual(config.stars, ['acl']);
+  assert.throws(() => cleanUrl('javascript:alert(1)'));
+  assert.throws(() => validateTodayConfig({routines: {mon: [{id: 'a', title: ''}]}}));
+});
+
+test('starred deadlines are the next two weeks of starred conferences, soonest first', () => {
+  const data = {organizers: {}, conferences: [
+    {id: 'acl', name: 'ACL', organizer: 'acl', editions: [{year: 2027, deadlines: [
+      {kind: 'submission', label: 'late', at: '2026-12-20T00:00:00Z'},
+      {kind: 'abstract', label: 'soon', at: '2026-12-03T00:00:00Z'},
+      {kind: 'other', label: 'past', at: '2026-11-29T00:00:00Z'},
+    ]}]},
+    {id: 'icml', name: 'ICML', organizer: 'imls', editions: [{year: 2027, deadlines: [{kind: 'submission', label: 'x', at: '2026-12-01T00:00:00Z'}]}]},
+  ]};
+  const items = starredDeadlines(data, ['acl'], NOW);
+  assert.deepEqual(items.map(d => d.label), ['soon']);
+  assert.deepEqual(starredDeadlines(data, ['acl', 'icml'], NOW).map(d => d.conference), ['icml', 'acl']);
+});
+
+test('the owner ticks routines, writes to-dos, carries yesterday over and stars conferences', async t => {
+  const events = [{id: 'w', cal: 'work', title: '주간 회의', allDay: false, start: '2026-11-30T01:00:00Z', end: '2026-11-30T02:00:00Z'},
+    {id: 'p', cal: 'paper', title: 'hidden', allDay: false, start: '2026-11-30T01:00:00Z', end: '2026-11-30T02:00:00Z'}];
+  const {call, cleanup} = harness({events});
+  t.after(cleanup);
+
+  let r = await call('/api/today');
+  assert.equal(r.status, 200);
+  assert.equal(r.value.today, '2026-11-30');
+  assert.equal(r.value.weekday, 'mon');
+  assert.deepEqual(r.value.schedule.events.map(e => e.id), ['w']);
+
+  r = await call('/api/today/config', 'PUT', {config: {routines: {mon: [{id: 'r1', title: '안건 정리'}]}, links: [], stars: ['acl']}});
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.value.config.stars, [], 'the editor form never sets stars');
+
+  r = await call('/api/today/checks', 'POST', {day: '2026-11-30', routineId: 'r1', checked: true});
+  assert.deepEqual(r.value.checks, ['r1']);
+  r = await call('/api/today/checks', 'POST', {day: '2026-11-29', routineId: 'r1', checked: true});
+  assert.equal(r.status, 409);
+
+  const old = (await call('/api/today/tasks', 'POST', {kind: 'morning', title: '어제 일', day: '2026-11-29'})).value.task;
+  const due = (await call('/api/today/tasks', 'POST', {kind: 'dated', title: '서류 제출', day: '2026-12-03'})).value.task;
+  assert.equal((await call('/api/today/tasks', 'POST', {kind: 'morning', title: ' ', day: '2026-11-30'})).status, 400);
+  r = await call('/api/today/tasks/carry', 'POST', {ids: [old.id]});
+  assert.equal(r.value.tasks[0].day, '2026-11-30');
+  r = await call('/api/today/tasks/' + due.id, 'PATCH', {done: true});
+  assert.equal(r.value.task.done, true);
+
+  r = await call('/api/today/stars', 'PUT', {conference: 'coling', starred: true});
+  assert.deepEqual(r.value.stars, ['coling']);
+  r = await call('/api/today');
+  assert.deepEqual(r.value.checks, ['r1']);
+  assert.deepEqual(r.value.config.stars, ['coling']);
+  assert.deepEqual(r.value.tasks.map(x => x.title).sort(), ['서류 제출', '어제 일']);
+  assert.equal((await call('/api/today/tasks/' + old.id, 'DELETE')).status, 200);
+});
+
+test('only the owner opens Today', async t => {
+  for (const access of [null, {mode: 'supabase', role: 'editor', isOwner: false}, {mode: 'supabase', role: 'selectstar_reader', isOwner: true}]) {
+    const {call, cleanup} = harness({access});
+    t.after(cleanup);
+    const r = await call('/api/today');
+    assert.equal(r.status, access ? 403 : 401);
+  }
+  assert.equal(safeLoginDestination('/today'), '/today');
+  assert.match(todayPage({mode: 'local'}), /data-td-app/);
+});

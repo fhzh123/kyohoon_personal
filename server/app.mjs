@@ -19,6 +19,8 @@ import {travelPage} from '../views/travel.mjs';
 import {galleryPage} from '../views/gallery.mjs';
 import {calendarPage} from '../views/calendar.mjs';
 import {calendarRoutes} from './calendar/routes.mjs';
+import {todayRoutes} from './today/routes.mjs';
+import {todayPage} from '../views/today.mjs';
 import {IDLE_MS,SESSION_COOKIE_AGE,sealIdle,readIdle} from './idle-session.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -167,6 +169,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
   const handlePaper=paperRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment,fetcher});
   const handleAppearance=appearanceRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment});
   const handleCalendar=calendarRoutes({authorize,send,environment,fetcher,clock,authFetch,bearer,body,rootDir});
+  const handleToday=todayRoutes({authorize,send,body,authFetch,bearer,clock,rootDir,calendar:handleCalendar});
   const handleTravel=travelRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment});
   const handleMarkdown=markdownRoutes({authorize,authFetch,bearer,send,body,rootDir,environment});
   return async function handler(req,res) {
@@ -174,7 +177,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
       const requestUrl = new URL(req.url,'http://local.invalid');
       const pathname = requestUrl.pathname;
       const markdownApi=pathname==='/api/markdown'||pathname.startsWith('/api/markdown/');
-      const calendarEntry=pathname.startsWith('/api/calendar/entries/');
+      const calendarEntry=pathname.startsWith('/api/calendar/entries/')||pathname.startsWith('/api/today/tasks/');
       if (!['GET','HEAD','POST','PUT'].includes(req.method) && !((markdownApi||calendarEntry)&&['PATCH','DELETE'].includes(req.method))) return send(res,405,{error:'허용되지 않은 요청입니다.'});
       if (['POST','PUT','PATCH','DELETE'].includes(req.method) && !sameOrigin(req,environment)) return send(res,403,{error:'다른 출처의 요청은 허용되지 않습니다.'});
       if(pathname==='/api/auth/idle-logout'&&req.method==='POST'){
@@ -254,6 +257,15 @@ export function createHandler({localPreview = false, rootDir = root, environment
         if(access&&!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({calendar:true,selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');
         return send(res,200,req.method==='HEAD'?'':calendarPage(access),'text/html; charset=utf-8');
       }
+      // Today is the owner's day: routines, to-dos, links, the schedule and starred deadlines.
+      if (pathname === '/today' || pathname === '/today/') {
+        if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
+        const access=await authorize(req,res).catch(()=>null);
+        if(!access)return redirect(res,'/login?next=%2Ftoday');
+        if(!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({today:true,selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');
+        return send(res,200,req.method==='HEAD'?'':todayPage(access),'text/html; charset=utf-8');
+      }
+      if (await handleToday(req,res,requestUrl)) return;
       if (pathname === '/personal' || pathname === '/personal/') {
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
         const access=await authorize(req,res).catch(()=>null);

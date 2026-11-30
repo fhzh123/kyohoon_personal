@@ -31,6 +31,8 @@
   const urgency=ms=>ms<=0?'past':ms<7*DAY?'soon':ms<30*DAY?'near':'later';
 
   let state={category:'all',kinds:null},data=null,root=null,timer=null;
+  // 별표: 소유자에게만 보입니다. 별표한 학회는 Today에서 2주 안의 마감을 알려 줍니다.
+  let stars=null;const starred=id=>stars?.includes(id);
   try{const saved=JSON.parse(localStorage.getItem(STORE)||'null');if(saved&&typeof saved==='object'){state.category=typeof saved.category==='string'?saved.category:'all';state.kinds=Array.isArray(saved.kinds)?saved.kinds:null;}}catch{}
   const save=()=>{try{localStorage.setItem(STORE,JSON.stringify(state));}catch{}};
   const kindOn=k=>!state.kinds||state.kinds.includes(k);
@@ -54,6 +56,13 @@
     // 로고 파일이 없는 기관은 약칭을 씁니다. 긴 약칭은 단어마다 줄을 바꿉니다.
     const mark=org.name.replace(/ Foundation$/,''),words=mark.split(' ');
     return '<span class="dl-org'+(org.logo&&org.tile?org.tile.split(' ').map(t=>' is-'+esc(t)).join(''):'')+'" title="'+esc(org.full)+'">'+(org.logo?'<img src="'+esc(org.logo)+'" alt="'+esc(org.name)+'" width="28" height="28">':'<b'+(Math.max(...words.map(w=>w.length))>4?' class="is-long"':'')+' aria-label="'+esc(org.name)+'">'+words.map(esc).join('<br>')+'</b>')+'</span>';
+  }
+
+  const STAR='M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z';
+  function starButton(conf){
+    if(!stars)return '';
+    const on=starred(conf.id);
+    return '<button type="button" class="dl-star" data-dl-star="'+esc(conf.id)+'" aria-pressed="'+on+'" aria-label="'+esc(conf.name)+' 별표'+'" title="'+(on?'별표 빼기':'별표하면 Today에서 2주 안의 마감을 알려 줍니다')+'"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="'+STAR+'" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>';
   }
   const badge=k=>'<span class="dl-kind" data-kind="'+esc(k)+'">'+esc(KIND_NAMES[k]||k)+'</span>';
   const external=(href,label,cls='dl-site')=>href?'<a class="'+cls+'" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+label+'<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M4 2h6v6M10 2 3 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></a>':'';
@@ -92,7 +101,7 @@
     const cats=conf.categories.map(c=>data.categories.find(x=>x.id===c)).filter(Boolean);
     const upcoming=e.deadlines.filter(d=>d.at&&Date.parse(d.at)>now&&d!==p.next).slice(0,3);
     return '<article class="dl-card" data-urgency="'+urgency(Date.parse(p.next.at)-now)+'">'+
-      '<header class="dl-card-head">'+logo(org)+'<div class="dl-title"><h2>'+esc(conf.name)+' '+e.year+'</h2><span>'+esc(org?.name||'')+'</span></div>'+external(e.link,'홈페이지')+'</header>'+
+      '<header class="dl-card-head'+(stars?' has-star':'')+'">'+logo(org)+'<div class="dl-title"><h2>'+esc(conf.name)+' '+e.year+'</h2><span>'+esc(org?.name||'')+'</span></div>'+external(e.link,'홈페이지')+starButton(conf)+'</header>'+
       nextBlock(p.next,now)+
       (upcoming.length?'<ul class="dl-after">'+upcoming.map(d=>'<li>'+badge(d.kind)+'<span>'+esc(d.label)+'</span><time>'+kstShort(d.at)+'</time></li>').join('')+'</ul>':'')+
       '<div class="dl-meta"><p>'+esc(e.dates||'일정 미발표')+'<br>'+esc(e.place||'')+'</p><div class="dl-tags">'+cats.map(c=>'<span title="'+esc(c.full)+'">'+esc(c.name)+'</span>').join('')+'</div></div>'+
@@ -107,7 +116,7 @@
     else if(status==='tba'){const t=e.deadlines.filter(d=>!d.at).map(d=>esc(d.label)).join(', ');what=esc(conf.name)+' '+e.year+' 마감 미발표'+(t?' ('+t+')':'');}
     else if(e&&e.year>new Date(now).getUTCFullYear())what=esc(conf.name)+' '+e.year+' 마감은 모두 지났습니다. 학회 개최 전입니다.';
     else what=e?'다음 회차 일정 미발표. 지난 회차 '+esc(conf.name)+' '+e.year:'일정 정보 없음';
-    return '<li class="dl-quiet-row">'+logo(org)+'<div><h3>'+esc(conf.name)+(e&&status!=='unknown'?' '+e.year:'')+'</h3><p>'+what+'</p>'+(e?'<p class="dl-quiet-meta">'+esc([e.dates,e.place].filter(x=>x&&x!=='TBA').join(', '))+'</p>':'')+'</div>'+(e?external(e.link,'홈페이지'):'')+'</li>';
+    return '<li class="dl-quiet-row'+(stars?' has-star':'')+'">'+logo(org)+'<div><h3>'+esc(conf.name)+(e&&status!=='unknown'?' '+e.year:'')+'</h3><p>'+what+'</p>'+(e?'<p class="dl-quiet-meta">'+esc([e.dates,e.place].filter(x=>x&&x!=='TBA').join(', '))+'</p>':'')+'</div>'+(e?external(e.link,'홈페이지'):'<span></span>')+starButton(conf)+'</li>';
   }
 
   function header(){
@@ -155,7 +164,23 @@
     if(crossed)draw();
   }
 
+  async function toggleStar(button){
+    const id=button.dataset.dlStar,on=!starred(id),before=stars;
+    stars=on?[...stars,id]:stars.filter(x=>x!==id);draw();
+    try{
+      const r=await fetch('/api/today/stars',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json',accept:'application/json'},body:JSON.stringify({conference:id,starred:on})});
+      const json=await r.json().catch(()=>({}));
+      if(!r.ok)throw Error(json.error||'별표를 저장하지 못했습니다.');
+      stars=json.stars;
+    }catch(error){stars=before;alertStatus(error.message);}
+    draw();
+    root?.querySelector('[data-dl-star="'+CSS.escape(id)+'"]')?.focus();
+  }
+  function alertStatus(text){const s=document.getElementById('paper-status');if(!s)return;s.textContent=text;s.hidden=false;setTimeout(()=>{s.hidden=true;},4000);}
+
   function onClick(e){
+    const star=e.target.closest('[data-dl-star]');
+    if(star){toggleStar(star);return;}
     const cat=e.target.closest('[data-dl-category]'),kind=e.target.closest('[data-dl-kind]');
     if(cat){state.category=cat.dataset.dlCategory;save();draw();return;}
     if(kind){
@@ -175,6 +200,10 @@
       if(!data){
         if(window.PAPER_DEADLINES)data=window.PAPER_DEADLINES;
         else{const r=await fetch('/api/paper/deadlines',{credentials:'same-origin'});if(!r.ok)throw Error('마감 일정을 불러오지 못했습니다.');data=await r.json();}
+      }
+      if(stars===null&&app.hasAttribute('data-deadline-stars')){
+        const r=await fetch('/api/today/stars',{credentials:'same-origin',headers:{accept:'application/json'}}).catch(()=>null);
+        stars=r?.ok?(await r.json()).stars:null;
       }
       if(root!==app||!app.isConnected)return;
       app.classList.add('dl-root');draw();
