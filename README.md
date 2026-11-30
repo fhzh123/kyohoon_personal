@@ -15,6 +15,7 @@
 | Paper | `/paper` | 논문 리뷰와 리뷰탈 작성, AI 학회 마감일 | 등록 계정 |
 | Personal | `/personal` | 여행 기록, 마스코트 갤러리, 마크다운 에디터 | 모두 (에디터는 주인만) |
 | Calendar | `/calendar` | Outlook 일정과 직접 넣은 일정, 학회 마감, 기념일 | 주인만 |
+| Today | `/today` | 요일별 할 일 체크, 아침 할 일, 기한 있는 할 일, 자주 가는 링크, 오늘의 Outlook과 Personal 일정, 별표한 학회의 2주 안 마감 | 주인만 |
 | 설정 | `/settings` | 화면, 홈 설정, 캘린더, 배경, LLM 설정. 배경은 천천히 옆으로 흐르고 속도를 고를 수 있습니다. | 메뉴는 모두 보입니다. 화면 모드는 누구나, 배경과 LLM은 로그인 후, 홈 설정과 캘린더는 주인만 바꿀 수 있습니다. |
 
 ## 폴더 구조
@@ -25,6 +26,7 @@ server/       요청 처리
   app.mjs       라우팅, 로그인과 세션, 정적 파일
   policy.mjs    역할별 접근 규칙
   calendar/     캘린더 API, Outlook .ics 해석, 학회 마감과 기념일 일정
+  today/        Today API (할 일, 요일 체크, 링크, 학회 별표)
   deadlines/    AI 학회 마감 데이터 (deadlines.json은 매주 자동 갱신)
   markdown/     마크다운 문서 API와 PDF 내보내기
   paper/        논문 리뷰와 리뷰탈 API, LLM 호출

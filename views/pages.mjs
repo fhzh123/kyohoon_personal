@@ -8,7 +8,7 @@ const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><
 const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
 const KH_V = '20261129-3';
-const HOME_V = '20261129-desk-1';
+const HOME_V = '20261130-today-1';
 export const DEFAULT_HOME_TITLE = '작업실.';
 const KH_PAGES = new Set(['login', 'selectstar', 'personal', 'demos', 'paper', 'settings', 'travel', 'gallery']);
 const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!doctype html>
@@ -77,6 +77,8 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
   const spaces = HOME_SPACES.filter(space => !selectstarOnly || space.id !== 'paper');
   // Calendar is the owner's own schedule, so only the owner sees it in the space list.
   if (!selectstarOnly) spaces.push({id:'calendar', href:'/calendar', title:'Calendar'});
+  // Today is the owner's own day page; only the owner sees its link.
+  if (manageHome) spaces.push({id:'today', href:'/today', title:'Today'});
   return shell('진교훈', `
 <div class="home">
   <header class="site-header home-header">${brand()}
@@ -223,8 +225,10 @@ export function personalPage(access) {
 
 // 마크다운 에디터: 폴더와 문서 목록, 편집기와 미리보기, PDF 내보내기.
 // 로그인하지 않은 방문자에게는 로그인 안내만 보여 줍니다.
-export function accessDeniedPage({markdown = false, calendar = false, selectstarOnly = false} = {}) {
-  const description = calendar
+export function accessDeniedPage({markdown = false, calendar = false, today = false, selectstarOnly = false} = {}) {
+  const description = today
+    ? 'Today는 사이트 소유자만 열 수 있습니다.'
+    : calendar
     ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
     : markdown
     ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'

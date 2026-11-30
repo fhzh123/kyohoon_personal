@@ -254,7 +254,22 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
     try { return JSON.parse(await body(req, max) || '{}'); } catch (error) { throw fail(error.status === 413 ? '내용이 너무 깁니다.' : '요청 내용을 읽지 못했습니다.', error.status === 413 ? 413 : 400); }
   };
 
-  return async (req, res, url) => {
+  // Every event overlapping from..to (milliseconds), for the Calendar and for Today.
+  async function eventsBetween(access, from, to) {
+    const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token, clock});
+    const fromIso = new Date(from).toISOString(), toIso = new Date(to).toISOString();
+    const [feed, own, settings, deadlines] = await Promise.all([
+      outlook(from, to),
+      store.list(fromIso, toIso).then(rows => ({ready: true, events: rows.map(rowToEvent)}), error => ({ready: false, events: [], message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.'})),
+      store.settings().catch(() => null),
+      loadDeadlines(),
+    ]);
+    const config = settingsOrDefault(settings?.config);
+    return {store, feed, own, settings, config, deadlines,
+      events: [...feed.events, ...own.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})]};
+  }
+
+  const handler = async (req, res, url) => {
     const p = url.pathname;
     if (p !== '/api/calendar/events' && p !== '/api/calendar/settings' && !p.startsWith('/api/calendar/entries')) return false;
     try {
@@ -265,20 +280,13 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
 
       if (p === '/api/calendar/events') {
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
-        const now = clock(), from = now - 400 * DAY, to = now + 400 * DAY;
-        const fromIso = new Date(from).toISOString(), toIso = new Date(to).toISOString();
-        const [feed, own, settings, deadlines] = await Promise.all([
-          outlook(from, to),
-          store.list(fromIso, toIso).then(rows => ({ready: true, events: rows.map(rowToEvent)}), error => ({ready: false, events: [], message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.'})),
-          store.settings().catch(() => null),
-          loadDeadlines(),
-        ]);
-        const config = settingsOrDefault(settings?.config);
+        const now = clock();
+        const {feed, own, settings, config, deadlines, events, store: used} = await eventsBetween(access, now - 400 * DAY, now + 400 * DAY);
         send(res, 200, {
           ...feed,
-          events: [...feed.events, ...own.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})],
+          events,
           deadlines: deadlines ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule} : null,
-          store: own.ready ? {ready: true, tags: store.tags} : {ready: false, message: own.message},
+          store: own.ready ? {ready: true, tags: used.tags} : {ready: false, message: own.message},
           settings: {config, revision: settings?.revision ?? null},
         });
         return true;
@@ -335,4 +343,6 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
       return true;
     }
   };
+  handler.eventsBetween = eventsBetween;
+  return handler;
 }

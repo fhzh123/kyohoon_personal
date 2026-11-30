@@ -108,3 +108,11 @@ html[data-theme="light"] .dl-root{
   .dl-left b{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){.dl-card,.dl-all summary::after{transition:none}}
+
+/* 별표 (소유자만): 별표한 학회는 Today에서 2주 안의 마감을 알려 줍니다. */
+.dl-card-head.has-star,.dl-quiet-row.has-star{grid-template-columns:auto minmax(0,1fr) auto auto}
+.dl-root button.dl-star{display:inline-grid;place-items:center;width:36px;height:36px;margin:-4px -8px -4px 0;padding:0;border:0;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;transition:color .15s,background-color .15s,transform .12s}
+.dl-root button.dl-star:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.dl-root button.dl-star:active{transform:scale(.9)}
+.dl-root button.dl-star[aria-pressed="true"]{color:var(--dl-near)}
+@media(prefers-reduced-motion:reduce){.dl-root button.dl-star{transition:none}}
