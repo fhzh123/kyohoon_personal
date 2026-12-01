@@ -41,7 +41,7 @@ html[data-theme]:not([data-bg-image="true"]) body[data-surface="home"] > .ambien
 }
 
 .home {
-  width: min(100%, 1248px);
+  width: min(100%, var(--site-width, 1408px));
   min-height: 100svh;
   margin-inline: auto;
   padding-inline: clamp(20px, 4vw, 60px);
