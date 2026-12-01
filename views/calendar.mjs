@@ -43,10 +43,10 @@ const chevron = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none
 const VIEWS = [['day', '일', 'D'], ['week', '주', 'W'], ['month', '월', 'M'], ['year', '연', 'Y']];
 
 export function calendarPage(access) {
-  const header = access ? privateHeader('/', '') : publicHeader('');
+  const header = access ? privateHeader('/', 'calendar', access) : publicHeader('calendar');
   return shell('Calendar', `
 <link rel="stylesheet" href="/calendar/calendar.css?v=${CAL_V}">
-<div class="cal-shell">${header}
+<div class="cal-shell site-frame">${header}
 <main id="main" class="cal-app" data-cal-app data-view="month">
   <aside class="cal-side" aria-label="날짜와 캘린더">
     <section class="cal-mini" aria-labelledby="cal-mini-title">

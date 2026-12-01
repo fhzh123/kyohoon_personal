@@ -140,5 +140,5 @@ test('Owner sees all three Personal tools and travel links back to Personal',()=
  const m=new JSDOM(markdownPage(null)).window.document;
  assert.equal(m.querySelector('h1').textContent,'마크다운 에디터');assert.ok(m.querySelector('.md-gate a[href="/login?next=%2Fpersonal%2Fmarkdown"]'));assert.doesNotMatch(m.body.textContent,/공사 중/);
  const t=new JSDOM(travelPage({role:'editor'})).window.document;
- assert.equal(t.querySelector('.hub-header-actions a[href="/personal"]').getAttribute('aria-label'),'Personal 홈');
+ assert.equal(t.querySelector('.site-bar .home-spaces a[aria-current="page"]').getAttribute('href'),'/personal');
 });

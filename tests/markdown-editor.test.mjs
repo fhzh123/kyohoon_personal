@@ -26,7 +26,7 @@ test('markdown page: editor sees the full editor, reader reads only, visitors ge
   const d = new JSDOM(markdownPage({mode: 'local', role: 'editor'})).window.document;
   const app = d.querySelector('[data-md-app]');
   assert.equal(app.dataset.role, 'editor');
-  assert.ok(d.querySelector('.hub-header-actions a[href="/personal"]'), 'shared header keeps the Personal link');
+  assert.ok(d.querySelector('.site-bar .home-spaces a[href="/personal"][aria-current="page"]'), 'shared menu bar marks Personal');
   assert.ok(d.querySelector('textarea#md-source'));
   assert.equal(d.querySelector('label[for="md-source"]').textContent, '마크다운 원문');
   const toolbar = d.querySelector('[role=toolbar][data-toolbar]');

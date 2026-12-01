@@ -30,8 +30,8 @@ test('gallery is public, has both home destinations and uses the common settings
   await handler(req,res);assert.equal(res.status,status);if(method==='HEAD')assert.equal(res.value,'');
  }
  const d=new JSDOM(html).window.document;
- assert.equal(d.querySelector('[data-space-parent]').getAttribute('href'),'/personal');
- assert.ok(d.querySelector('[data-space-navigation] a[href="/"]'));
+ assert.equal(d.querySelector('.site-bar .home-spaces a[aria-current="page"]').getAttribute('href'),'/personal');
+ assert.ok(d.querySelector('.site-bar .wordmark[href="/"]'));
  assert.ok(d.querySelector('[data-global-settings]'));assert.equal(d.querySelector('.preview-badge'),null);
  const personal=new JSDOM(personalPage()).window.document;
  assert.equal(personal.querySelectorAll('.tool-card')[1].getAttribute('href'),'/personal/gallery');

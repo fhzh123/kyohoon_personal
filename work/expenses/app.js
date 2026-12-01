@@ -6,6 +6,12 @@ const state={months:[],settings:{revision:null,config:{budgets:{},recurring:{},a
 let generation=0,currentReport=null;
 const dateTime=value=>value?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'short'}).format(new Date(value)):'미확인';
 const months=()=>state.months.filter(m=>!state.card||m.card_last4===state.card);
+// Card issuer comes from the 카드사 column; older uploads may not carry it.
+const issuerOf=card=>state.months.filter(m=>m.card_last4===card).flatMap(m=>m.rows||[]).find(r=>r.issuer)?.issuer||'';
+// A card shown on its own starts at its first registered month this year, so a
+// card issued mid-year does not report the months before it as missing.
+const firstMonth=()=>{const list=months();return state.card&&list.length?Math.min(...list.map(m=>m.month)):1;};
+const cardLabel=(card,issuer=issuerOf(card))=>issuer?`${issuer} 끝 ${card}`:`끝 ${card}`;
 function notice(message,type=''){const n=$('#notice');n.className=message?'alert '+type:'';n.textContent=message;}
 async function api(url,options={}){
   const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});
@@ -26,7 +32,7 @@ async function load(){
     const data=await api('/api/card-ledger?year='+state.year);if(ticket!==generation)return;
     state.months=data.months;state.settings=data.settings;state.role=data.role;
     const cards=[...new Set(state.months.map(m=>m.card_last4))].sort();if(state.card&&!cards.includes(state.card))state.card='';
-    $('#card').innerHTML='<option value="">전체 카드</option>'+cards.map(c=>`<option value="${c}">끝 ${c}</option>`).join('');$('#card').value=state.card;
+    $('#card').innerHTML='<option value="">전체 카드</option>'+cards.map(c=>`<option value="${c}">${esc(cardLabel(c))}</option>`).join('');$('#card').value=state.card;
     $('#upload-label').hidden=state.role!=='editor';
     $('#loading').hidden=true;renderFiles();renderSuggestions();if(state.number)renderReport();selectTab(state.tab);
   }catch(e){if(ticket!==generation)return;$('#loading').textContent=e.message+' Work에서 로그인 상태를 확인한 후 새로고침해 주세요.';notice(e.message,'error');}
@@ -39,15 +45,16 @@ function renderSuggestions(){
 function renderFiles(){
   const records=months(),now=todayKST(),elapsed=Math.min(12,state.year<Number(now.slice(0,4))?12:state.year>Number(now.slice(0,4))?0:Number(now.slice(5,7)));
   const registered=new Set(records.map(m=>m.month));let stale=0;
+  const first=firstMonth();
   records.forEach(m=>{if(monthStatus(m,m.year,m.month).kind==='stale')stale++;});
   $('#file-count').textContent=`${registered.size}/12`;
-  $('#month-health').innerHTML=`<div class="month-health"><span><strong>${registered.size}</strong>등록 월</span><span><strong>${Array.from({length:elapsed},(_,i)=>i+1).filter(m=>!registered.has(m)).length}</strong>미등록 월</span><span><strong>${stale}</strong>갱신 확인 파일</span></div>`;
+  $('#month-health').innerHTML=`<div class="month-health"><span><strong>${registered.size}</strong>등록 월</span><span><strong>${Array.from({length:elapsed},(_,i)=>i+1).filter(m=>m>=first&&!registered.has(m)).length}</strong>미등록 월</span><span><strong>${stale}</strong>갱신 확인 파일</span></div>`;
   $('#month-grid').innerHTML=Array.from({length:12},(_,i)=>{
-    const month=i+1,group=records.filter(m=>m.month===month),status=monthStatus(group[0],state.year,month);
+    const month=i+1,group=records.filter(m=>m.month===month),status=!group.length&&month<first?{kind:'before',label:'등록 전',note:"이 카드의 첫 등록 월 이전입니다."}:monthStatus(group[0],state.year,month);
     return `<article class="month-card is-${status.kind}"><div class="month-top"><h3>${month}월</h3>${!group.length?`<span class="status ${status.kind}">${status.label}</span>`:''}</div>${group.length?group.map(m=>{
       const s=monthStatus(m,state.year,month),last=m.rows.map(r=>r.date).sort().at(-1);
-      return `<div class="month-record"><span class="status ${s.kind}">${s.label}</span> <span class="badge">끝 ${m.card_last4}</span><p class="filename" title="${esc(m.file_name)}">${esc(m.file_name)}</p><p>자료 기준일 <strong>${esc(m.as_of)}</strong><br>업로드 <strong>${dateTime(m.uploaded_at)}</strong><br>원본 파일 수정 <strong>${dateTime(m.file_modified_at)}</strong><br>마지막 거래 <strong>${esc(last)}</strong><br><strong>${m.rows.length}건</strong> 등록</p><p>${esc(s.note)}</p><div class="month-actions"><a href="/api/card-ledger/file?id=${encodeURIComponent(m.id)}" download>원본 다운로드 ↓</a>${state.role==='editor'?`<button type="button" data-upload-month="${month}">교체 업로드</button>`:''}</div></div>`;
-    }).join(''):`<p class="note">${esc(status.note)}</p>${state.role==='editor'&&status.kind!=='future'?`<div class="month-actions"><button type="button" data-upload-month="${month}">＋ ${month}월 파일 등록</button></div>`:''}`}</article>`;
+      return `<div class="month-record"><span class="status ${s.kind}">${s.label}</span> <span class="badge">${esc(cardLabel(m.card_last4))}</span><p class="filename" title="${esc(m.file_name)}">${esc(m.file_name)}</p><p>자료 기준일 <strong>${esc(m.as_of)}</strong><br>업로드 <strong>${dateTime(m.uploaded_at)}</strong><br>원본 파일 수정 <strong>${dateTime(m.file_modified_at)}</strong><br>마지막 거래 <strong>${esc(last)}</strong><br><strong>${m.rows.length}건</strong> 등록</p><p>${esc(s.note)}</p><div class="month-actions"><a href="/api/card-ledger/file?id=${encodeURIComponent(m.id)}" download>원본 다운로드 ↓</a>${state.role==='editor'?`<button type="button" data-upload-month="${month}">교체 업로드</button>`:''}</div></div>`;
+    }).join(''):`<p class="note">${esc(status.note)}</p>${state.role==='editor'&&!['future','before'].includes(status.kind)?`<div class="month-actions"><button type="button" data-upload-month="${month}">＋ ${month}월 파일 등록</button></div>`:''}`}</article>`;
   }).join('');
 }
 function metric(label,value,note='',emphasis=false){return `<div class="metric${emphasis?' emphasis':''}"><span>${esc(label)}</span><strong>${esc(value)}</strong><small>${esc(note)}</small></div>`;}
@@ -55,7 +62,7 @@ function table(headers,rows){return `<div class="scroll"><table><thead><tr>${hea
 function groupPanel(title,groups,total){return `<section class="panel"><h2>${title}</h2>${table(['구분','건수','사용액','비중'],groups.map(g=>`<tr><td>${esc(g.label)}</td><td class="num">${g.count}</td><td class="num">${won(g.amount)}</td><td class="num">${total?(g.amount/total*100).toFixed(1):'—'}%</td></tr>`))}</section>`;}
 function renderReport(){
   const number=state.number;if(!number)return;
-  const report=currentReport=reportFor(months(),number,{includePending:$('#include-pending').checked}),config=state.settings.config,budget=config.budgets?.[number];
+  const report=currentReport=reportFor(months(),number,{includePending:$('#include-pending').checked,fromMonth:firstMonth()}),config=state.settings.config,budget=config.budgets?.[number];
   const incomplete=months().filter(m=>!m.complete),coverage=report.missing.length?`${report.missing.join(', ')}월 파일이 없습니다. 등록되지 않은 사용액은 포함되지 않습니다.`:'';
   const maxMonth=Math.max(1,...report.monthly.map(m=>m.amount));
   $('#report-content').innerHTML=`<header class="report-title"><div><span class="report-tag">품의 사용내역</span><h2>품의 ${esc(number)}</h2><p>${state.year}년 등록 자료 기준 / 카드 ${esc(state.card||'전체')} / 사용일자 기준 집계</p></div><button type="button" id="print-report">인쇄 / PDF 저장 ↗</button></header>
@@ -117,7 +124,7 @@ async function stageFiles(fileList){
 }
 function renderUpload(){
   $('#upload-panel').hidden=!state.staged.length;
-  $('#upload-panel').innerHTML=`<h2>업로드할 파일 ${state.staged.length}개</h2><p class="note">자료 기준일을 실제 내려받은 날짜로 확인해 주세요. 이전 달의 월 마감 자료만 ‘마감 확인’을 선택합니다.</p><div class="scroll"><table class="upload-rows"><thead><tr><th>파일</th><th>연도</th><th>월</th><th>자료 기준일</th><th>월 마감 확인</th><th>검사 결과</th></tr></thead><tbody>${state.staged.map((s,i)=>`<tr data-stage="${i}"><td>${esc(s.file.name)}<small>${(s.file.size/1024).toFixed(1)} KB</small></td><td><input type="number" aria-label="${i+1}번 파일 연도" data-field="year" min="2020" max="2100" value="${s.year}"></td><td><input type="number" aria-label="${i+1}번 파일 월" data-field="month" min="1" max="12" value="${s.month}"></td><td><input type="date" aria-label="${i+1}번 파일 자료 기준일" data-field="asOf" max="${todayKST()}" value="${s.asOf}"></td><td><input type="checkbox" aria-label="${i+1}번 파일 월 마감 확인" data-field="complete" ${s.complete?'checked':''}></td><td class="file-preview">${s.preview?`${s.preview.count}건 / 카드 끝 ${s.preview.cardLast4}<br>${s.preview.firstDate} ~ ${s.preview.lastDate}<br>${s.replace?'기존 월 파일 교체 예정':'신규 등록 예정'}`:'검사 전'}</td></tr>`).join('')}</tbody></table></div><div class="upload-actions"><button id="inspect-upload" type="button">1. 파일 검사</button><button id="commit-upload" class="primary" type="button" ${state.staged.every(s=>s.preview)?'':'disabled'}>2. ${state.staged.some(s=>s.replace)?'기존 월 교체 포함 저장':'등록하기'}</button><button id="cancel-upload" type="button">닫기</button><span id="upload-progress" class="note" role="status" aria-live="polite"></span></div>`;
+  $('#upload-panel').innerHTML=`<h2>업로드할 파일 ${state.staged.length}개</h2><p class="note">자료 기준일을 실제 내려받은 날짜로 확인해 주세요. 이전 달의 월 마감 자료만 ‘마감 확인’을 선택합니다.</p><div class="scroll"><table class="upload-rows"><thead><tr><th>파일</th><th>연도</th><th>월</th><th>자료 기준일</th><th>월 마감 확인</th><th>검사 결과</th></tr></thead><tbody>${state.staged.map((s,i)=>`<tr data-stage="${i}"><td>${esc(s.file.name)}<small>${(s.file.size/1024).toFixed(1)} KB</small></td><td><input type="number" aria-label="${i+1}번 파일 연도" data-field="year" min="2020" max="2100" value="${s.year}"></td><td><input type="number" aria-label="${i+1}번 파일 월" data-field="month" min="1" max="12" value="${s.month}"></td><td><input type="date" aria-label="${i+1}번 파일 자료 기준일" data-field="asOf" max="${todayKST()}" value="${s.asOf}"></td><td><input type="checkbox" aria-label="${i+1}번 파일 월 마감 확인" data-field="complete" ${s.complete?'checked':''}></td><td class="file-preview">${s.preview?s.preview.cards.map(c=>`<div class="preview-card"><strong>${esc(cardLabel(c.cardLast4,c.issuer))}</strong> ${c.count}건<br>${esc(c.firstDate)} ~ ${esc(c.lastDate)}<br>${s.replace[c.id]?'기존 월 파일 교체 예정':'신규 등록 예정'}</div>`).join('')+(s.preview.cards.length>1?'<small>카드별로 나눠 저장합니다.</small>':''):'검사 전'}</td></tr>`).join('')}</tbody></table></div><div class="upload-actions"><button id="inspect-upload" type="button">1. 파일 검사</button><button id="commit-upload" class="primary" type="button" ${state.staged.every(s=>s.preview)?'':'disabled'}>2. ${state.staged.some(s=>s.preview&&Object.values(s.replace).some(Boolean))?'기존 월 교체 포함 저장':'등록하기'}</button><button id="cancel-upload" type="button">닫기</button><span id="upload-progress" class="note" role="status" aria-live="polite"></span></div>`;
   document.querySelectorAll('[data-stage] input').forEach(input=>input.oninput=()=>{const row=input.closest('[data-stage]'),s=state.staged[Number(row.dataset.stage)];s[input.dataset.field]=input.type==='checkbox'?input.checked:input.type==='number'?Number(input.value):input.value;state.staged.forEach(s=>s.preview=null);$('#commit-upload').disabled=true;document.querySelectorAll('.file-preview').forEach(p=>p.textContent='설정 변경됨 / 재검사 필요');});
   $('#inspect-upload').onclick=inspectFiles;$('#commit-upload').onclick=commitFiles;$('#cancel-upload').onclick=()=>{state.staged=[];renderUpload();};
 }
@@ -125,19 +132,19 @@ async function payloadFor(s){if(!s.fileBase64){if(s.file.size>2*1024*1024)throw 
 async function inspectFiles(){
   setBusy(true);let message='';
   try{
-    const ids=new Set();for(let i=0;i<state.staged.length;i++){const s=state.staged[i];$('#upload-progress').textContent=`${i+1}/${state.staged.length} 파일 검사 중`;const data=await api('/api/card-ledger/inspect',{method:'POST',body:JSON.stringify(await payloadFor(s))});if(ids.has(data.id))throw new Error('같은 카드의 같은 달 파일이 두 개 선택되었습니다. 하나씩 선택해 주세요.');ids.add(data.id);s.preview=data;
+    const ids=new Set();for(let i=0;i<state.staged.length;i++){const s=state.staged[i];$('#upload-progress').textContent=`${i+1}/${state.staged.length} 파일 검사 중`;const data=await api('/api/card-ledger/inspect',{method:'POST',body:JSON.stringify(await payloadFor(s))});for(const c of data.cards){if(ids.has(c.id))throw new Error(`같은 달 카드 끝 ${c.cardLast4} 내역이 두 파일에 들어 있습니다. 하나만 선택해 주세요.`);ids.add(c.id);}s.preview=data;
       // Fetch that year's latest revisions even when the upload year differs from the viewing year.
       const manifest=s.year===state.year?state.months:(await api('/api/card-ledger?year='+s.year)).months;
-      s.replace=manifest.find(m=>m.id===data.id)||null;s.expectedRevision=s.replace?.revision??null;
+      s.replace={};s.expectedRevisions={};for(const c of data.cards){const old=manifest.find(m=>m.id===c.id)||null;s.replace[c.id]=Boolean(old);s.expectedRevisions[c.id]=old?.revision??null;}
     }message='파일 검사가 완료되었습니다. 기존 월은 누적 추가하지 않고 교체합니다.';
   }catch(e){state.staged.forEach(s=>s.preview=null);message=e.message;notice(e.message,'error');}finally{setBusy(false);renderUpload();$('#upload-progress').textContent=message;}
 }
 async function commitFiles(){
   if(!state.staged.every(s=>s.preview))return;setBusy(true);let success=0;
   try{
-    for(let i=0;i<state.staged.length;i++){const s=state.staged[i];$('#upload-progress').textContent=`${i+1}/${state.staged.length} 저장 중`;const result=await api('/api/card-ledger/upload',{method:'POST',body:JSON.stringify({...await payloadFor(s),expectedRevision:s.expectedRevision})});s.expectedRevision=result.month.revision;s.saved=true;success++;}
-    state.staged=[];renderUpload();notice(`${success}개 월별 파일을 저장했습니다. 품의 보고서도 갱신되었습니다.`,'success');await load();
-  }catch(e){state.staged=state.staged.filter(s=>!s.saved);notice(`${success}개 저장 완료. ${e.message} 나머지 파일은 저장되지 않았습니다.`,'error');renderUpload();await load();}finally{setBusy(false);if($('#commit-upload'))$('#commit-upload').disabled=!state.staged.every(s=>s.preview);}
+    for(let i=0;i<state.staged.length;i++){const s=state.staged[i];$('#upload-progress').textContent=`${i+1}/${state.staged.length} 저장 중`;const result=await api('/api/card-ledger/upload',{method:'POST',body:JSON.stringify({...await payloadFor(s),expectedRevisions:s.expectedRevisions})});result.months.forEach(m=>s.expectedRevisions[m.id]=m.revision);s.saved=true;success+=result.months.length;}
+    state.staged=[];renderUpload();notice(`카드별 월 내역 ${success}개를 저장했습니다. 품의 보고서도 갱신되었습니다.`,'success');await load();
+  }catch(e){state.staged=state.staged.filter(s=>!s.saved);notice(`카드별 월 내역 ${success}개 저장 완료. ${e.message} 나머지는 저장되지 않았습니다.`,'error');renderUpload();await load();}finally{setBusy(false);if($('#commit-upload'))$('#commit-upload').disabled=!state.staged.every(s=>s.preview);}
 }
 const initial=new URLSearchParams(location.search);state.year=Number(initial.get('year'))||state.year;state.number=approvalNumber(initial.get('approval'));
 for(let y=Math.max(2020,state.year-3);y<=Math.min(2100,state.year+2);y++){const option=document.createElement('option');option.value=y;option.textContent=y+'년';$('#year').append(option);}$('#year').value=state.year;$('#approval').value=state.number;

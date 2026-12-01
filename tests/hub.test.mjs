@@ -79,7 +79,9 @@ test('authorized local Work groups demos and provides four illustrated tools', a
   for (const button of pending) assert.match(button, /\sdisabled(?:\s|>)/);
   assert.equal((text.match(/공사 중/g) || []).length, 0);
   const document = new JSDOM(text).window.document;
-  assert.ok([...document.querySelectorAll('a[href="/"]')].some(link => link.getAttribute('aria-label') === '전체 홈'));
+  // The home page's menu bar stays on Selectstar, with Selectstar marked as the current space.
+  assert.ok(document.querySelector('.site-bar .wordmark[href="/"]'));
+  assert.equal(document.querySelector('.site-bar .home-spaces a[aria-current="page"]').getAttribute('href'), '/work');
   assert.match(text, /<form[^>]* action="\/api\/auth\/logout" method="post"/);
   assert.match(text, /localhost 전용/);
   assert.match(text, /이 프로젝트 사본에 저장/);
