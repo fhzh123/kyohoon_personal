@@ -26,6 +26,17 @@ const fail = (message, status = 400, code) => Object.assign(new Error(message), 
 
 /** The calendar date in Korea for an instant, as YYYY-MM-DD. */
 export const kstDay = instant => new Date(instant).toLocaleDateString('sv-SE', {timeZone: ZONE});
+
+/**
+ * Whether a calendar event falls on `day` (YYYY-MM-DD, Korea), whose instants are `start`..`end`.
+ * An all-day event's `end` is the day after its last day (iCalendar's DTEND), so it is exclusive.
+ * The calendar feed hands back all-day events a day either side of the window, so this check
+ * is what keeps yesterday's and tomorrow's all-day events off today.
+ */
+export function isOnDay(e, day, start, end) {
+  if (e.allDay) return e.start <= day && day < e.end;
+  return Date.parse(e.start) < end && Date.parse(e.end) > start;
+}
 /** mon..fri for a weekday, null on the weekend. */
 export function weekdayKey(day) {
   const n = new Date(day + 'T00:00:00Z').getUTCDay();
@@ -240,7 +251,7 @@ export function todayRoutes({authorize, send, body, authFetch, bearer, clock = (
           loadDeadlines(),
         ]);
         const config = configOrDefault(mine.settings?.config);
-        const events = (schedule?.events || []).filter(e => e.cal === 'work' || e.cal === 'personal');
+        const events = (schedule?.events || []).filter(e => (e.cal === 'work' || e.cal === 'personal') && isOnDay(e, today, start, end));
         send(res, 200, {
           today, weekday: weekdayKey(today), now,
           store: mine.ready ? {ready: true} : {ready: false, message: mine.message, ...(mine.code ? {code: mine.code} : {})},
