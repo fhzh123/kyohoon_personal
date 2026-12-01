@@ -34,6 +34,8 @@ export function renderStatic(html, {section, topbar, footer}) {
     sidebar: workSidebar(section, {footer}),
     topbar: workTopbar(section, topbar),
   };
+  // The site menu bar depends on the account, so the server fills this marker per request.
+  if (!/<!--ws:sitebar--><!--\/ws:sitebar-->/.test(html)) throw new Error('Missing empty ws:sitebar marker');
   let output = html;
   for (const [name, markup] of Object.entries(blocks)) {
     const pattern = new RegExp(`<!--ws:${name}-->[\\s\\S]*?<!--/ws:${name}-->`);

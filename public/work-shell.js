@@ -45,6 +45,25 @@
   window.addEventListener('hashchange', () => setActive(fromHash()));
   window.WorkShell = {setActive};
 
+  // The site menu bar sits above the shell and scrolls away. Tell the CSS how tall
+  // it is and how much of it is still on screen, so the sticky sidebar fills the
+  // rest of the window and its footer stays in view.
+  const site = document.querySelector('.ws-site');
+  if (site) {
+    const root = document.documentElement;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const box = site.getBoundingClientRect();
+      root.style.setProperty('--ws-site-h', `${box.height}px`);
+      root.style.setProperty('--ws-site-shown', `${Math.max(0, box.bottom)}px`);
+    };
+    const queue = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    addEventListener('scroll', queue, {passive: true});
+    addEventListener('resize', queue);
+    measure();
+  }
+
   // Drawer for narrow screens.
   const scrim = document.querySelector('.ws-scrim'), opener = document.querySelector('[data-ws-open]');
   function openDrawer() {

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import jsdom from 'jsdom';
+import { withWorkSiteBar } from '../views/pages.mjs';
 
 const {JSDOM, ResourceLoader, VirtualConsole} = jsdom;
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -32,7 +33,7 @@ async function fixture(role = 'editor') {
   }
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', error => errors.push(error.message));
-  const dom = new JSDOM(await fs.readFile(path.join(root,'work/app/index.html'),'utf8'), {
+  const dom = new JSDOM(withWorkSiteBar(await fs.readFile(path.join(root,'work/app/index.html'),'utf8'),{role,mode:'local',userId:'fixture'}), {
     url:'http://127.0.0.1:3000/work/app/index.html',runScripts:'dangerously',resources:new LocalScripts(),
     pretendToBeVisual:true,virtualConsole,
     beforeParse(window) {
@@ -89,7 +90,7 @@ test('DOM simulation: original Work navigation, real startup counts, search and 
     for (const key of ['goals','phases','tasks','notes','references']) assert.equal(state[key].length,f.original[key].length);
     assert.equal(f.document.querySelector('#integration-notice').textContent.includes('로컬 원본 사본'),true);
     assert.ok(f.document.querySelector('a[href="/work"]'),'research diary returns to protected Work hub');
-    const logout=f.document.querySelector('#work-logout');
+    const logout=f.document.querySelector('.site-bar form[action="/api/auth/logout"]');
     assert.equal(logout.method,'post'); assert.equal(logout.getAttribute('action'),'/api/auth/logout');
     for (const view of ['goals','overview','resources','notes','settings','backlog','roadmap']) await f.navigate(view);
     assert.equal(f.document.querySelectorAll('#navigation [data-view]').length,7);
@@ -126,7 +127,7 @@ test('DOM simulation: reader can navigate/search/read details but cannot edit, d
   try {
     assert.ok(f.document.querySelector('#integration-notice').textContent.includes('읽기 전용'));
     assert.equal(f.document.querySelector('#add-task').disabled,true);
-    assert.equal(f.document.querySelector('#work-logout button').disabled,false);
+    assert.equal(f.document.querySelector('.site-bar form[action="/api/auth/logout"] button').disabled,false);
     assert.equal(f.document.querySelector('#global-search').readOnly,false);
     assert.equal(f.document.querySelector('[data-goal-filter-choice]').disabled,false);
     assert.equal(f.document.querySelector('[data-goal-filter-all]').disabled,false);

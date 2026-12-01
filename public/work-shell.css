@@ -64,7 +64,23 @@ body[data-work-shell] .ws-app > .workspace, body[data-work-shell] .ws-main { mar
 .ws-foot-status .save-dot { width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--ws-faint); flex: none; }
 @media (max-height: 820px) { .ws-foot-mascot { display: none; } }
 
-/* Top bar */
+/* Site menu bar: the same one every other page opens with (site-bar.css), above
+   the sidebar and the breadcrumb bar. It scrolls away; on wide screens the
+   sidebar grows into the space it leaves (work-shell.js sets the two sizes). */
+body[data-work-shell] .ws-site { position: relative; z-index: 45; }
+/* The research page sets a 14px root size; keep the menu links at the home page's px size. */
+html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces a { font-size: 15px; }
+@media (max-width: 760px) {
+  html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces:has(> a:nth-child(6)) a { font-size: 13px; }
+}
+@media (min-width: 901px) {
+  body[data-work-shell] .ws-app { min-height: calc(100vh - var(--ws-site-h, 0px)); }
+  .ws-app .ws-sidebar { height: calc(100vh - var(--ws-site-shown, 0px)); }
+  /* The wordmark is in the menu bar now; the drawer on small screens keeps it. */
+  .ws-sidebar .ws-sidebar-head { display: none; }
+}
+
+/* Breadcrumb bar */
 body[data-work-shell] .ws-topbar { position: sticky; top: 0; z-index: 30; height: var(--ws-bar); box-sizing: border-box; display: flex; align-items: center; gap: 16px; padding: 0 32px; background: var(--ws-topbar); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border-bottom: 1px solid var(--ws-line); margin: 0; }
 
 .ws-crumbs { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13px; color: var(--ws-faint); white-space: nowrap; }
@@ -73,19 +89,9 @@ body[data-work-shell] .ws-topbar { position: sticky; top: 0; z-index: 30; height
 .ws-crumbs strong { color: var(--ws-ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .ws-topbar .ws-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
 .ws-page-actions { display: flex; align-items: center; gap: 8px; }
-.ws-divider { width: 1px; height: 22px; background: var(--ws-line-strong); margin: 0 6px; }
-.ws-topbar .space-navigation { gap: 8px; }
-.ws-topbar .space-nav-button, .ws-topbar .ws-icon-button, .ws-topbar .ws-menu-button { box-sizing: border-box; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; margin: 0; display: inline-grid; place-items: center; border: 1px solid var(--ws-line-strong); border-radius: 10px; background: transparent; color: var(--ws-ink); text-decoration: none; transform: none; box-shadow: none; cursor: pointer; font: inherit; }
-.ws-topbar .space-nav-button img { width: 18px; height: 18px; }
-.ws-topbar .space-nav-button:hover, .ws-topbar .ws-icon-button:hover, .ws-topbar .ws-menu-button:hover { background: var(--ws-raised); border-color: var(--ws-line-strong); transform: none; }
-.ws-logout { margin: 0; display: flex; }
-/* 로그아웃: 홈, Paper, Personal과 같은 모양 (아이콘 + 글자, 테두리 있는 버튼). */
-.ws-topbar .ws-logout button { box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 40px; padding: 0 14px 0 12px; margin: 0; border: 1px solid var(--ws-line-strong); border-radius: 10px; background: transparent; color: var(--ws-ink); font: inherit; font-size: 13px; cursor: pointer; }
+.ws-topbar .ws-menu-button { box-sizing: border-box; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; margin: 0; display: inline-grid; place-items: center; border: 1px solid var(--ws-line-strong); border-radius: 10px; background: transparent; color: var(--ws-ink); text-decoration: none; transform: none; box-shadow: none; cursor: pointer; font: inherit; }
+.ws-topbar .ws-menu-button:hover { background: var(--ws-raised); border-color: var(--ws-line-strong); transform: none; }
 .ws-topbar .ws-menu-button { display: none; }
-.ws-topbar .ws-logout button:hover { color: var(--ws-ink); background: var(--ws-raised); }
-html[data-theme] body[data-work-shell] .ws-topbar #work-logout { margin: 0; padding: 0; border: 0; }
-.ws-topbar .ws-login { box-sizing: border-box; display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1px solid var(--ws-line-strong); border-radius: 10px; color: var(--ws-ink); font-size: 13px; text-decoration: none; }
-.ws-topbar .ws-login:hover { background: var(--ws-raised); }
 .ws-topbar a:focus-visible, .ws-topbar button:focus-visible, .ws-sidebar a:focus-visible, .ws-sidebar button:focus-visible { outline: 2px solid var(--ws-accent); outline-offset: 2px; }
 
 /* Page frame shared by pages that do not carry their own layout. */
@@ -109,21 +115,17 @@ body[data-work-shell] .ws-heading p { margin: 4px 0 0; font-size: 14px; line-hei
   body[data-work-shell] .ws-topbar { gap: 12px; padding: 0 16px; }
   .ws-crumbs > a, .ws-crumbs > span { display: none; }
   .ws-crumbs > strong:not(:last-child) { display: none; }
-  .ws-logout button span { display: none; }
-  .ws-topbar .ws-logout button { width: 40px; padding: 0; justify-content: center; }
 }
 @media (max-width: 640px) {
   :root { --ws-bar: 60px; }
   .ws-topbar .ws-actions { gap: 4px; }
-  .ws-topbar .space-navigation { display: none; }
-  .ws-divider { display: none; }
   .ws-content { padding: 22px 16px 40px; }
   body[data-work-shell] .ws-heading { display: block; }
   body[data-work-shell] .ws-heading h1 { font-size: 26px; }
   .ws-heading-meta { margin-top: 10px; white-space: normal; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .ws-app .ws-sidebar, .ws-nav-toggle .ws-icon { transition: none; } }
-@media print { .ws-app .ws-sidebar, body[data-work-shell] .ws-topbar, .ws-scrim { display: none !important; } body[data-work-shell] .ws-app { display: block; } }
+@media print { .ws-site, .ws-app .ws-sidebar, body[data-work-shell] .ws-topbar, .ws-scrim { display: none !important; } body[data-work-shell] .ws-app { display: block; } }
 .ws-sidebar .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 /* Selectstar 홈 and 연구 데모 */
@@ -159,5 +161,4 @@ body[data-work-shell] .ws-page-actions .icon-button { width: 40px; }
 html[data-theme] body[data-work-shell] .ws-topbar .ws-actions { display: flex; flex: none; flex-wrap: nowrap; grid-template-columns: none; justify-content: flex-end; min-width: 0; max-width: none; margin-left: auto; gap: 8px; }
 html[data-theme] body[data-work-shell] .ws-topbar .ws-page-actions .search-box { flex: none; max-width: none; grid-column: auto; }
 html[data-theme] body[data-work-shell] .ws-topbar .ws-page-actions #add-task { flex: none; }
-html[data-theme] body[data-work-shell] .ws-topbar #work-logout { grid-column: auto; }
 @media (max-width: 640px) { html[data-theme] body[data-work-shell] .ws-topbar .ws-actions { gap: 4px; } }

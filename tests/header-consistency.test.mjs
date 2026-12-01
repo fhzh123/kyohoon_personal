@@ -2,20 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
-import {homePage, privateHeader} from '../views/pages.mjs';
+import {homePage, privateHeader, workSiteBar} from '../views/pages.mjs';
 import {workTopbar} from '../views/work-shell.mjs';
 
 test('every page uses the same logout button: an icon and the word 로그아웃', () => {
   const home = new JSDOM(homePage({authenticated: true})).window.document;
   const paper = JSDOM.fragment(privateHeader('/paper'));
-  const work = JSDOM.fragment(workTopbar('research'));
-  for (const [name, root] of [['home', home], ['paper', paper]]) {
+  const work = JSDOM.fragment(workSiteBar({role: 'editor', mode: 'supabase', isOwner: true}));
+  for (const [name, root] of [['home', home], ['paper', paper], ['work', work]]) {
     const button = root.querySelector('form[action="/api/auth/logout"] button');
     assert.ok(button.querySelector('img[src="/icons/ui-log-out.svg"]'), name);
     assert.equal(button.textContent.trim(), '로그아웃', name);
   }
-  const shell = work.querySelector('#work-logout button');
-  assert.ok(shell.querySelector('svg'));assert.equal(shell.textContent.trim(), '로그아웃');
+  // The Selectstar breadcrumb bar no longer carries its own log out, settings or home buttons.
+  const topbar = JSDOM.fragment(workTopbar('research'));
+  assert.equal(topbar.querySelector('form, [data-global-settings], [data-space-navigation]'), null);
 });
 
 test('the home header carries the space links and the settings button', () => {

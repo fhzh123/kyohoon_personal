@@ -1,6 +1,7 @@
 import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
+import {withWorkSiteBar} from '../../views/pages.mjs';
 
 export function expenseRoutes({authorize,authFetch,bearer,send,body,serveFile,rootDir}){
   let writes=Promise.resolve();
@@ -23,6 +24,8 @@ export function expenseRoutes({authorize,authFetch,bearer,send,body,serveFile,ro
       if(pathname==='/work/expenses'||pathname.startsWith('/work/expenses/')){
         if(!['GET','HEAD'].includes(req.method)){send(res,405,{error:'허용되지 않은 요청입니다.'});return true;}
         const relative=pathname.replace(/^\/work\/expenses\/?/,'')||'index.html';
+        // The page itself gets the site menu bar for this account; its scripts and styles are plain files.
+        if(relative==='index.html'){const html=await readFile(path.join(rootDir,'work/expenses/index.html'),'utf8');send(res,200,req.method==='HEAD'?'':withWorkSiteBar(html,access,'/work/expenses/'),'text/html; charset=utf-8');return true;}
         await serveFile(req,res,path.join(rootDir,'work/expenses'),relative);return true;
       }
       const {parseLedgers,MAX_FILE_BYTES,LEDGER_SELECT,validateConfig,fail}=await import('./card-ledger.mjs');

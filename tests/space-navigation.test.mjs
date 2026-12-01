@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {JSDOM} from 'jsdom';
-import {workPage,demosPage,personalPage,loginPage} from '../views/pages.mjs';
+import {workPage,demosPage,personalPage,loginPage,withWorkSiteBar} from '../views/pages.mjs';
 import {paperPage} from '../views/paper.mjs';
 import {settingsPage} from '../views/settings.mjs';
 import {travelPage} from '../views/travel.mjs';
@@ -34,11 +34,22 @@ test('Selectstar, Paper and Personal keep the home menu bar and mark the current
  bar(travelPage(null),'/personal',{signedOut:true});bar(travelPage({role:'editor'}),'/personal');
  bar(settingsPage(),'',{signedOut:true});bar(settingsPage({authenticated:true,manageHome:true}),'',{owner:true});
 });
-test('Work tool pages keep their sidebar shell with two icon-only root destinations',async()=>{
- for(const html of [demosPage(),await source('work/app/index.html'),await source('work/expenses/index.html')]){
-  const w=new JSDOM(html),nav=w.window.document.querySelector('[data-space-navigation]');assert.ok(nav);
-  assert.deepEqual([...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')),['/work','/']);w.window.close();
+test('Work tool pages open with the site menu bar above their sidebar shell',async()=>{
+ const owner={role:'editor',mode:'supabase',isOwner:true},reader={role:'selectstar_reader',mode:'supabase'};
+ const pages=[['/work/demos',demosPage(owner)],...await Promise.all(['work/app/index.html','work/expenses/index.html','views/team-resources.html'].map(async p=>['/'+p,withWorkSiteBar(await source(p),owner)]))];
+ for(const [name,html] of pages){
+  const d=new JSDOM(html).window.document,site=d.querySelector('.ws-site');
+  assert.ok(site?.nextElementSibling?.matches('.ws-app'),name);
+  assert.equal(site.querySelector('.home-spaces a[aria-current="page"]')?.getAttribute('href'),'/work',name);
+  assert.deepEqual([...site.querySelectorAll('.home-spaces a')].map(a=>a.getAttribute('href')),['/resume','/work','/paper','/personal','/calendar','/today'],name);
+  assert.ok(site.querySelector('form[action="/api/auth/logout"]'),name);
+  assert.ok(d.querySelector('#ws-sidebar'),name);assert.equal(d.querySelector('.ws-topbar [data-space-navigation]'),null,name);
  }
+ // Same links as the home page for each account: the company reader sees no Paper, Calendar or Today.
+ const readerBar=new JSDOM(withWorkSiteBar(await source('work/expenses/index.html'),reader)).window.document;
+ assert.deepEqual([...readerBar.querySelectorAll('.ws-site .home-spaces a')].map(a=>a.getAttribute('href')),['/resume','/work','/personal']);
+ // Signed-out visitors (the public demos page) get a log in button that comes back here.
+ assert.ok(new JSDOM(demosPage()).window.document.querySelector('.ws-site a.header-login[href="/login?next=%2Fwork%2Fdemos"]'));
 });
 test('Settings marks the space it was opened from, only for safe same-origin paths',async()=>{
  for(const [path,expected]of [['/work/app/index.html','/work'],['/paper#review','/paper'],['/personal/travel','/personal'],['/resume',null],['https://outside.invalid/work',null],['//outside.invalid/paper',null]]){

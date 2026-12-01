@@ -57,7 +57,7 @@
         field.setAttribute('aria-readonly','true');
       }
       for (const button of document.querySelectorAll(mutations + ',button[type=submit]')) {
-        if (button.closest('#work-logout')) continue;
+        if (button.closest('.site-bar')) continue; // log out in the site menu bar stays usable
         button.disabled = true;
         button.setAttribute('aria-disabled','true');
         button.title = '읽기 전용 계정에서는 변경할 수 없습니다.';
@@ -75,7 +75,7 @@
     for (const type of ['input','change']) document.addEventListener(type, event => {
       if (event.target.matches('input,textarea,select') && !event.target.matches(fieldsAllowed)) deny(event);
     }, true);
-    document.addEventListener('submit', event => { if (event.target.id !== 'work-logout') deny(event); }, true);
+    document.addEventListener('submit', event => { if (!event.target.closest('.site-bar')) deny(event); }, true);
     document.addEventListener('click', event => { if (event.target.closest(mutations)) deny(event); }, true);
     document.addEventListener('pointerdown', event => {
       if (event.target.closest('.timeline-lane,[data-reorder-goal],[data-reorder-task],[data-open-task]')) deny(event);
