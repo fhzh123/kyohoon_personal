@@ -104,9 +104,8 @@ test('production refuses preview despite local flag and does not show authentica
   assert.equal(response.status, 404);
   const devCookie = await localCookie();
   const result = await request(production, '/work', { cookie: devCookie });
-  assert.equal(result.response.status, 200);
-  assert.match(result.text, /data-login-gate="work"/);
-  assert.match(result.text, /href="\/login\?next=%2Fwork"/);
+  assert.equal(result.response.status, 303);
+  assert.equal(result.response.headers.get('location'), '/login?next=%2Fwork');
   assert.ok(!result.text.includes('class="tool-grid"'));
   for (const demo of demos) assert.ok(!result.text.includes(demo));
 });

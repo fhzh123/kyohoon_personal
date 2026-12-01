@@ -90,7 +90,7 @@ test('cross-origin Paper changes are rejected before authorization or storage ac
 test('reader cannot write or generate; unauthenticated /paper and API stay protected',async()=>{
  const h=await localHarness('reader');try{for(const url of ['/api/paper/project','/api/paper/settings','/api/paper/generate'])assert.equal((await h.call(url,'PUT',{})).status,403);}finally{await h.close();}
  const handler=createHandler({environment:{NODE_ENV:'production',VERCEL:'1'}});
- for(const [url,status]of [['/paper',200],['/api/paper',401]]){let seen;const req=Readable.from([]);Object.assign(req,{url,method:'GET',headers:{host:'fixture.invalid'},socket:{}});await handler(req,{setHeader(){},writeHead(s){seen=s;},end(){}});assert.equal(seen,status);}
+ for(const [url,status]of [['/paper',303],['/api/paper',401]]){let seen;const req=Readable.from([]);Object.assign(req,{url,method:'GET',headers:{host:'fixture.invalid'},socket:{}});await handler(req,{setHeader(){},writeHead(s){seen=s;},end(){}});assert.equal(seen,status);}
 });
 test('Paper DOM supports project editing, issue fields, review tabs, settings and safe text rendering',async()=>{
  const fixture={projects:[{id:'p',data:project(),revision:randomUUID(),updated_at:new Date().toISOString()}],settings:publicSettings(null,environment),defaults:DEFAULT_PROMPTS};

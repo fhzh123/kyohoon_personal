@@ -2,7 +2,6 @@ import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {paperPage} from '../../views/paper.mjs';
-import {loginGatePage} from '../../views/pages.mjs';
 import {settingsPage} from '../../views/settings.mjs';
 import {canManageHomeSettings,isSelectstarReader} from '../policy.mjs';
 import {PROVIDERS,DEFAULT_PROMPTS,validateProject,validateSettings,publicSettings,uuid,text,fail,decryptKey,buildTask,MAX_PDF_BYTES} from './core.mjs';
@@ -21,11 +20,7 @@ export function paperRoutes({authorize,authFetch,bearer,send,body,rootDir,enviro
     if(!['/paper','/paper/','/settings','/settings/'].includes(url.pathname)&&!url.pathname.startsWith('/api/paper')&&!url.pathname.startsWith('/api/settings/'))return false;
     const access=await authorize(req,res);
     if(['/settings','/settings/'].includes(url.pathname)&&['GET','HEAD'].includes(req.method)){send(res,200,req.method==='HEAD'?'':settingsPage({authenticated:!!access,manageHome:canManageHomeSettings(access),selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');return true;}
-    if(!access){
-      // Visitors who have not signed in see what Paper is and a login button that returns here; no data.
-      if(['GET','HEAD'].includes(req.method)&&url.pathname.startsWith('/paper')){send(res,200,req.method==='HEAD'?'':loginGatePage('paper'),'text/html; charset=utf-8');return true;}
-      send(res,401,{error:'로그인 후 이용해 주세요.'});return true;
-    }
+    if(!access){send(res,['GET','HEAD'].includes(req.method)&&url.pathname.startsWith('/paper')?303:401,{error:'로그인 후 이용해 주세요.'},'application/json; charset=utf-8',url.pathname.startsWith('/paper')?{Location:'/login?next=%2Fpaper'}:{});return true;}
     try{
       if(url.pathname==='/paper'||url.pathname==='/paper/'){if(!['GET','HEAD'].includes(req.method))throw fail('허용되지 않은 요청입니다.',405);send(res,200,req.method==='HEAD'?'':paperPage(access),'text/html; charset=utf-8');return true;}
       if(url.pathname==='/api/paper/deadlines'){if(!['GET','HEAD'].includes(req.method))throw fail('허용되지 않은 요청입니다.',405);send(res,200,await readDeadlines(),'application/json; charset=utf-8',{'Cache-Control':'private, max-age=300'});return true;}

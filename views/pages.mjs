@@ -244,37 +244,6 @@ export function accessDeniedPage({markdown = false, calendar = false, today = fa
 </div>`);
 }
 
-// A page that needs signing in still opens for visitors who have not signed in yet:
-// the menu bar, what the page is for and a login button that comes straight back here.
-// Nothing personal is rendered and no private data is requested from this page.
-const LOGIN_GATES = {
-  today: {title: 'Today', section: 'today', next: '/today', image: 'login-required.png', alt: '', description: '오늘의 요일 할 일, 아침 할 일, 일정과 관심 학회 마감을 한 화면에서 봅니다.'},
-  calendar: {title: 'Calendar', section: 'calendar', next: '/calendar', image: 'login-required.png', alt: '', description: '업무와 개인 일정, 학회 마감과 기념일을 한 달력에서 봅니다.'},
-  paper: {title: 'Paper', section: 'paper', next: '/paper', image: 'paper.png', alt: '논문을 들고 있는 마스코트', description: '논문 리뷰와 리뷰탈 작업, 학회 마감 일정을 관리합니다.'},
-  work: {title: 'Selectstar', section: 'work', next: '/work', image: 'selectstar-idle.webp', alt: 'Selectstar 로고를 든 마스코트', description: '연구일지, 팀 리소스, 품의 사용내역 같은 업무 도구를 엽니다.'},
-  journal: {title: '연구일지', section: 'work', next: '/work/app/index.html', image: 'journal.webp', alt: '연구일지를 쓰는 마스코트', description: '연구 로드맵과 연구 노트를 함께 관리합니다.'},
-  resources: {title: '팀 리소스', section: 'work', next: '/work/team-resources', image: 'team-resources.png', alt: '팀 리소스를 살펴보는 마스코트', description: '주간 기록으로 팀원별 과업 배분과 월별 변화를 봅니다.'},
-  expenses: {title: '품의 사용내역', section: 'work', next: '/work/expenses/', image: 'expenses.webp', alt: '영수증을 정리하는 마스코트', description: '월별 카드 내역과 품의별 예산을 확인합니다.'},
-};
-export function loginGatePage(key, next) {
-  const gate = LOGIN_GATES[key];
-  const destination = next || gate.next;
-  const loginHref = '/login?next=' + encodeURIComponent(destination);
-  return shell(gate.title, `
-<link rel="stylesheet" href="/access-denied.css?v=20261201-1">
-<div class="hub-shell login-gate-shell site-frame">${publicHeader(gate.section, loginButton(loginHref))}
-  <main id="main" class="access-denied login-gate" aria-labelledby="gate-title" data-login-gate="${key}">
-    <div>
-      <h1 id="gate-title">${gate.title}</h1>
-      <p>${gate.description}<br>로그인하면 이 페이지로 바로 돌아옵니다.</p>
-      <a class="btn btn--primary" href="${loginHref}">로그인하고 열기</a>
-    </div>
-    <img src="/mascot/${gate.image}" width="270" height="270" alt="${gate.alt}" decoding="async">
-  </main>
-  ${footer()}
-</div>`, key === 'paper' ? 'paper' : key === 'today' || key === 'calendar' ? key : 'selectstar');
-}
-
 export function markdownPage(access) {
   if (!access) {
     const header = publicHeader('personal', loginButton('/login?next=%2Fpersonal%2Fmarkdown'));

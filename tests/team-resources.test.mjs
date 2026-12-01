@@ -38,10 +38,8 @@ test('team resource data is available to active members only and renders as a pr
   try {
     for (const headers of [{}, {cookie: 'kh_access=nonmember'}]) {
       const response = await request('/work/team-resources', {headers});
-      assert.equal(response.status, 200);
-      const page = await response.text();
-      assert.match(page, /data-login-gate="resources"/);
-      assert.match(page, /href="\/login\?next=%2Fwork%2Fteam-resources"/);
+      assert.equal(response.status, 303);
+      assert.equal(response.headers.get('location'), '/login?next=%2Fwork%2Fteam-resources');
     }
     assert.equal(reads, 0);
     assert.equal((await request('/private/work/team-resources.json')).status, 404);

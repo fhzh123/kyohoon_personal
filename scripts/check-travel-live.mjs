@@ -85,14 +85,7 @@ async function verify(origin) {
   const login=await(await get('/login')).text();
   assert.match(login,/name="next" value="\/"/);
   const privatePage=await fetch(origin+'/work',{redirect:'manual',signal:AbortSignal.timeout(20000)});
-  // Signed-out visitors get the Selectstar sign-in page (no tools, no data) with a login that returns to /work.
-  // Production may still serve the older redirect to /login until this commit is deployed.
-  if(server||privatePage.status!==303){
-   assert.equal(privatePage.status,200);
-   const privateText=await privatePage.text();
-   assert.match(privateText,/data-login-gate="work"/);
-   assert.match(privateText,/href="\/login\?next=%2Fwork"/);
-   assert.doesNotMatch(privateText,/class="tool-card/);
-  }else assert.equal(privatePage.headers.get('location'),'/login?next=%2Fwork');
+  assert.equal(privatePage.status,303);
+  assert.equal(privatePage.headers.get('location'),'/login?next=%2Fwork');
   console.log(JSON.stringify({checked:checks.length,regions:regions.length,entries:bootstrap.entries.length,publicRole:bootstrap.role,loginReturn:'/',privateSpace:'requires login',version:expected||(server?'PR checkout':'existing production')},null,2));
 }

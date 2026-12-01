@@ -5,7 +5,7 @@ import { randomBytes, timingSafeEqual, randomUUID, createHash } from 'node:crypt
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import { homePage, loginPage, workPage, demosPage, personalPage, markdownPage, accessDeniedPage, loginGatePage } from '../views/pages.mjs';
+import { homePage, loginPage, workPage, demosPage, personalPage, markdownPage, accessDeniedPage } from '../views/pages.mjs';
 import { previewAllowed, safeRelativePath, safeLoginDestination, validState, isSelectstarReader, canManageHomeSettings, canAccessMarkdown, memberLoginDestination } from './policy.mjs';
 import {demoRoutes} from './work/demos.mjs';
 import {teamResourceRoutes} from './work/team-resources.mjs';
@@ -253,7 +253,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
         const access=await authorize(req,res).catch(()=>null);
         const draft=environment.NODE_ENV==='development'&&!environment.VERCEL;
-        if(!draft&&!access)return send(res,200,req.method==='HEAD'?'':loginGatePage('calendar'),'text/html; charset=utf-8');
+        if(!draft&&!access)return redirect(res,'/login?next=%2Fcalendar');
         if(access&&!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({calendar:true,selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');
         return send(res,200,req.method==='HEAD'?'':calendarPage(access),'text/html; charset=utf-8');
       }
@@ -261,7 +261,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
       if (pathname === '/today' || pathname === '/today/') {
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
         const access=await authorize(req,res).catch(()=>null);
-        if(!access)return send(res,200,req.method==='HEAD'?'':loginGatePage('today'),'text/html; charset=utf-8');
+        if(!access)return redirect(res,'/login?next=%2Ftoday');
         if(!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({today:true,selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');
         return send(res,200,req.method==='HEAD'?'':todayPage(access),'text/html; charset=utf-8');
       }
@@ -298,14 +298,13 @@ export function createHandler({localPreview = false, rootDir = root, environment
       if (pathname === '/work' || pathname === '/work/') {
         const access = await authorize(req,res);
         if (access) return send(res,200,workPage(access),'text/html; charset=utf-8');
-        if (!['GET','HEAD'].includes(req.method)) return send(res,401,{error:'허용된 사용자로 로그인해 주세요.'});
-        return send(res,200,req.method==='HEAD'?'':loginGatePage('work',pathname+requestUrl.search),'text/html; charset=utf-8');
+        return redirect(res,'/login?next='+encodeURIComponent(pathname+requestUrl.search));
       }
       if (pathname.startsWith('/work/app/') || pathname === '/api/research-state' || pathname === '/api/work-bootstrap') {
         const authStart = performance.now();
         const access = await authorize(req,res);
         if (!access) {
-          if (['GET','HEAD'].includes(req.method) && pathname==='/work/app/index.html') return send(res,200,req.method==='HEAD'?'':loginGatePage('journal',pathname+requestUrl.search),'text/html; charset=utf-8');
+          if (['GET','HEAD'].includes(req.method) && pathname==='/work/app/index.html') return redirect(res,'/login?next='+encodeURIComponent(pathname+requestUrl.search));
           return send(res,401,{error:'허용된 사용자로 로그인해 주세요.'});
         }
         const authTiming = `auth;dur=${(performance.now()-authStart).toFixed(1)}`;
