@@ -104,8 +104,9 @@ test('production refuses preview despite local flag and does not show authentica
   assert.equal(response.status, 404);
   const devCookie = await localCookie();
   const result = await request(production, '/work', { cookie: devCookie });
-  assert.equal(result.response.status, 303);
-  assert.equal(result.response.headers.get('location'), '/login?next=%2Fwork');
+  assert.equal(result.response.status, 200);
+  assert.match(result.text, /data-login-gate="work"/);
+  assert.match(result.text, /href="\/login\?next=%2Fwork"/);
   assert.ok(!result.text.includes('class="tool-grid"'));
   for (const demo of demos) assert.ok(!result.text.includes(demo));
 });
@@ -114,6 +115,6 @@ test('the home header links the four spaces in order, each with a mascot pose, t
   const { text } = await request(production, '/');
   const nav = text.match(/<nav class="home-spaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const links = [...nav.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
-  assert.deepEqual(links.map(link => link[1]), ['/resume', '/work', '/paper', '/personal', '/calendar']);
+  assert.deepEqual(links.map(link => link[1]), ['/resume', '/work', '/paper', '/personal', '/calendar', '/today']);
   for (const link of links.slice(0, 4)) assert.match(link[2], /data-pose="\/mascot\//);
 });

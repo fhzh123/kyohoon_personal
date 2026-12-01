@@ -17,10 +17,10 @@ const check=(html,parent,icon)=>{
  w.window.close();
 };
 // Top-level pages carry the home page's menu bar with their own space marked.
-const bar=(html,current,{selectstarOnly=false,owner=false}={})=>{
+const bar=(html,current,{selectstarOnly=false,owner=false,signedOut=false}={})=>{
  const w=new JSDOM(html),d=w.window.document,header=d.querySelector('.site-header.site-bar');assert.ok(header);
  assert.ok(header.querySelector('.wordmark[href="/"]'));assert.equal(d.querySelector('[data-space-navigation]'),null,'the menu bar replaces the icon shortcuts');
- const expected=['/resume','/work',...(selectstarOnly?[]:['/paper']),'/personal',...(selectstarOnly?[]:['/calendar']),...(owner?['/today']:[])];
+ const expected=['/resume','/work',...(selectstarOnly?[]:['/paper']),'/personal',...(selectstarOnly?[]:['/calendar']),...(owner||signedOut?['/today']:[])];
  assert.deepEqual([...header.querySelectorAll('.home-spaces a')].map(a=>a.getAttribute('href')),expected);
  assert.deepEqual([...header.querySelectorAll('.home-spaces a[aria-current="page"]')].map(a=>a.getAttribute('href')),current?[current]:[]);
  assert.ok(header.querySelector('.home-spaces a[data-pose]')===null,'mascot poses stay on the home page');
@@ -30,9 +30,9 @@ const bar=(html,current,{selectstarOnly=false,owner=false}={})=>{
 test('Selectstar, Paper and Personal keep the home menu bar and mark the current space',()=>{
  bar(workPage({mode:'supabase',role:'editor'}),'/work');bar(workPage({mode:'local',role:'editor'}),'/work',{owner:true});
  bar(workPage({mode:'supabase',role:'selectstar_reader'}),'/work',{selectstarOnly:true});
- bar(paperPage(),'/paper');bar(personalPage(),'/personal');bar(personalPage({role:'editor',isOwner:true}),'/personal',{owner:true});
- bar(travelPage(null),'/personal');bar(travelPage({role:'editor'}),'/personal');
- bar(settingsPage(),'');bar(settingsPage({authenticated:true,manageHome:true}),'',{owner:true});
+ bar(paperPage(),'/paper',{signedOut:true});bar(personalPage(),'/personal',{signedOut:true});bar(personalPage({role:'editor',isOwner:true}),'/personal',{owner:true});
+ bar(travelPage(null),'/personal',{signedOut:true});bar(travelPage({role:'editor'}),'/personal');
+ bar(settingsPage(),'',{signedOut:true});bar(settingsPage({authenticated:true,manageHome:true}),'',{owner:true});
 });
 test('Work tool pages keep their sidebar shell with two icon-only root destinations',async()=>{
  for(const html of [demosPage(),await source('work/app/index.html'),await source('work/expenses/index.html')]){

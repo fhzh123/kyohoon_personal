@@ -1,3 +1,4 @@
+import {loginGatePage} from '../../views/pages.mjs';
 import {readFile,writeFile,mkdir,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -15,7 +16,7 @@ export function expenseRoutes({authorize,authFetch,bearer,send,body,serveFile,ro
     if(!(pathname==='/work/expenses'||pathname.startsWith('/work/expenses/')||pathname==='/api/card-ledger'||pathname.startsWith('/api/card-ledger/')))return false;
     const access=await authorize(req,res);
     if(!access){
-      if(['GET','HEAD'].includes(req.method)&&['/work/expenses','/work/expenses/','/work/expenses/index.html'].includes(pathname))send(res,303,'','text/plain',{Location:'/login?next='+encodeURIComponent(pathname+url.search)});
+      if(['GET','HEAD'].includes(req.method)&&['/work/expenses','/work/expenses/','/work/expenses/index.html'].includes(pathname))send(res,200,req.method==='HEAD'?'':loginGatePage('expenses',pathname+url.search),'text/html; charset=utf-8');
       else send(res,401,{error:'허용된 사용자로 로그인해 주세요.'});
       return true;
     }

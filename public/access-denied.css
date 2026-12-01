@@ -26,3 +26,7 @@
   .access-denied { grid-template-columns: minmax(0, 1fr); align-content: center; }
   .access-denied img { width: min(52vw, 200px); grid-row: 1; justify-self: start; }
 }
+
+/* The sign-in page for a feature: the site menu bar on top, the footer at the bottom. */
+.login-gate-shell { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; }
+.login-gate { width: min(100%, 1080px); margin-inline: auto; }

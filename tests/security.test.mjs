@@ -90,7 +90,7 @@ test('unauthenticated API, application code and attachments are all guarded befo
   const handler = createHandler({ rootDir: await fixture(), environment: baseEnvironment, fetcher() { throw new Error('must not contact upstream'); } });
   for (const url of ['/api/research-state', '/api/work-bootstrap', '/work/app/index.html', '/work/app/taxonomy.js', '/work/app/assets/fixture.png']) {
     const response = await request(handler, url);
-    assert.equal(response.status, url === '/work/app/index.html' ? 303 : 401, url);
+    assert.equal(response.status, url === '/work/app/index.html' ? 200 : 401, url);
     noPrivateContent(response);
   }
 });

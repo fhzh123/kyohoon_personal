@@ -12,10 +12,16 @@ async function request(handler,url,{method='GET',body,headers={}}={}){
  const req=Readable.from(body?[new URLSearchParams(body).toString()]:[]);Object.assign(req,{url,method,headers:{host:'fixture.invalid','content-type':'application/x-www-form-urlencoded',...headers},socket:{remoteAddress:'127.0.0.1'}});
  const res={headers:{},setHeader(k,v){this.headers[k.toLowerCase()]=v;},writeHead(status,headers){this.status=status;for(const[k,v]of Object.entries(headers))this.setHeader(k,v);},end(text){this.text=String(text??'');}};await handler(req,res);return res;
 }
-test('all private document entry points redirect to one login while APIs remain unauthorized',async()=>{
+test('signed-out visitors open every feature page and log in straight back to it, while APIs remain unauthorized',async()=>{
  const handler=createHandler({environment:{NODE_ENV:'production'}});
- for(const route of ['/work','/work/','/work/app/index.html','/work/expenses/','/work/expenses/index.html?year=2026']){
-  const r=await request(handler,route);assert.equal(r.status,303,route);assert.equal(r.headers.location,'/login?next='+encodeURIComponent(route));assert.match(r.headers['cache-control'],/no-store/);
+ for(const [route,gate]of [['/today','today'],['/calendar','calendar'],['/paper','paper'],['/work','work'],['/work/','work'],['/work/app/index.html','journal'],['/work/team-resources','resources'],['/work/expenses/','expenses'],['/work/expenses/index.html?year=2026','expenses']]){
+  const r=await request(handler,route);assert.equal(r.status,200,route);assert.match(r.headers['cache-control'],/no-store/);
+  const d=new JSDOM(r.text).window.document;assert.equal(d.querySelector('[data-login-gate]')?.dataset.loginGate,gate,route);
+  const next='/login?next='+encodeURIComponent(route);
+  assert.ok(d.querySelector('.site-bar a.header-login[href="'+next+'"]'),route+' header login returns here');assert.ok(d.querySelector('main a[href="'+next+'"]'),route+' page login returns here');
+  assert.equal(d.querySelector('form[action="/api/auth/logout"]'),null);assert.equal(d.querySelector('script[src*="/today/"],script[src*="/calendar/calendar.js"],script[src*="paper.js"]'),null,route+' loads no private app code');
+  assert.ok([...d.querySelectorAll('.home-spaces a')].some(a=>a.getAttribute('href')==='/today'),'Today is in the menu for signed-out visitors');
+  assert.equal((await request(handler,route,{method:'HEAD'})).text,'',route);
  }
  const demos=await request(handler,'/work/demos');assert.equal(demos.status,200,'the demo picker is public');assert.match(demos.text,/href="\/login\?next=%2Fwork%2Fdemos"/);assert.ok(!demos.text.includes('/api/auth/logout'));
  for(const route of ['/api/research-state','/api/work-bootstrap','/api/card-ledger','/work/app/app.js','/work/expenses/app.js'])assert.equal((await request(handler,route)).status,401,route);

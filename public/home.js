@@ -10,6 +10,7 @@
   const weatherLine = document.querySelector('[data-desk-weather]');
   const forecastBubble = document.querySelector('[data-desk-forecast]');
   const weatherSource = document.querySelector('[data-desk-weather-source]');
+  const tomorrowLine = document.querySelector('[data-desk-weather-tomorrow]');
   let forecastDismissed = false;
   function dismissForecast() {
     forecastDismissed = true;
@@ -25,6 +26,15 @@
     }
     weatherSource.hidden = !hasData;
   };
+  // Tomorrow sits right after today's line: "내일 흐림 -2°~5°".
+  const showTomorrow = tomorrow => {
+    if (!tomorrow?.condition) { tomorrowLine.hidden = true; return; }
+    const {low, high} = tomorrow;
+    const range = Number.isFinite(low) && Number.isFinite(high) ? ' ' + low + '°~' + high + '°'
+      : Number.isFinite(high) ? ' 최고 ' + high + '°' : Number.isFinite(low) ? ' 최저 ' + low + '°' : '';
+    tomorrowLine.textContent = '내일 ' + tomorrow.condition + range;
+    tomorrowLine.hidden = false;
+  };
 
   showWeather('서울 날씨 불러오는 중', '내일 날씨를 확인하고 있어요.');
   const weatherUrl = '/api/home-weather?date=' + encodeURIComponent(date.dateTime);
@@ -37,6 +47,7 @@
         ? weather.city + ' · ' + weather.condition + ' ' + weather.temperature + '°'
         : '서울 현재 날씨를 확인할 수 없어요';
       showWeather(line, weather.message || '내일 날씨를 아직 못 가져왔어요.', true);
+      showTomorrow(weather.tomorrow);
     })
     .catch(() => showWeather('서울 날씨를 불러오지 못했어요', '내일 예보를 아직 못 가져왔어요.'));
 

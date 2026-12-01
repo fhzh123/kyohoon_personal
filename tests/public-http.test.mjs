@@ -92,7 +92,8 @@ test('Work missing-config page has explicit labeled disabled login and home navi
 test('unauthorized Work resources remain uncached and outside public files', async () => {
   for (const route of ['/api/work-bootstrap', '/api/research-state', '/work/app/index.html', '/work/app/taxonomy.js', '/work/app/assets/roadmap.png']) {
     const { response, text } = await get(route);
-    assert.equal(response.status, route === '/work/app/index.html' ? 303 : 401);
+    assert.equal(response.status, route === '/work/app/index.html' ? 200 : 401);
+    if (route === '/work/app/index.html') assert.match(text, /data-login-gate="journal"/);
     assert.match(response.headers.get('cache-control'), /no-store/);
     assert.equal(text.includes('"state"'), false);
     assert.equal(text.includes('"taxonomySource"'), false);

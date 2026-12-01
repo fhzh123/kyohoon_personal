@@ -3,7 +3,7 @@ const ENDPOINT = 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams
   longitude: '126.9780',
   timezone: 'Asia/Seoul',
   current: 'temperature_2m,weather_code',
-  daily: 'weather_code,temperature_2m_max',
+  daily: 'weather_code,temperature_2m_max,temperature_2m_min',
   forecast_days: '2',
 });
 
@@ -44,6 +44,7 @@ export async function loadHomeWeather(fetcher, now) {
   const condition = CONDITIONS.get(current?.weather_code);
   const tomorrow = CONDITIONS.get(daily?.weather_code?.[1]);
   const [todayHigh, tomorrowHigh] = daily?.temperature_2m_max ?? [];
+  const tomorrowLow = daily?.temperature_2m_min?.[1];
   const observationTime = Date.parse(current?.time + '+09:00');
   const hasCurrent = condition && Number.isFinite(temperature) && Math.abs(observationTime - now) < 3_600_000;
   const hasTomorrow = tomorrow && daily?.time?.[0] === date && daily.time[1] === tomorrowDate;
@@ -52,6 +53,13 @@ export async function loadHomeWeather(fetcher, now) {
     date,
     city: '서울',
     ...(hasCurrent ? {condition, temperature: Math.round(temperature)} : {}),
-    ...(hasTomorrow ? {message: tomorrowMessage(tomorrow, todayHigh, tomorrowHigh)} : {}),
+    ...(hasTomorrow ? {
+      message: tomorrowMessage(tomorrow, todayHigh, tomorrowHigh),
+      tomorrow: {
+        condition: tomorrow,
+        ...(Number.isFinite(tomorrowLow) ? {low: Math.round(tomorrowLow)} : {}),
+        ...(Number.isFinite(tomorrowHigh) ? {high: Math.round(tomorrowHigh)} : {}),
+      },
+    } : {}),
   };
 }

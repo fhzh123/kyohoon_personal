@@ -1,3 +1,4 @@
+import {loginGatePage} from '../../views/pages.mjs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 
@@ -16,7 +17,7 @@ export function teamResourceRoutes({authorize, authFetch, bearer, redirect, root
 
     const access = await authorize(req, res);
     if (!access) {
-      redirect(res, '/login?next=' + encodeURIComponent(route + url.search));
+      send(res, 200, req.method === 'HEAD' ? '' : loginGatePage('resources', route + url.search), htmlType);
       return true;
     }
 

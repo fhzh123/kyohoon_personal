@@ -19,8 +19,11 @@ const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('calendar asks for sign-in everywhere except the local dev server', async () => {
   for (const env of [{VERCEL: '1', VERCEL_ENV: 'preview'}, {VERCEL: '1', VERCEL_ENV: 'production'}]) {
     const page = await request(createHandler({environment: env}), '/calendar');
-    assert.equal(page.status, 303, env.VERCEL_ENV);
-    assert.equal(page.headers.location, '/login?next=%2Fcalendar');
+    // Signed-out visitors still open the page: what Calendar is and a login that comes back here.
+    assert.equal(page.status, 200, env.VERCEL_ENV);
+    assert.match(page.text, /data-login-gate="calendar"/);
+    assert.match(page.text, /href="\/login\?next=%2Fcalendar"/);
+    assert.doesNotMatch(page.text, /data-cal-app/);
   }
   const local = await request(createHandler({environment: {NODE_ENV: 'development'}}), '/calendar');
   assert.equal(local.status, 200);
