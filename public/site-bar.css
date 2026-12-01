@@ -1,12 +1,12 @@
 /* One frame and one menu bar for every top-level page.
-   The home page sets the width (1248px with a 20 to 60px gutter) and the menu bar
+   The home page sets the width (1408px with a 20 to 60px gutter) and the menu bar
    (wordmark, space links, settings and log in or out). Selectstar, Paper, Personal,
    Calendar, Today, Settings, Travel and Gallery reuse both, so moving between them the
    content edge and the menu stay put. The two :not(#id) parts outrank the older
    per-page layers (space-hub.css, paper.css, calendar.css and the kh files). */
 
 :root {
-  --site-width: 1248px;
+  --site-width: 1408px;
   --site-gutter: clamp(20px, 4vw, 60px);
   --bar-rule: #dce0e9;
   --bar-muted: #59667b;
