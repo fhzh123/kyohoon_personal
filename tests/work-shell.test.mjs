@@ -50,6 +50,9 @@ test('every Work page shows one sidebar with the same sections and only its own 
     assert.equal(d.querySelectorAll('.ws-topbar').length, 1, key);
     assert.equal(d.querySelector('.ws-topbar form, .ws-topbar [data-global-settings]'), null, key);
     if (key !== 'demos') assert.match(html, /<!--ws:sitebar--><!--\/ws:sitebar-->/, key);
+    // One sidebar button folds the sidebar (wide) or opens the drawer (narrow); a saved fold applies before paint.
+    assert.equal(d.querySelector('.ws-topbar [data-ws-toggle]')?.getAttribute('aria-controls'), 'ws-sidebar', key);
+    assert.match(html, /localStorage\.getItem\("kyohoon-work-sidebar"\)==="closed"/, key);
   }
 });
 

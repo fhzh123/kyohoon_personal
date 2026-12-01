@@ -2759,6 +2759,10 @@ body[data-work-shell]:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { backgroun
 }
 .ws-foot-status .save-dot:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: var(--ws-faint)
 }
+@media (min-width: 901px) {
+html[data-theme] body[data-work-shell] .ws-app .ws-sidebar:not(#ws-side):not(#ws-side2):not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: transparent
+}
+}
 body[data-work-shell] .ws-topbar:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: var(--ws-topbar); border-bottom: 1px solid var(--ws-line)
 }
 .ws-crumbs:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { color: var(--ws-faint)

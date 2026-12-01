@@ -9,7 +9,7 @@ const paths = {
   layers: '<path d="m12 4 8.5 4.5L12 13 3.5 8.5z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>',
   wallet: '<rect x="3.5" y="5.5" width="17" height="14" rx="2.5"/><path d="M3.5 9.5h17M15.5 14.5h2"/>',
   chevron: '<path d="m9 6 6 6-6 6"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  panel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   external: '<path d="M8 16 16 8M9 8h7v7"/>',
 };
@@ -69,8 +69,8 @@ export function workSidebar(active, {footer = ''} = {}) {
 }
 
 /**
- * Second bar under the site menu bar: the drawer button on small screens, the
- * breadcrumb and any page actions. Settings, log in or out and the way home live
+ * Second bar under the site menu bar: the sidebar button (folds the sidebar on
+ * wide screens, opens it as a drawer on small ones), the breadcrumb and any page actions. Settings, log in or out and the way home live
  * in the site menu bar above it (views/pages.mjs workSiteBar), as on every other page.
  */
 export function workTopbar(active, {crumb = '', crumbId = '', actions = ''} = {}) {
@@ -79,11 +79,12 @@ export function workTopbar(active, {crumb = '', crumbId = '', actions = ''} = {}
   if (section && section.key !== 'home') trail.push(crumb ? `<a href="${section.href}">${section.label}</a>` : `<strong>${section.label}</strong>`);
   if (crumb) trail.push(`<strong${crumbId ? ` id="${crumbId}"` : ''}>${crumb}</strong>`);
   return `<header class="ws-topbar">
-  <button class="ws-menu-button" type="button" data-ws-open aria-controls="ws-sidebar" aria-expanded="false" aria-label="메뉴 열기">${shellIcon('menu')}</button>
+  <button class="ws-menu-button" type="button" data-ws-toggle aria-controls="ws-sidebar" aria-expanded="true" aria-label="사이드바 닫기" title="사이드바 닫기 (Ctrl+\\)">${shellIcon('panel')}</button>
   <nav class="ws-crumbs" aria-label="현재 위치">${trail.join('<span aria-hidden="true">/</span>')}</nav>
   ${actions ? `<div class="ws-actions topbar-actions"><div class="ws-page-actions">${actions}</div></div>` : ''}
 </header>`;
 }
 
 // site-bar.css and auth.css style the site menu bar the server puts above the shell.
-export const WORK_SHELL_ASSETS = '<link rel="stylesheet" href="/work-shell.css?v=20261202-1"><link rel="stylesheet" href="/kh-system.css?v=20261124-1"><link rel="stylesheet" href="/kh-site.css?v=20261124-1"><link rel="stylesheet" href="/auth.css?v=20261113-2"><link rel="stylesheet" href="/site-bar.css?v=20261201-2"><script src="/work-shell.js?v=20261202-1" defer></script>';
+// The inline line applies a folded sidebar before the first paint, so it never flashes open.
+export const WORK_SHELL_ASSETS = '<script>try{if(localStorage.getItem("kyohoon-work-sidebar")==="closed")document.documentElement.classList.add("ws-side-closed")}catch(e){}</script><link rel="stylesheet" href="/work-shell.css?v=20261202-2"><link rel="stylesheet" href="/kh-system.css?v=20261124-1"><link rel="stylesheet" href="/kh-site.css?v=20261124-1"><link rel="stylesheet" href="/auth.css?v=20261113-2"><link rel="stylesheet" href="/site-bar.css?v=20261201-2"><script src="/work-shell.js?v=20261202-2" defer></script>';
