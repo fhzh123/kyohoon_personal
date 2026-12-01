@@ -6,7 +6,7 @@ import {mkdtemp,mkdir,writeFile,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {createHandler} from '../server/app.mjs';
-import {parseLedger,validateConfig} from '../server/work/card-ledger.mjs';
+import {parseLedger,parseLedgers,validateConfig} from '../server/work/card-ledger.mjs';
 import {approvalNumber,approvalsIn,reportFor,budgetFor,monthStatus,recurringFor,classify} from '../work/expenses/core.js';
 import {JSDOM,VirtualConsole} from 'jsdom';
 
@@ -27,9 +27,13 @@ test('bad amounts, wrong month, premature completion, corrupt or non-xlsx upload
   assert.throws(()=>parseLedger(bytes(),{...options,fileName:'sheet.xls'}),/xlsx/);
   assert.throws(()=>parseLedger(bytes(),{...options,asOf:'2026-02-30'}),/날짜/);
 });
-test('duplicate transactions in the same workbook are excluded once, different cards are rejected',()=>{
+test('duplicate transactions in the same workbook are excluded once, a workbook with two cards is split per card',()=>{
   const r=row('1','20260102',1000),m=parseLedger(workbook([r,r]),options);assert.equal(m.rows.length,1);assert.match(m.warnings[0],/1건/);
-  const other=[...r];other[3]='0000000000005678';assert.throws(()=>parseLedger(workbook([r,other]),options),/여러 카드/);
+  const other=[...r];other[0]='2';other[3]='5525764211379405';const split=parseLedgers(workbook([r,other,r]),options);
+  assert.deepEqual(split.map(m=>m.id),['2026-01-1234','2026-01-9405']);assert.deepEqual(split.map(m=>m.rows.length),[1,1]);
+  assert.match(split[1].warnings[0],/카드 2장/);assert.match(split[0].warnings[1],/1건/);assert.equal(split[1].warnings.length,1);
+  assert.equal(split[0].file_base64,split[1].file_base64);assert.ok(!JSON.stringify(split).includes('5525764211379405'));
+  assert.throws(()=>parseLedger(workbook([r,other]),options),/여러 카드/);
 });
 test('approval matching respects whole numbers and accepts Korean prefixes',()=>{
   assert.equal(approvalNumber('품의번호 2026-0785'),'2026-785');assert.equal(approvalNumber('2026-785 trailing'),'');
@@ -75,14 +79,27 @@ test('local upload preview is read-only; persistence and replacement are atomic 
   const {handler,headers}=await context();const input=payload();
   let r=await request(handler,'/api/card-ledger/inspect',{method:'POST',headers,body:input});assert.equal(r.status,200);assert.equal(JSON.parse(r.data).count,4);
   assert.equal(JSON.parse((await request(handler,'/api/card-ledger?year=2026',{headers})).data).months.length,0);
-  r=await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:input});assert.equal(r.status,200);const saved=JSON.parse(r.data).month;assert.equal(saved.file_base64,undefined);
+  r=await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:input});assert.equal(r.status,200);const saved=JSON.parse(r.data).months[0];assert.equal(saved.file_base64,undefined);
   assert.equal((await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:input})).status,409);
   input.expectedRevision=saved.revision;r=await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:input});assert.equal(r.status,200);
   const manifest=JSON.parse((await request(handler,'/api/card-ledger?year=2026',{headers})).data);assert.equal(manifest.months.length,1);assert.equal(manifest.months[0].rows.length,4);assert.equal(manifest.months[0].file_base64,undefined);
   const original=await request(handler,'/api/card-ledger/file?id=2026-01-1234',{headers});assert.equal(original.status,200);assert.deepEqual(original.data,bytes());
 });
+test('a two-card export is inspected and saved as one month per card, with per-card revisions',async()=>{
+  const {handler,headers}=await context();const other=row('5','20260106',700);other[3]='5525-76**-****-9405';
+  const fileBase64=workbook([row('1','20260102',1000),other]).toString('base64'),input={...payload(),fileBase64};
+  let r=await request(handler,'/api/card-ledger/inspect',{method:'POST',headers,body:input});assert.equal(r.status,200);const preview=JSON.parse(r.data);
+  assert.deepEqual(preview.cards.map(c=>[c.id,c.count,c.amount]),[['2026-01-1234',1,1000],['2026-01-9405',1,700]]);assert.equal(preview.count,2);
+  assert.equal((await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:input})).status,409);
+  const expectedRevisions={'2026-01-1234':null,'2026-01-9405':null};r=await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:{...input,expectedRevisions}});assert.equal(r.status,200);
+  const saved=JSON.parse(r.data).months;assert.equal(saved.length,2);
+  assert.equal((await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:{...input,expectedRevisions:{...expectedRevisions,'2026-01-1234':saved[0].revision}}})).status,409);
+  let manifest=JSON.parse((await request(handler,'/api/card-ledger?year=2026',{headers})).data);assert.deepEqual(manifest.months.map(m=>m.id).sort(),['2026-01-1234','2026-01-9405']);
+  r=await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:{...input,expectedRevisions:Object.fromEntries(saved.map(m=>[m.id,m.revision]))}});assert.equal(r.status,200);
+  manifest=JSON.parse((await request(handler,'/api/card-ledger?year=2026',{headers})).data);assert.equal(manifest.months.length,2);
+});
 test('invalid replacement leaves old month intact and cross-origin uploads are rejected',async()=>{
-  const {handler,headers}=await context(),input=payload();const saved=JSON.parse((await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:input})).data).month;
+  const {handler,headers}=await context(),input=payload();const saved=JSON.parse((await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:input})).data).months[0];
   const bad={...input,expectedRevision:saved.revision,fileBase64:Buffer.from('bad').toString('base64')};assert.equal((await request(handler,'/api/card-ledger/upload',{method:'POST',headers,body:bad})).status,400);
   assert.equal(JSON.parse((await request(handler,'/api/card-ledger?year=2026',{headers})).data).months[0].revision,saved.revision);
   assert.equal((await request(handler,'/api/card-ledger/upload',{method:'POST',headers:{...headers,origin:'https://example.invalid'},body:input})).status,403);

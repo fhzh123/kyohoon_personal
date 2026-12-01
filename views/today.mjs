@@ -17,7 +17,7 @@ export function todayPage(access) {
   return shell('Today', `
 <link rel="stylesheet" href="/calendar/calendar.css?v=${TODAY_V}">
 <link rel="stylesheet" href="/today/today.css?v=${TODAY_V}">
-<div class="cal-shell td-shell">${privateHeader('/', '')}
+<div class="cal-shell td-shell site-frame">${privateHeader('/', 'today', access)}
 <main id="main" class="td-app" data-td-app aria-busy="true">
   <header class="td-head">
     <div class="td-date">

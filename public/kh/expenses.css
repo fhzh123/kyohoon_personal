@@ -145,7 +145,11 @@ html[data-theme] body[data-surface="expenses"]:not(#e1) .month-card {
 }
 html[data-theme] body[data-surface="expenses"]:not(#e1) .month-card.is-missing { background: color-mix(in srgb, var(--k-sunk) 40%, var(--k-sheet)); }
 html[data-theme] body[data-surface="expenses"]:not(#e1) .month-card.is-future { opacity: 1; background: color-mix(in srgb, var(--k-sunk) 40%, var(--k-sheet)); }
-html[data-theme] body[data-surface="expenses"]:not(#e1) .month-card.is-future .month-top h3 { color: var(--k-graphite); }
+html[data-theme] body[data-surface="expenses"]:not(#e1) .month-card:is(.is-future, .is-before) .month-top h3 { color: var(--k-graphite); }
+html[data-theme] body[data-surface="expenses"]:not(#e1) .month-card.is-before { background: color-mix(in srgb, var(--k-sunk) 40%, var(--k-sheet)); }
+html[data-theme] body[data-surface="expenses"]:not(#e1) .status.before { color: var(--k-graphite); }
+html[data-theme] body[data-surface="expenses"]:not(#e1) .file-preview .preview-card + .preview-card { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--k-line); }
+html[data-theme] body[data-surface="expenses"]:not(#e1) .file-preview small { display: block; margin-top: 6px; color: var(--k-graphite); }
 html[data-theme] body[data-surface="expenses"]:not(#e1) .month-top { margin-bottom: 10px; }
 html[data-theme] body[data-surface="expenses"]:not(#e1) .month-top h3 { font-size: 1.125rem; font-weight: 700; letter-spacing: -.015em; }
 html[data-theme] body[data-surface="expenses"]:not(#e1) .month-record + .month-record { border-top-color: var(--k-line); }

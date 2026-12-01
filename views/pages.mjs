@@ -1,5 +1,5 @@
-import {canAccessMarkdown} from '../server/policy.mjs';
-import {spaceNavigation} from './navigation.mjs';
+import {canAccessMarkdown, isSelectstarReader, canManageHomeSettings} from '../server/policy.mjs';
+import {spaceNavigation, siteSpaces} from './navigation.mjs';
 import {workSidebar, workTopbar, WORK_SHELL_ASSETS, WORK_SECTIONS} from './work-shell.mjs';
 import {markdownHead, markdownEditorMain, markdownTail, markdownGate} from './markdown-editor.mjs';
 const uiIcon = name => `<img class="ui-icon" src="/icons/ui-${name}.svg" width="18" height="18" alt="" aria-hidden="true">`;
@@ -8,6 +8,7 @@ const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><
 const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
 const KH_V = '20261129-3';
+const SITE_BAR_V = '20261201-1';
 const HOME_V = '20261130-today-1';
 export const DEFAULT_HOME_TITLE = '작업실.';
 const KH_PAGES = new Set(['login', 'selectstar', 'personal', 'demos', 'paper', 'settings', 'travel', 'gallery']);
@@ -26,16 +27,10 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script type="module" src="/assets/taste/motion/motion.js"></script>
 <link rel="stylesheet" href="/atmosphere.css?v=20261115-2">
-<link rel="stylesheet" href="/auth.css?v=20261113-2"><link rel="stylesheet" href="/space-navigation.css?v=20261117-1"><script src="/space-navigation.js?v=20261117-1" defer></script><link rel="stylesheet" href="/kh-system.css?v=${KH_V}"><link rel="stylesheet" href="/kh-site.css?v=${KH_V}">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css?v=${KH_V}">` : ''}${surface === 'home' ? '<link rel="stylesheet" href="/home.css?v='+HOME_V+'">'+(manageHome ? '<script src="/home-title.js?v=1" defer></script>' : '')+'<script src="/home.js?v='+HOME_V+'" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
+<link rel="stylesheet" href="/auth.css?v=20261113-2"><link rel="stylesheet" href="/space-navigation.css?v=20261117-1"><script src="/space-navigation.js?v=20261201-1" defer></script><link rel="stylesheet" href="/kh-system.css?v=${KH_V}"><link rel="stylesheet" href="/kh-site.css?v=${KH_V}">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css?v=${KH_V}">` : ''}<link rel="stylesheet" href="/site-bar.css?v=${SITE_BAR_V}">${surface === 'home' ? '<link rel="stylesheet" href="/home.css?v='+HOME_V+'">'+(manageHome ? '<script src="/home-title.js?v=1" defer></script>' : '')+'<script src="/home.js?v='+HOME_V+'" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
 </head><body data-surface="${surface}"${surface === 'demos' ? ' data-work-shell' : ''}><div class="ambient-sky" aria-hidden="true"></div><a class="skip-link" href="#main">본문으로 건너뛰기</a>${body}</body></html>`;
 
 
-const HOME_SPACES = [
-  {id:'resume', href:'/resume', title:'Resume', pose:'resume-hover.webp'},
-  {id:'work', href:'/work', title:'Selectstar', pose:'selectstar-hover.webp'},
-  {id:'paper', href:'/paper', title:'Paper', pose:'paper-pose.webp'},
-  {id:'personal', href:'/personal', title:'Personal', pose:'personal-pose.webp'},
-];
 
 const HOME_TOOLS = [
   {id:'journal', href:'/work/app/index.html', title:'이번 주 연구일지', detail:'연구 로드맵', icon:'calendar', locked:true},
@@ -74,17 +69,10 @@ function deskRecent(authenticated, selectstarOnly) {
 
 export const homePage = ({authenticated = false, selectstarOnly = false, markdownAllowed = !authenticated, manageHome = false} = {}) => {
   const tools = HOME_TOOLS.filter(tool => (!selectstarOnly || (!tool.fullAccess && !tool.owner)) && (!tool.owner || markdownAllowed));
-  const spaces = HOME_SPACES.filter(space => !selectstarOnly || space.id !== 'paper');
-  // Calendar is the owner's own schedule, so only the owner sees it in the space list.
-  if (!selectstarOnly) spaces.push({id:'calendar', href:'/calendar', title:'Calendar'});
-  // Today is the owner's own day page; only the owner sees its link.
-  if (manageHome) spaces.push({id:'today', href:'/today', title:'Today'});
   return shell('진교훈', `
 <div class="home">
   <header class="site-header home-header">${brand()}
-    <nav class="home-spaces" aria-label="홈페이지 공간">
-      ${spaces.map(space => `<a href="${space.href}"${space.pose ? ` data-pose="/mascot/${space.pose}"` : ''}>${space.title}</a>`).join('')}
-    </nav>
+    ${siteSpaces({selectstarOnly, owner: manageHome, poses: true})}
     <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? logoutButton() : loginButton()}</nav>
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
@@ -166,9 +154,14 @@ export function loginPage({configured, preview, message = '', next = '/'}) {
 const logoutButton = () => `<form action="/api/auth/logout" method="post"><button class="logout-button btn btn--secondary" type="submit" title="로그아웃">${uiIcon('log-out')}<span>로그아웃</span></button></form>`;
 // 로그인도 아이콘 하나로 보여 줍니다. 글자는 화면 낭독기와 툴팁에만 남깁니다.
 export const loginButton = (href = '/login') => `<a class="btn header-login" href="${href}" title="로그인">${uiIcon('log-in')}<span>로그인</span></a>`;
-function privateHeader(back = '/', section = '') {
-  const space=section||(back==='/personal'?'personal':back==='/paper'?'paper':back==='/work'?'work':'');
-  return `<header class="site-header">${brand()}<div class="hub-header-actions">${spaceNavigation(space)}${themeButton()}${logoutButton()}</div></header>`;
+// Every top-level page opens with the home page's menu bar: the wordmark, the
+// space links with the current one marked, then settings and log in or out.
+const spaceOf = back => back === '/personal' ? 'personal' : back === '/paper' ? 'paper' : back === '/work' ? 'work' : '';
+function siteBar(current, access, actions) {
+  return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access), owner: canManageHomeSettings(access)})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
+}
+function privateHeader(back = '/', section = '', access = null) {
+  return siteBar(section || spaceOf(back), access, (isSelectstarReader(access) ? '' : themeButton()) + logoutButton());
 }
 
 // Space landing pages (Selectstar, Personal) share the Paper home layout: a large
@@ -181,7 +174,7 @@ function spaceHub({header, eyebrow, title, description, hero, heroAlt, note = ''
       ? `<a class="tool-card space-card" href="${c.href}" aria-label="${c.title}: ${c.action}">${body}</a>`
       : `<article class="tool-card space-card is-pending">${body}</article>`;
   };
-  return `${SPACE_HUB_CSS}<div class="hub-shell space-shell">${header}<main id="main" class="space-main"><section class="space-hero"><div><p class="space-eyebrow">${eyebrow}</p><h1>${title}</h1><p class="space-lede">${description}</p>${note}</div><img src="/mascot/${hero}" alt="${heroAlt}" width="220" height="220"></section><nav class="space-cards${extraClass ? ' ' + extraClass : ''}" aria-label="${label}">${cards.map(card).join('')}</nav></main>${footer()}</div>`;
+  return `${SPACE_HUB_CSS}<div class="hub-shell space-shell site-frame">${header}<main id="main" class="space-main"><section class="space-hero"><div><p class="space-eyebrow">${eyebrow}</p><h1>${title}</h1><p class="space-lede">${description}</p>${note}</div><img src="/mascot/${hero}" alt="${heroAlt}" width="220" height="220"></section><nav class="space-cards${extraClass ? ' ' + extraClass : ''}" aria-label="${label}">${cards.map(card).join('')}</nav></main>${footer()}</div>`;
 }
 
 // Connection line shown above a space's tools. Logged-out visitors (access is null) see nothing.
@@ -203,14 +196,14 @@ export function workPage(access) {
   ];
   const note = `${spaceStatus(access)}${local ? '<p class="space-notice">개발 미리보기입니다. 연구일지 변경은 이 프로젝트 사본에 저장되며 Supabase와 동기화되지 않습니다.</p>' : ''}`;
   return shell('Selectstar', spaceHub({
-    header: privateHeader('/work'), eyebrow: 'AI 1팀 · Vertical 업무 공간', title: 'Selectstar',
+    header: privateHeader('/work', 'work', access), eyebrow: 'AI 1팀 · Vertical 업무 공간', title: 'Selectstar',
     description: '연구와 팀 업무에 쓰는 도구를<br>한곳에서 엽니다.', hero: 'selectstar-idle.webp', heroAlt: 'Selectstar 로고를 든 마스코트',
     note, label: 'Selectstar 도구', cards,
   }), 'selectstar');
 }
 
 export function personalPage(access) {
-  const header = access ? privateHeader('/personal') : publicHeader('personal').replace('</div></header>', loginButton('/login?next=%2Fpersonal') + '</div></header>');
+  const header = access ? privateHeader('/personal', 'personal', access) : publicHeader('personal', loginButton('/login?next=%2Fpersonal'));
   const cards = [
     {kicker:'기록', title:'여행의 흔적', image:'travel-globe.webp', description:'다녀온 곳의 사진과 이야기를<br>지구본 위에 남깁니다.', meta:'지구본 · 여행 기록', href:'/personal/travel', action:'여행 기록 보기'},
     {kicker:'컬렉션', title:'갤러리', image:'gallery.png', description:'마스코트의 다양한 모습을<br>둘러보고 내려받습니다.', meta:'모아보기 · 8방향 · 걷는 모습', href:'/personal/gallery', action:'갤러리 보기'},
@@ -253,10 +246,10 @@ export function accessDeniedPage({markdown = false, calendar = false, today = fa
 
 export function markdownPage(access) {
   if (!access) {
-    const header = publicHeader('personal').replace('</div></header>', loginButton('/login?next=%2Fpersonal%2Fmarkdown') + '</div></header>');
-    return shell('마크다운 에디터', `${markdownHead()}<div class="hub-shell md-shell md-shell--gate">${header}${markdownGate()}${footer()}</div>`, 'personal');
+    const header = publicHeader('personal', loginButton('/login?next=%2Fpersonal%2Fmarkdown'));
+    return shell('마크다운 에디터', `${markdownHead()}<div class="hub-shell md-shell md-shell--gate site-frame">${header}${markdownGate()}${footer()}</div>`, 'personal');
   }
-  return shell('마크다운 에디터', `${markdownHead()}<div class="hub-shell md-shell">${privateHeader('/personal')}${markdownEditorMain(access)}${footer()}</div>${markdownTail(access)}`, 'personal');
+  return shell('마크다운 에디터', `${markdownHead()}<div class="hub-shell md-shell">${privateHeader('/personal', 'personal', access)}${markdownEditorMain(access)}${footer()}</div>${markdownTail(access)}`, 'personal');
 }
 
 export function demosPage({authenticated = true} = {}) {
@@ -271,8 +264,8 @@ export function demosPage({authenticated = true} = {}) {
 </main></div></div>`, 'demos');
 }
 
-function publicHeader(section='') {
-  return '<header class="site-header">'+brand()+'<div class="hub-header-actions">'+spaceNavigation(section)+themeButton()+'</div></header>';
+function publicHeader(section = '', login = '') {
+  return siteBar(section, null, themeButton() + login);
 }
 
 

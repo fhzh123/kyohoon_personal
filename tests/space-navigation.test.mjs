@@ -16,17 +16,35 @@ const check=(html,parent,icon)=>{
  for(const link of links){assert.equal(link.className,'space-nav-button');assert.ok(link.getAttribute('aria-label'));assert.equal(link.title,link.getAttribute('aria-label'));}
  w.window.close();
 };
-test('Work, Paper and Personal expose two icon-only root destinations with one shared shape',async()=>{
- check(workPage({mode:'supabase',role:'editor'}),'/work','briefcase-business');check(demosPage(),'/work','briefcase-business');
- check(paperPage(),'/paper','book-open');check(personalPage(),'/personal','user-round');check(personalPage({role:'editor'}),'/personal','user-round');
- check(travelPage(null),'/personal','user-round');check(travelPage({role:'editor'}),'/personal','user-round');
- check(await source('work/app/index.html'),'/work','briefcase-business');check(await source('work/expenses/index.html'),'/work','briefcase-business');
+// Top-level pages carry the home page's menu bar with their own space marked.
+const bar=(html,current,{selectstarOnly=false,owner=false}={})=>{
+ const w=new JSDOM(html),d=w.window.document,header=d.querySelector('.site-header.site-bar');assert.ok(header);
+ assert.ok(header.querySelector('.wordmark[href="/"]'));assert.equal(d.querySelector('[data-space-navigation]'),null,'the menu bar replaces the icon shortcuts');
+ const expected=['/resume','/work',...(selectstarOnly?[]:['/paper']),'/personal',...(selectstarOnly?[]:['/calendar']),...(owner?['/today']:[])];
+ assert.deepEqual([...header.querySelectorAll('.home-spaces a')].map(a=>a.getAttribute('href')),expected);
+ assert.deepEqual([...header.querySelectorAll('.home-spaces a[aria-current="page"]')].map(a=>a.getAttribute('href')),current?[current]:[]);
+ assert.ok(header.querySelector('.home-spaces a[data-pose]')===null,'mascot poses stay on the home page');
+ assert.ok(d.querySelector('.site-frame > .site-bar')||d.querySelector('.md-shell > .site-bar'),'header sits in the shared frame');
+ w.window.close();
+};
+test('Selectstar, Paper and Personal keep the home menu bar and mark the current space',()=>{
+ bar(workPage({mode:'supabase',role:'editor'}),'/work');bar(workPage({mode:'local',role:'editor'}),'/work',{owner:true});
+ bar(workPage({mode:'supabase',role:'selectstar_reader'}),'/work',{selectstarOnly:true});
+ bar(paperPage(),'/paper');bar(personalPage(),'/personal');bar(personalPage({role:'editor',isOwner:true}),'/personal',{owner:true});
+ bar(travelPage(null),'/personal');bar(travelPage({role:'editor'}),'/personal');
+ bar(settingsPage(),'');bar(settingsPage({authenticated:true,manageHome:true}),'',{owner:true});
 });
-test('Settings inherits only a safe same-origin space and includes one overall-home destination',async()=>{
+test('Work tool pages keep their sidebar shell with two icon-only root destinations',async()=>{
+ for(const html of [demosPage(),await source('work/app/index.html'),await source('work/expenses/index.html')]){
+  const w=new JSDOM(html),nav=w.window.document.querySelector('[data-space-navigation]');assert.ok(nav);
+  assert.deepEqual([...nav.querySelectorAll('a')].map(a=>a.getAttribute('href')),['/work','/']);w.window.close();
+ }
+});
+test('Settings marks the space it was opened from, only for safe same-origin paths',async()=>{
  for(const [path,expected]of [['/work/app/index.html','/work'],['/paper#review','/paper'],['/personal/travel','/personal'],['/resume',null],['https://outside.invalid/work',null],['//outside.invalid/paper',null]]){
-  const w=new JSDOM(settingsPage(),{url:'https://fixture.invalid/settings?returnTo='+encodeURIComponent(path),runScripts:'outside-only'}).window;
-  w.eval(await source('public/space-navigation.js'));const nav=w.document.querySelector('[data-space-navigation]');
-  assert.equal(nav.querySelector('[data-space-parent]')?.getAttribute('href')||null,expected);assert.equal(nav.querySelectorAll('a[href="/"]').length,1);w.close();
+  const w=new JSDOM(settingsPage({authenticated:true}),{url:'https://fixture.invalid/settings?returnTo='+encodeURIComponent(path),runScripts:'outside-only'}).window;
+  w.eval(await source('public/space-navigation.js'));
+  assert.equal(w.document.querySelector('.home-spaces a[aria-current="page"]')?.getAttribute('href')||null,expected);w.close();
  }
 });
 test('demos are served as built, without the site navigation bar',async()=>{

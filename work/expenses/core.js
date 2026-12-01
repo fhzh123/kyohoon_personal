@@ -58,7 +58,7 @@ export function uniqueRows(months) {
   }
   return {rows:rows.sort((a,b)=>a.date.localeCompare(b.date)||String(a.number).localeCompare(String(b.number))),duplicates};
 }
-export function reportFor(months,number,{includePending=true}={}) {
+export function reportFor(months,number,{includePending=true,fromMonth=1}={}) {
   const unique=uniqueRows(months);
   const all=unique.rows.filter(r=>r.approvals.includes(number));
   const rejected=r=>/반려|취소|거절/.test(r.status)&&r.amount>=0;
@@ -67,7 +67,7 @@ export function reportFor(months,number,{includePending=true}={}) {
   const sum=rs=>rs.reduce((n,r)=>n+r.amount,0);
   const partialMonths=new Set(months.filter(m=>!m.complete).map(m=>`${m.year}-${String(m.month).padStart(2,'0')}`));
   const missing=[]; const year=Number(number.split('-')[0]);
-  const cutoff=todayKST().slice(0,7);for(let month=1;month<=12;month++){const ym=`${year}-${String(month).padStart(2,'0')}`;if(ym<=cutoff&&!months.some(m=>m.year===year&&m.month===month))missing.push(month);}
+  const cutoff=todayKST().slice(0,7);for(let month=fromMonth;month<=12;month++){const ym=`${year}-${String(month).padStart(2,'0')}`;if(ym<=cutoff&&!months.some(m=>m.year===year&&m.month===month))missing.push(month);}
   const monthly=groupRows(rows,r=>r.date.slice(0,7)).sort((a,b)=>a.label.localeCompare(b.label));
   const complete=monthly.filter(m=>!partialMonths.has(m.label));
   const average=complete.length?sum(complete)/complete.length:null;

@@ -25,7 +25,7 @@ export function expenseRoutes({authorize,authFetch,bearer,send,body,serveFile,ro
         const relative=pathname.replace(/^\/work\/expenses\/?/,'')||'index.html';
         await serveFile(req,res,path.join(rootDir,'work/expenses'),relative);return true;
       }
-      const {parseLedger,MAX_FILE_BYTES,LEDGER_SELECT,validateConfig,fail}=await import('./card-ledger.mjs');
+      const {parseLedgers,MAX_FILE_BYTES,LEDGER_SELECT,validateConfig,fail}=await import('./card-ledger.mjs');
       const upstream=async(p,options={})=>{
         const result=await authFetch(p,{...options,headers:{...bearer(access.token),...options.headers}});
         if(!result.ok)throw fail('자료를 저장하거나 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',503);
@@ -51,20 +51,43 @@ export function expenseRoutes({authorize,authFetch,bearer,send,body,serveFile,ro
       if(['/api/card-ledger/inspect','/api/card-ledger/upload'].includes(pathname)&&req.method==='POST'){
         const input=JSON.parse(await body(req,3*1024*1024));
         if(typeof input.fileBase64!=='string'||input.fileBase64.length>Math.ceil(MAX_FILE_BYTES/3)*4||!/^[A-Za-z0-9+/]+={0,2}$/.test(input.fileBase64))throw fail('파일 형식이나 크기를 확인해 주세요.');
-        const row=parseLedger(Buffer.from(input.fileBase64,'base64'),{fileName:input.fileName,year:input.year,month:input.month,asOf:input.asOf,complete:input.complete,fileModifiedAt:input.fileModifiedAt});
-        if(pathname.endsWith('/inspect')){send(res,200,{id:row.id,cardLast4:row.card_last4,count:row.rows.length,amount:row.rows.reduce((n,r)=>n+r.amount,0),firstDate:row.rows.map(r=>r.date).sort()[0],lastDate:row.rows.map(r=>r.date).sort().at(-1),warnings:row.warnings});return true;}
-        const expected=input.expectedRevision??null;
-        if(access.mode==='local')await queue(async()=>{const data=await readLocal(),old=data.months.find(m=>m.id===row.id);if((old?.revision??null)!==expected)throw fail('다른 변경이 먼저 저장되었습니다. 새로고침 후 다시 업로드해 주세요.',409);data.months=[...data.months.filter(m=>m.id!==row.id),row];await saveLocal(data);});
-        else if(expected){
-          if(!/^[a-f0-9-]{36}$/.test(expected))throw fail('자료를 다시 불러와 주세요.',409);
-          const result=await upstream(`/rest/v1/card_ledger_months?id=eq.${row.id}&revision=eq.${expected}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(row)});
-          if(!(await result.json()).length)throw fail('다른 변경이 먼저 저장되었습니다. 새로고침 후 다시 업로드해 주세요.',409);
-        }else{
-          const result=await authFetch('/rest/v1/card_ledger_months',{method:'POST',headers:{...bearer(access.token),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});
-          if(result.status===409)throw fail('이미 등록된 월입니다. 새로고침 후 교체해 주세요.',409);
-          if(!result.ok)throw fail('업로드를 저장하지 못했습니다. 기존 자료는 유지됩니다.',503);
+        const rows=parseLedgers(Buffer.from(input.fileBase64,'base64'),{fileName:input.fileName,year:input.year,month:input.month,asOf:input.asOf,complete:input.complete,fileModifiedAt:input.fileModifiedAt});
+        if(pathname.endsWith('/inspect')){
+          const cards=rows.map(row=>{const dates=row.rows.map(r=>r.date).sort();return {id:row.id,cardLast4:row.card_last4,issuer:row.rows.find(r=>r.issuer)?.issuer||'',count:row.rows.length,amount:row.rows.reduce((n,r)=>n+r.amount,0),firstDate:dates[0],lastDate:dates.at(-1),warnings:row.warnings};});
+          send(res,200,{cards,count:cards.reduce((n,c)=>n+c.count,0)});return true;
         }
-        send(res,200,{month:publicMonth(row)});return true;
+        // expectedRevisions maps each card month id to the revision the browser saw
+        // (null for a new month). A single-card client may still send expectedRevision.
+        const expectedMap=input.expectedRevisions&&typeof input.expectedRevisions==='object'&&!Array.isArray(input.expectedRevisions)?input.expectedRevisions:null;
+        if(!expectedMap&&rows.length>1)throw fail('파일을 다시 검사한 다음 저장해 주세요.',409);
+        const expectedFor=row=>expectedMap?(expectedMap[row.id]??null):(input.expectedRevision??null);
+        for(const row of rows){const expected=expectedFor(row);if(expected!==null&&!/^[a-f0-9-]{36}$/.test(String(expected)))throw fail('자료를 다시 불러와 주세요.',409);}
+        if(access.mode==='local')await queue(async()=>{
+          const data=await readLocal();
+          for(const row of rows)if((data.months.find(m=>m.id===row.id)?.revision??null)!==expectedFor(row))throw fail('다른 변경이 먼저 저장되었습니다. 새로고침 후 다시 업로드해 주세요.',409);
+          const ids=new Set(rows.map(r=>r.id));data.months=[...data.months.filter(m=>!ids.has(m.id)),...rows];await saveLocal(data);
+        });
+        else{
+          const saved=[];
+          for(const row of rows){
+            const expected=expectedFor(row);
+            try{
+              if(expected){
+                const result=await upstream(`/rest/v1/card_ledger_months?id=eq.${row.id}&revision=eq.${expected}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(row)});
+                if(!(await result.json()).length)throw fail('다른 변경이 먼저 저장되었습니다. 새로고침 후 다시 업로드해 주세요.',409);
+              }else{
+                const result=await authFetch('/rest/v1/card_ledger_months',{method:'POST',headers:{...bearer(access.token),'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)});
+                if(result.status===409)throw fail('이미 등록된 월입니다. 새로고침 후 교체해 주세요.',409);
+                if(!result.ok)throw fail('업로드를 저장하지 못했습니다. 기존 자료는 유지됩니다.',503);
+              }
+            }catch(error){
+              if(saved.length&&error.ledgerMessage)error.ledgerMessage=`카드 ${saved.map(r=>'끝 '+r.card_last4).join(', ')}는 저장했습니다. 카드 끝 ${row.card_last4}: ${error.ledgerMessage}`;
+              throw error;
+            }
+            saved.push(row);
+          }
+        }
+        send(res,200,{months:rows.map(publicMonth)});return true;
       }
       if(pathname==='/api/card-ledger/settings'&&req.method==='PUT'){
         const input=JSON.parse(await body(req,150000)),config=validateConfig(input.config),expected=input.expectedRevision??null,row={id:'default',config,revision:randomUUID(),updated_at:new Date().toISOString()};
