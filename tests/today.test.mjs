@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {todayRoutes, validateTodayConfig, starredDeadlines, weekdayKey, kstDay, cleanUrl} from '../server/today/routes.mjs';
+import {todayRoutes, validateTodayConfig, starredDeadlines, weekdayKey, kstDay, cleanUrl, isOnDay} from '../server/today/routes.mjs';
+import {expandIcs} from '../server/calendar/ics.mjs';
 import {todayPage} from '../views/today.mjs';
 import {safeLoginDestination} from '../server/policy.mjs';
 
@@ -108,4 +109,40 @@ test('only the owner opens Today', async t => {
   }
   assert.equal(safeLoginDestination('/today'), '/today');
   assert.match(todayPage({mode: 'local'}), /data-td-app/);
+});
+
+test('an all-day event shows only on its own days: the end date is the day after the last one', async t => {
+  // What Outlook publishes for a day off on Mon 30 Nov, and the events around it. Today is 30 Nov.
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0',
+    'BEGIN:VEVENT', 'UID:off', 'SUMMARY:연차', 'DTSTART;VALUE=DATE:20261130', 'DTEND;VALUE=DATE:20261201', 'X-MICROSOFT-CDO-ALLDAYEVENT:TRUE', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:before', 'SUMMARY:어제 종일', 'DTSTART;VALUE=DATE:20261129', 'DTEND;VALUE=DATE:20261130', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:after', 'SUMMARY:내일 종일', 'DTSTART;VALUE=DATE:20261201', 'DTEND;VALUE=DATE:20261202', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:trip', 'SUMMARY:출장', 'DTSTART;VALUE=DATE:20261128', 'DTEND;VALUE=DATE:20261202', 'END:VEVENT',
+    'END:VCALENDAR'].join('\r\n');
+  const start = Date.parse('2026-11-30T00:00:00+09:00'), end = start + 864e5;
+  const feed = expandIcs(ics, {cal: 'work', from: start, to: end});
+  // The feed itself is padded by a day each side, so yesterday's and tomorrow's come along...
+  assert.deepEqual(feed.map(e => e.id).sort(), ['work:after:2026-12-01', 'work:before:2026-11-29', 'work:off:2026-11-30', 'work:trip:2026-11-28']);
+  const own = [
+    {id: 'own:a', cal: 'personal', title: '어제 개인', allDay: true, start: '2026-11-29', end: '2026-11-30'},
+    {id: 'own:b', cal: 'personal', title: '오늘 개인', allDay: true, start: '2026-11-30', end: '2026-12-01'},
+    {id: 'own:c', cal: 'personal', title: '어젯밤 끝난 일정', allDay: false, start: '2026-11-29T14:00:00Z', end: '2026-11-29T15:00:00Z'},
+  ];
+  const {call, cleanup} = harness({events: [...feed, ...own]});
+  t.after(cleanup);
+  const r = await call('/api/today');
+  // ...and Today keeps only the ones on 30 Nov: the day off, the trip that runs through it, today's own event.
+  assert.deepEqual(r.value.schedule.events.map(e => e.id).sort(), ['own:b', 'work:off:2026-11-30', 'work:trip:2026-11-28']);
+});
+
+test('isOnDay treats the all-day end as exclusive and timed events by overlap', () => {
+  const start = Date.parse('2026-12-01T00:00:00+09:00'), end = start + 864e5, day = '2026-12-01';
+  const allDay = (s, e) => ({allDay: true, start: s, end: e});
+  assert.equal(isOnDay(allDay('2026-11-30', '2026-12-01'), day, start, end), false, 'ended yesterday');
+  assert.equal(isOnDay(allDay('2026-12-01', '2026-12-02'), day, start, end), true);
+  assert.equal(isOnDay(allDay('2026-11-30', '2026-12-03'), day, start, end), true, 'multi-day through today');
+  assert.equal(isOnDay(allDay('2026-12-02', '2026-12-03'), day, start, end), false, 'starts tomorrow');
+  const timed = (s, e) => ({allDay: false, start: s, end: e});
+  assert.equal(isOnDay(timed('2026-11-30T14:00:00Z', '2026-11-30T15:00:00Z'), day, start, end), false, 'ends at midnight Korea time');
+  assert.equal(isOnDay(timed('2026-11-30T14:00:00Z', '2026-11-30T16:00:00Z'), day, start, end), true, 'runs past midnight');
 });
