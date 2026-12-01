@@ -9,7 +9,7 @@ const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullY
 // kh design system: shared tokens and bridge on every page, then one file per surface.
 const KH_V = '20261129-3';
 const SITE_BAR_V = '20261201-2';
-const HOME_V = '20261201-width-1';
+const HOME_V = '20261201-weather-2';
 export const DEFAULT_HOME_TITLE = '작업실.';
 const KH_PAGES = new Set(['login', 'selectstar', 'personal', 'demos', 'paper', 'settings', 'travel', 'gallery']);
 const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!doctype html>
@@ -72,12 +72,12 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
   return shell('진교훈', `
 <div class="home">
   <header class="site-header home-header">${brand()}
-    ${siteSpaces({selectstarOnly, owner: manageHome, poses: true})}
+    ${siteSpaces({selectstarOnly, owner: manageHome, signedOut: !authenticated, poses: true})}
     <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? logoutButton() : loginButton()}</nav>
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
     <div class="desk-intro">
-      <div class="desk-day"><time class="desk-date" data-desk-date></time><span class="desk-weather" data-desk-weather hidden></span><a class="desk-weather-source" href="https://open-meteo.com/" title="Weather data by Open-Meteo.com" data-desk-weather-source hidden>Open-Meteo</a></div>
+      <div class="desk-day"><time class="desk-date" data-desk-date></time><span class="desk-weather" data-desk-weather hidden></span><span class="desk-weather desk-weather-tomorrow" data-desk-weather-tomorrow hidden></span><a class="desk-weather-source" href="https://open-meteo.com/" title="Weather data by Open-Meteo.com" data-desk-weather-source hidden>Open-Meteo</a></div>
       <h1 id="intro-title"${manageHome ? ` data-default-home-title="${DEFAULT_HOME_TITLE}"` : ''}><span data-home-title-text>${DEFAULT_HOME_TITLE.slice(0,-1)}</span><span class="desk-title-period" data-home-title-period>.</span></h1>
     </div>
     <div class="desk-work">
@@ -158,7 +158,7 @@ export const loginButton = (href = '/login') => `<a class="btn header-login" hre
 // space links with the current one marked, then settings and log in or out.
 const spaceOf = back => back === '/personal' ? 'personal' : back === '/paper' ? 'paper' : back === '/work' ? 'work' : '';
 function siteBar(current, access, actions) {
-  return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access), owner: canManageHomeSettings(access)})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
+  return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access), owner: canManageHomeSettings(access), signedOut: !access})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
 }
 function privateHeader(back = '/', section = '', access = null) {
   return siteBar(section || spaceOf(back), access, (isSelectstarReader(access) ? '' : themeButton()) + logoutButton());

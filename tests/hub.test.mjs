@@ -114,6 +114,6 @@ test('the home header links the four spaces in order, each with a mascot pose, t
   const { text } = await request(production, '/');
   const nav = text.match(/<nav class="home-spaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const links = [...nav.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
-  assert.deepEqual(links.map(link => link[1]), ['/resume', '/work', '/paper', '/personal', '/calendar']);
+  assert.deepEqual(links.map(link => link[1]), ['/resume', '/work', '/paper', '/personal', '/calendar', '/today']);
   for (const link of links.slice(0, 4)) assert.match(link[2], /data-pose="\/mascot\//);
 });

@@ -14,7 +14,7 @@ async function request(handler,url,{method='GET',body,headers={}}={}){
 }
 test('all private document entry points redirect to one login while APIs remain unauthorized',async()=>{
  const handler=createHandler({environment:{NODE_ENV:'production'}});
- for(const route of ['/work','/work/','/work/app/index.html','/work/expenses/','/work/expenses/index.html?year=2026']){
+ for(const route of ['/today','/calendar','/work','/work/','/work/app/index.html','/work/expenses/','/work/expenses/index.html?year=2026']){
   const r=await request(handler,route);assert.equal(r.status,303,route);assert.equal(r.headers.location,'/login?next='+encodeURIComponent(route));assert.match(r.headers['cache-control'],/no-store/);
  }
  const demos=await request(handler,'/work/demos');assert.equal(demos.status,200,'the demo picker is public');assert.match(demos.text,/href="\/login\?next=%2Fwork%2Fdemos"/);assert.ok(!demos.text.includes('/api/auth/logout'));
@@ -47,7 +47,7 @@ test('authenticated home shows logout and authenticated login redirects immediat
  const handler=createHandler({environment,fetcher:async url=>url.endsWith('/auth/v1/user')?json({id:'member'}):json([{user_id:'member',role:'reader'}])});
  const r=await request(handler,'/login?next=%2Fpersonal',{headers:{cookie:'kh_access=test-only'}});assert.equal(r.headers.location,'/personal');
  const home=new JSDOM(homePage({authenticated:true})).window.document;assert.ok(home.querySelector('.header-actions form[action="/api/auth/logout"]'));assert.equal(home.querySelector('a[href="/login"]'),null);
- const anonymous=new JSDOM(homePage()).window.document;assert.equal(anonymous.querySelector('[data-global-settings]').nextElementSibling.getAttribute('href'),'/login');
+ const anonymous=new JSDOM(homePage()).window.document;assert.ok(anonymous.querySelector('.home-spaces a[href="/today"]'),'signed-out visitors see Today and are sent to login from it');assert.equal(anonymous.querySelector('[data-global-settings]').nextElementSibling.getAttribute('href'),'/login');
 });
 test('password help uses native dialog, copies contact details and never sends recovery email',async()=>{
  const w=new JSDOM(loginPage({configured:true,preview:false}),{url:'https://fixture.invalid/login',runScripts:'outside-only'}).window;

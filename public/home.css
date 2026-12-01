@@ -387,6 +387,8 @@ html[data-home-motion="on"] .is-poked .home-pose { animation: desk-poke .48s var
   font-weight: 600;
 }
 
+.desk-weather-tomorrow { font-weight: 500; }
+
 /* Open-Meteo asks for a credit link next to its data; kept as small and quiet as possible. */
 .desk-weather-source {
   color: var(--desk-muted);
