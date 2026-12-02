@@ -66,6 +66,6 @@ export function settingsPage({authenticated=false,manageHome=false,selectstarOnl
   </div></div></main>${footer()}</div>
   <template id="settings-login-template">${loginGate('llm')}</template>
   <div id="settings-status" class="paper-toast" role="status" aria-live="polite" hidden></div>
-  ${manageHome ? '<script src="/home-title.js?v=1" defer></script><script src="/calendar/calendar-palette.js?v=20261202-1" defer></script><script src="/calendar/calendar-settings.js?v=20261202-1" defer></script>' : ''}<script src="/settings.js?v=20261129-1" defer></script><script src="/appearance-settings.js?v=20261129-1" defer></script>`,'settings',{manageHome});
+  ${manageHome ? '<script src="/home-title.js?v=1" defer></script><script src="/calendar/calendar-palette.js?v=20261202-1" defer></script><script src="/calendar/calendar-settings.js?v=20261202-1" defer></script>' : ''}<script src="/settings.js?v=20261129-1" defer></script><script src="/appearance-settings.js?v=20261202-p1" defer></script>`,'settings',{manageHome});
 }
 

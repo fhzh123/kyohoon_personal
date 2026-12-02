@@ -68,7 +68,7 @@ function sectionEntry(section, active) {
 /** Left sidebar shared by every Work page. `footer` is page-specific markup. */
 export function workSidebar(active, {footer = ''} = {}) {
   return `<aside class="ws-sidebar" id="ws-sidebar" aria-label="Selectstar 메뉴">
-  <div class="ws-sidebar-head"><a class="ws-brand" href="/" aria-label="Kyohoon Jin 홈"><img src="/mascot/face.png" alt="" width="32" height="32"><span><strong>Kyohoon Jin</strong></span></a><button class="ws-drawer-close" type="button" data-ws-close aria-label="메뉴 닫기">${shellIcon('close')}</button></div>
+  <div class="ws-sidebar-head"><a class="ws-brand" href="/" aria-label="Kyohoon Jin 홈"><img src="/mascot/face-icon.png" alt="" width="32" height="32"><span><strong>Kyohoon Jin</strong></span></a><button class="ws-drawer-close" type="button" data-ws-close aria-label="메뉴 닫기">${shellIcon('close')}</button></div>
   <nav class="ws-nav" aria-label="워크스페이스"><ul>${WORK_SECTIONS.map(section => sectionEntry(section, active)).join('')}</ul></nav>
   ${footer ? `<div class="ws-sidebar-foot">${footer}</div>` : ''}
 </aside><div class="ws-scrim" data-ws-close hidden></div>`;
