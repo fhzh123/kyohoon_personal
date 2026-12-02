@@ -77,7 +77,7 @@
 
   // ---------------------------------------------------------------- links
   // Each link shows the mark of its site instead of the address: Notion, the company (any
-  // address with "selectstar" in it), or a globe for everything else.
+  // address with "selectstar" in it), GitHub, or a globe for everything else.
   const GLOBE = 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20';
   function linkSite(url) {
     let u;
@@ -85,10 +85,12 @@
     const h = u.hostname.toLowerCase();
     if (u.protocol === 'notion:' || /(^|\.)notion\.(so|site|com)$/.test(h)) return {kind: 'notion', name: 'Notion'};
     if (h.includes('selectstar')) return {kind: 'selectstar', name: 'Selectstar'};
+    if (/(^|\.)github\.(com|io)$/.test(h) || h === 'githubusercontent.com' || h.endsWith('.githubusercontent.com')) return {kind: 'github', name: 'GitHub'};
     return {kind: 'web', name: h.replace(/^www\./, '')};
   }
   function linkMark(site) {
     if (site.kind === 'notion') return '<img class="td-link-mark is-brand" src="/icons/notion.svg" width="22" height="22" alt="" aria-hidden="true">';
+    if (site.kind === 'github') return '<img class="td-link-mark is-brand" src="/icons/github.svg" width="22" height="22" alt="" aria-hidden="true">';
     if (site.kind === 'selectstar') return '<img class="td-link-mark is-brand" src="/icons/selectstar-mark.png" width="22" height="22" alt="" aria-hidden="true">';
     return `<span class="td-link-mark" aria-hidden="true">${svg(GLOBE, 15, 1.8)}</span>`;
   }

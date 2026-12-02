@@ -160,7 +160,12 @@ test('a quick link shows the mark of its site instead of the address', async () 
   assert.equal(kind('https://infra.selectstar.ai/board'), 'selectstar');
   assert.equal(kind('https://selectstar.notion.site/x'), 'notion', 'a Notion page wins over the company name');
   assert.equal(kind('https://notnotion.com/x'), 'web');
-  assert.deepEqual(linkSite('https://www.github.com/x'), {kind: 'web', name: 'github.com'});
+  assert.equal(kind('https://github.com/fhzh123'), 'github');
+  assert.equal(kind('https://gist.github.com/x'), 'github');
+  assert.equal(kind('https://fhzh123.github.io/x'), 'github');
+  assert.equal(kind('https://notgithub.com/x'), 'web');
+  assert.deepEqual(linkSite('https://www.gitlab.com/x'), {kind: 'web', name: 'gitlab.com'});
   await access(new URL('../public/icons/notion.svg', import.meta.url));
   await access(new URL('../public/icons/selectstar-mark.png', import.meta.url));
+  await access(new URL('../public/icons/github.svg', import.meta.url));
 });

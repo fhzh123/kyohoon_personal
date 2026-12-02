@@ -267,5 +267,17 @@
     "source": "public/mascot/selectstar-logo.png (hexagon mark cropped to 96px)",
     "author": "Selectstar",
     "trademark": true
+  },
+  {
+    "file": "github.svg",
+    "icon": "si:github",
+    "name": "GitHub",
+    "kind": "mono",
+    "source": "simple-icons@16.30.0",
+    "author": "Simple Icons Collaborators",
+    "licence": "CC0-1.0",
+    "url": "https://github.com/simple-icons/simple-icons",
+    "trademark": true,
+    "colour": "one-colour fallback in the brand hex"
   }
 ]
