@@ -13,8 +13,8 @@ test('four home destinations preserve existing poses; tools use unique illustrat
  for(const pose of poses)assert.ok(existsSync(new URL('../public'+pose,import.meta.url)),pose);
  assert.ok(!poses.includes(d.querySelector('[data-default-pose]').getAttribute('src')),'the resting pose differs from every space pose');
  const hub=new JSDOM(workPage({mode:'supabase',role:'editor'})).window.document;
- assert.deepEqual([...hub.querySelectorAll('a.tool-card')].map(a=>a.getAttribute('href')),['/work/app/index.html','/work/team-resources','/work/demos','/work/expenses/']);
- assert.equal(new Set([...hub.querySelectorAll('.space-card-art')].map(x=>x.src)).size,4);
+ assert.deepEqual([...hub.querySelectorAll('a.tool-card')].map(a=>a.getAttribute('href')),['/work/app/index.html','/work/team-resources','/work/demos','/work/expenses/','/work/council']);
+ assert.equal(new Set([...hub.querySelectorAll('.space-card-art')].map(x=>x.src)).size,5);
  assert.equal(new JSDOM(demosPage()).window.document.querySelectorAll('main a[target="_blank"][rel="noopener noreferrer"]').length,5);
  const personal=new JSDOM(personalPage()).window.document;assert.equal(personal.querySelectorAll('.personal-tools .tool-card').length,3);assert.equal(personal.querySelectorAll('.personal-tools .is-pending').length,0);assert.equal(personal.querySelector('.personal-tools a').getAttribute('href'),'/personal/travel');
 });
