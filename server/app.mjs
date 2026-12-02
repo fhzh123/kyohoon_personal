@@ -6,7 +6,7 @@ import {gzipSync,gunzipSync} from 'node:zlib';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
 import { homePage, loginPage, workPage, demosPage, personalPage, markdownPage, accessDeniedPage, withWorkSiteBar } from '../views/pages.mjs';
-import { previewAllowed, safeRelativePath, safeLoginDestination, validState, isSelectstarReader, canManageHomeSettings, canAccessMarkdown, memberLoginDestination } from './policy.mjs';
+import { previewAllowed, safeRelativePath, safeLoginDestination, validState, isSelectstarReader, canManageHomeSettings, canAccessMarkdown, memberLoginDestination, profileNickname } from './policy.mjs';
 import {demoRoutes} from './work/demos.mjs';
 import {teamResourceRoutes} from './work/team-resources.mjs';
 import { expenseRoutes } from './work/expenses.mjs';
@@ -119,7 +119,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
     if(refreshed)queueCookies(res,[setCookie('kh_access',token,Math.max(1,Math.min(3600,Number(refreshed.expires_in)||3600)))]);
     const navigation=req.method==='GET'&&req.headers['sec-fetch-dest']==='document'&&!/prefetch|prerender/i.test(String(req.headers['sec-purpose']||req.headers.purpose||''));
     if(!idle||refreshed||navigation)setActivity(res,navigation?clock():res.siteSession.lastActive);
-    return {mode:'supabase',role:membership.role,isOwner:membership.is_owner===true,userId:user.id,token};
+    return {mode:'supabase',role:membership.role,isOwner:membership.is_owner===true,userId:user.id,token,email:typeof user.email==='string'?user.email:'',nickname:profileNickname(user.user_metadata)};
   }
   async function authorizeOutsideSelectstar(req,res) {
     const access=await authorize(req,res);
@@ -278,7 +278,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
         const access=await authorize(req,res).catch(()=>null);
         const draft=environment.NODE_ENV==='development'&&!environment.VERCEL;
         if(!draft&&!access)return redirect(res,'/login?next=%2Fcalendar');
-        if(access&&!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({calendar:true,selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');
+        if(access&&!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({calendar:true,selectstarOnly:isSelectstarReader(access),access}),'text/html; charset=utf-8');
         return send(res,200,req.method==='HEAD'?'':calendarPage(access),'text/html; charset=utf-8');
       }
       // Today is the owner's day: routines, to-dos, links, the schedule and starred deadlines.
@@ -286,7 +286,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
         const access=await authorize(req,res).catch(()=>null);
         if(!access)return redirect(res,'/login?next=%2Ftoday');
-        if(!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({today:true,selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');
+        if(!canManageHomeSettings(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({today:true,selectstarOnly:isSelectstarReader(access),access}),'text/html; charset=utf-8');
         return send(res,200,req.method==='HEAD'?'':todayPage(access),'text/html; charset=utf-8');
       }
       if (await handleToday(req,res,requestUrl)) return;
@@ -303,7 +303,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
       if(pathname==='/personal/markdown'||pathname==='/personal/markdown/'){
         if(!['GET','HEAD'].includes(req.method))return send(res,405,{error:'허용되지 않은 요청입니다.'});
         const access=await authorize(req,res);
-        if(access&&!canAccessMarkdown(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({markdown:true,selectstarOnly:isSelectstarReader(access)}),'text/html; charset=utf-8');
+        if(access&&!canAccessMarkdown(access))return send(res,403,req.method==='HEAD'?'':accessDeniedPage({markdown:true,selectstarOnly:isSelectstarReader(access),access}),'text/html; charset=utf-8');
         return send(res,access?200:401,req.method==='HEAD'?'':markdownPage(access),'text/html; charset=utf-8');
       }
       if(pathname==='/personal/travel'||pathname==='/personal/travel/'){
@@ -387,7 +387,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
       if (pathname === '/') {
         const access=await authorize(req,res);
-        return send(res,200,homePage({authenticated:Boolean(access),selectstarOnly:isSelectstarReader(access),markdownAllowed:!access||canAccessMarkdown(access),manageHome:canManageHomeSettings(access)}),'text/html; charset=utf-8');
+        return send(res,200,homePage({authenticated:Boolean(access),selectstarOnly:isSelectstarReader(access),markdownAllowed:!access||canAccessMarkdown(access),manageHome:canManageHomeSettings(access),access}),'text/html; charset=utf-8');
       }
       if (pathname === '/resume' || pathname === '/resume/') {
         // Keep the public CV available to everyone; only expose the Home shortcut

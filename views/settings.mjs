@@ -23,7 +23,7 @@ function mascotSettings() {
     <p class="paper-subtle mascot-settings-status" role="status" data-mascot-status></p>
   </section>`;
 }
-export function settingsPage({authenticated=false,manageHome=false,selectstarOnly=false}={}){
+export function settingsPage({authenticated=false,manageHome=false,selectstarOnly=false,access=null}={}){
   const loading=label=>`<p class="paper-subtle">${label} 설정을 불러오는 중입니다.</p>`;
   const content=(tab,label)=>authenticated?loading(label):loginGate(tab);
   const loginHref=tab=>`/login?next=${encodeURIComponent('/settings#'+tab)}`;
@@ -32,7 +32,7 @@ export function settingsPage({authenticated=false,manageHome=false,selectstarOnl
     ?'<p class="settings-login-state" data-login-state="in"><span class="settings-login-dot" aria-hidden="true"></span><span data-login-state-text>로그인되어 있습니다</span></p>'
     :`<p class="settings-login-state" data-login-state="out"><span class="settings-login-dot" aria-hidden="true"></span><span data-login-state-text>로그인하지 않았습니다</span><a href="${loginHref('background')}" data-login-state-link>로그인</a></p>`;
   return shell('설정',`<link rel="stylesheet" href="/paper.css?v=20261120-1"><link rel="stylesheet" href="/settings.css?v=20261129-1"><link rel="stylesheet" href="/home-mascot-settings.css?v=20261128-1"><link rel="stylesheet" href="/personal.css?v=20261116-3">${manageHome ? '<link rel="stylesheet" href="/calendar/calendar-settings.css?v=20261202-1">' : ''}<div class="paper-shell site-frame">
-  ${authenticated?privateHeader('/','',selectstarOnly?{role:'selectstar_reader'}:{isOwner:manageHome}):publicHeader()}
+  ${authenticated?privateHeader('/','',access||(selectstarOnly?{role:'selectstar_reader'}:{isOwner:manageHome})):publicHeader()}
   <main id="main" class="settings-main paper-main"><a class="paper-back" id="settings-return" href="/">← 돌아가기</a>
   <div class="settings-heading"><p class="paper-eyebrow">PREFERENCES</p><h1>설정</h1><p>화면 모드는 이 브라우저에 맞춰 누구나 고를 수 있고, 나머지는 로그인한 뒤 바꿀 수 있습니다.</p>${loginState}</div>
   <div class="settings-layout"><nav class="settings-nav" aria-label="설정 항목">

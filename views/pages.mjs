@@ -2,6 +2,7 @@ import {canAccessMarkdown, isSelectstarReader, canManageHomeSettings} from '../s
 import {spaceNavigation, siteSpaces} from './navigation.mjs';
 import {workSidebar, workTopbar, shellIcon, WORK_SHELL_ASSETS, WORK_SECTIONS} from './work-shell.mjs';
 import {markdownHead, markdownEditorMain, markdownTail, markdownGate} from './markdown-editor.mjs';
+import {profileMenu} from './profile-menu.mjs';
 const uiIcon = name => `<img class="ui-icon" src="/icons/ui-${name}.svg" width="18" height="18" alt="" aria-hidden="true">`;
 const themeButton = () => `<a class="theme-toggle theme-toggle--icon space-nav-button" href="/settings" data-global-settings aria-label="설정" title="설정">${uiIcon('settings')}</a>`;
 const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><img src="/mascot/face.png" alt="" width="36" height="36"><span>Kyohoon Jin</span></a>';
@@ -67,13 +68,13 @@ function deskRecent(authenticated, selectstarOnly) {
   return '<section class="desk-recent" aria-labelledby="desk-recent-heading"' + (authenticated ? ' data-desk-recent' : '') + '><h2 id="desk-recent-heading">이어쓰기</h2><a href="' + href + '"><span class="desk-icon">' + deskIcon('clock') + '</span><span class="desk-recent-copy"><strong>Paper 작업 열기</strong><small>' + (authenticated ? '논문 리뷰와 리뷰탈' : '로그인하면 최근 Paper 작업을 이어서 열 수 있어요.') + '</small></span>' + deskIcon('chevron') + '</a></section>';
 }
 
-export const homePage = ({authenticated = false, selectstarOnly = false, markdownAllowed = !authenticated, manageHome = false} = {}) => {
+export const homePage = ({authenticated = false, selectstarOnly = false, markdownAllowed = !authenticated, manageHome = false, access = null} = {}) => {
   const tools = HOME_TOOLS.filter(tool => (!selectstarOnly || (!tool.fullAccess && !tool.owner)) && (!tool.owner || markdownAllowed));
   return shell('진교훈', `
 <div class="home">
   <header class="site-header home-header">${brand()}
     ${siteSpaces({selectstarOnly, owner: manageHome, signedOut: !authenticated, poses: true})}
-    <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? logoutButton() : loginButton()}</nav>
+    <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? profileMenu(access) + logoutButton() : loginButton()}</nav>
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
     <div class="desk-intro">
@@ -125,7 +126,7 @@ export function loginPage({configured, preview, message = '', next = '/'}) {
   return shell('로그인', `
 <div class="login-shell"><header class="site-header">${brand()}<div class="header-actions">${spaceNavigation()}${themeButton()}</div></header>
 <main id="main" class="login-main hero" data-enter aria-labelledby="login-title">
-  <div class="login-art hero-text"><p class="login-eyebrow">Kyohoon Jin</p><h1 id="login-title">나의 공간에<br>로그인하세요.</h1><p>연구일지와 Paper를<br>등록된 계정으로 이용하세요.</p><div class="auth-mascot auth-mascot--login"><img src="/mascot/login-mascots.png" alt="키 카드를 들고 안내하는 마스코트" width="1920" height="819"></div></div>
+  <div class="login-art hero-text"><p class="login-eyebrow">Kyohoon Jin</p><h1 id="login-title">로그인이<br>필요합니다.</h1><div class="auth-mascot auth-mascot--login"><img src="/mascot/login-mascots.png" alt="키 카드를 들고 안내하는 마스코트" width="1920" height="819"></div></div>
   <section class="login-card" aria-labelledby="form-title"><div class="login-card-heading"><span class="login-symbol" aria-hidden="true">${uiIcon('log-in')}</span><h2 id="form-title">로그인</h2><p class="muted">이메일과 비밀번호를 입력해 주세요.</p></div>
   ${message ? `<p class="notice error" role="alert">${escapeHtml(message)}</p>` : ''}
   ${!configured ? '<p class="notice" role="status">지금은 로그인을 이용할 수 없습니다. 관리자에게 문의해 주세요.</p>' : ''}
@@ -161,7 +162,7 @@ function siteBar(current, access, actions) {
   return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access), owner: canManageHomeSettings(access), signedOut: !access})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
 }
 function privateHeader(back = '/', section = '', access = null) {
-  return siteBar(section || spaceOf(back), access, (isSelectstarReader(access) ? '' : themeButton()) + logoutButton());
+  return siteBar(section || spaceOf(back), access, (isSelectstarReader(access) ? '' : themeButton()) + profileMenu(access) + logoutButton());
 }
 // Selectstar tool pages (sidebar screens) open with the same menu bar, in the same
 // frame, above their sidebar. Which links show depends on the account, so the
@@ -232,7 +233,7 @@ export function personalPage(access) {
 
 // 마크다운 에디터: 폴더와 문서 목록, 편집기와 미리보기, PDF 내보내기.
 // 로그인하지 않은 방문자에게는 로그인 안내만 보여 줍니다.
-export function accessDeniedPage({markdown = false, calendar = false, today = false, selectstarOnly = false} = {}) {
+export function accessDeniedPage({markdown = false, calendar = false, today = false, selectstarOnly = false, access = null} = {}) {
   const description = today
     ? 'Today는 사이트 소유자만 열 수 있습니다.'
     : calendar
@@ -245,7 +246,7 @@ export function accessDeniedPage({markdown = false, calendar = false, today = fa
   return shell('접근 권한 없음', `
 <link rel="stylesheet" href="/access-denied.css">
 <div class="access-denied-shell">
-  <header class="site-header">${brand()}${logoutButton()}</header>
+  <header class="site-header">${brand()}<div class="header-actions">${profileMenu(access)}${logoutButton()}</div></header>
   <main id="main" class="access-denied" aria-labelledby="denied-title">
     <div>
       <h1 id="denied-title">이 페이지를 열 수 없어요</h1>

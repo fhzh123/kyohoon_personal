@@ -110,10 +110,10 @@ test('production refuses preview despite local flag and does not show authentica
   for (const demo of demos) assert.ok(!result.text.includes(demo));
 });
 
-test('the home header links the four spaces in order, each with a mascot pose, then Calendar', async () => {
+test('the home header links Today, Calendar, then the four spaces, each space with a mascot pose', async () => {
   const { text } = await request(production, '/');
   const nav = text.match(/<nav class="home-spaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const links = [...nav.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
-  assert.deepEqual(links.map(link => link[1]), ['/resume', '/work', '/paper', '/personal', '/calendar', '/today']);
-  for (const link of links.slice(0, 4)) assert.match(link[2], /data-pose="\/mascot\//);
+  assert.deepEqual(links.map(link => link[1]), ['/today', '/calendar', '/work', '/paper', '/resume', '/personal']);
+  for (const link of links.slice(2)) assert.match(link[2], /data-pose="\/mascot\//);
 });

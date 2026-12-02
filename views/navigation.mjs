@@ -6,17 +6,18 @@ export function spaceNavigation(section='',className=''){
 }
 
 // The home page's menu bar: the same space links on every top-level page, so
-// moving between Selectstar, Paper, Personal and the rest never needs a detour
-// through home. Paper is hidden for the company reader account, Calendar for the
+// moving between Today, Calendar, Selectstar and the rest never needs a detour
+// through home. The order is the owner's day: Today, Calendar, Selectstar, Paper,
+// Resume, Personal. Paper is hidden for the company reader account, Calendar for the
 // company reader too. Today appears for the owner, and for visitors who have not
 // signed in yet, so they can open it and sign in from there; other members never see it.
 const SITE_SPACES=[
- {id:'resume',href:'/resume',title:'Resume',pose:'resume-hover.webp'},
+ {id:'today',href:'/today',title:'Today'},
+ {id:'calendar',href:'/calendar',title:'Calendar'},
  {id:'work',href:'/work',title:'Selectstar',pose:'selectstar-hover.webp'},
  {id:'paper',href:'/paper',title:'Paper',pose:'paper-pose.webp'},
+ {id:'resume',href:'/resume',title:'Resume',pose:'resume-hover.webp'},
  {id:'personal',href:'/personal',title:'Personal',pose:'personal-pose.webp'},
- {id:'calendar',href:'/calendar',title:'Calendar'},
- {id:'today',href:'/today',title:'Today'},
 ];
 export function siteSpaces({current='',selectstarOnly=false,owner=false,signedOut=false,poses=false}={}){
  const spaces=SITE_SPACES.filter(s=>s.id==='paper'||s.id==='calendar'?!selectstarOnly:s.id==='today'?owner||signedOut:true);
