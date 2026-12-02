@@ -19,9 +19,10 @@
   };
   // deadlines: AI conference deadlines added to Paper. Must match DEFAULT_CALENDAR_SETTINGS on the server.
   // personalTags: the three Personal categories; the first uses the Personal colour.
+  // monthSort: 'calendar' stacks a month cell by the order above, then by time; 'time' by time only.
   const defaults = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'},
     personalTags: [{id: 't1', name: '기본'}, {id: 't2', name: '기념일', color: 'pink'}, {id: 't3', name: '약속', color: 'navy'}],
-    deadlines: {enabled: true, hiddenConferences: [], hiddenKinds: []}};
+    deadlines: {enabled: true, hiddenConferences: [], hiddenKinds: []}, monthSort: 'calendar'};
   const tagsOf = config => Array.isArray(config?.personalTags) && config.personalTags.length === 3 ? config.personalTags : defaults.personalTags;
   const names = {personal: 'Personal', work: 'Selectstar', paper: 'Paper', holiday: '공휴일'};
 

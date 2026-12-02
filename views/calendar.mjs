@@ -4,7 +4,7 @@ import {shell, privateHeader, publicHeader, footer} from './pages.mjs';
 // Selectstar is read from Outlook; Personal and Paper are written here. Until the events arrive the
 // page shows a skeleton; sample events from public/calendar/calendar-data.js appear only when the
 // server has nothing to show (the local dev server without signing in).
-const CAL_V = '20261129-3';
+const CAL_V = '20261202-1';
 const close = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
 const plus = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
 
