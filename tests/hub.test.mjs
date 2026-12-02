@@ -86,8 +86,9 @@ test('authorized local Work groups demos and provides five illustrated tools', a
   assert.match(council.text,/지금 공사 중입니다/);
   assert.match(council.text,/aria-current="page"><svg[^>]*>[\s\S]*?<\/svg><span class="ws-nav-label">노사협의회/);
   const anonymous=await request(development,'/work/council');
-  assert.equal(anonymous.response.status,303);
-  assert.equal(anonymous.response.headers.get('location'),'/login?next=%2Fwork%2Fcouncil');
+  assert.equal(anonymous.response.status,200);
+  assert.match(anonymous.text,/지금 공사 중입니다/);
+  assert.match(anonymous.text,/href="\/login\?next=%2Fwork%2Fcouncil"/);
   const document = new JSDOM(text).window.document;
   // The home page's menu bar stays on Selectstar, with Selectstar marked as the current space.
   assert.ok(document.querySelector('.site-bar .wordmark[href="/"]'));

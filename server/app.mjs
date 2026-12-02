@@ -321,8 +321,8 @@ export function createHandler({localPreview = false, rootDir = root, environment
       }
       if (pathname === '/work/council' || pathname === '/work/council/') {
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
-        const access = await authorize(req,res);
-        if (!access) return redirect(res,'/login?next='+encodeURIComponent(pathname+requestUrl.search));
+        // 공사 중 화면은 로그인 없이도 보여 줍니다. 로그인한 경우에만 업무 메뉴를 함께 보여 줍니다.
+        const access = await authorize(req,res).catch(()=>null);
         return send(res,200,req.method==='HEAD'?'':councilPage(access),'text/html; charset=utf-8');
       }
       if (pathname === '/work' || pathname === '/work/') {
