@@ -46,6 +46,27 @@ export function canAccessMarkdown(access) {
   return access?.role === 'editor' && (access.mode === 'local' || access.isOwner === true);
 }
 
+/** The grade shown in the profile card: Owner, Editor or Reader.
+ * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
+export function memberGrade(access) {
+  if (!access) return null;
+  if (access.mode === 'local' || (access.isOwner === true && access.role === 'editor')) return 'owner';
+  return access.role === 'editor' ? 'editor' : 'reader';
+}
+
+/** A nickname the account set in Supabase (user_metadata), cut to a sane length.
+ * @param {unknown} metadata */
+export function profileNickname(metadata) {
+  if (!metadata || typeof metadata !== 'object') return '';
+  const value = /** @type {Record<string,unknown>} */ (metadata);
+  for (const key of ['nickname', 'name', 'full_name', 'display_name']) {
+    const raw = value[key];
+    const text = typeof raw === 'string' ? raw.trim() : '';
+    if (text) return text.slice(0, 40);
+  }
+  return '';
+}
+
 /** @param {string} next @param {{role:string}} membership */
 export function memberLoginDestination(next, membership) {
   return isSelectstarReader(membership) && !/^\/work(?:[/?#]|$)/.test(next) ? '/work' : next;

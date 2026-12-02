@@ -20,7 +20,7 @@ const check=(html,parent,icon)=>{
 const bar=(html,current,{selectstarOnly=false,owner=false,signedOut=false}={})=>{
  const w=new JSDOM(html),d=w.window.document,header=d.querySelector('.site-header.site-bar');assert.ok(header);
  assert.ok(header.querySelector('.wordmark[href="/"]'));assert.equal(d.querySelector('[data-space-navigation]'),null,'the menu bar replaces the icon shortcuts');
- const expected=['/resume','/work',...(selectstarOnly?[]:['/paper']),'/personal',...(selectstarOnly?[]:['/calendar']),...(owner||signedOut?['/today']:[])];
+ const expected=[...(owner||signedOut?['/today']:[]),...(selectstarOnly?[]:['/calendar']),'/work',...(selectstarOnly?[]:['/paper']),'/resume','/personal'];
  assert.deepEqual([...header.querySelectorAll('.home-spaces a')].map(a=>a.getAttribute('href')),expected);
  assert.deepEqual([...header.querySelectorAll('.home-spaces a[aria-current="page"]')].map(a=>a.getAttribute('href')),current?[current]:[]);
  assert.ok(header.querySelector('.home-spaces a[data-pose]')===null,'mascot poses stay on the home page');
@@ -41,13 +41,13 @@ test('Work tool pages open with the site menu bar above their sidebar shell',asy
   const d=new JSDOM(html).window.document,site=d.querySelector('.ws-site');
   assert.ok(site?.nextElementSibling?.matches('.ws-app'),name);
   assert.equal(site.querySelector('.home-spaces a[aria-current="page"]')?.getAttribute('href'),'/work',name);
-  assert.deepEqual([...site.querySelectorAll('.home-spaces a')].map(a=>a.getAttribute('href')),['/resume','/work','/paper','/personal','/calendar','/today'],name);
+  assert.deepEqual([...site.querySelectorAll('.home-spaces a')].map(a=>a.getAttribute('href')),['/today','/calendar','/work','/paper','/resume','/personal'],name);
   assert.ok(site.querySelector('form[action="/api/auth/logout"]'),name);
   assert.ok(d.querySelector('#ws-sidebar'),name);assert.equal(d.querySelector('.ws-topbar [data-space-navigation]'),null,name);
  }
  // Same links as the home page for each account: the company reader sees no Paper, Calendar or Today.
  const readerBar=new JSDOM(withWorkSiteBar(await source('work/expenses/index.html'),reader)).window.document;
- assert.deepEqual([...readerBar.querySelectorAll('.ws-site .home-spaces a')].map(a=>a.getAttribute('href')),['/resume','/work','/personal']);
+ assert.deepEqual([...readerBar.querySelectorAll('.ws-site .home-spaces a')].map(a=>a.getAttribute('href')),['/work','/resume','/personal']);
  // Signed-out visitors (the public demos page) get a log in button that comes back here.
  assert.ok(new JSDOM(demosPage()).window.document.querySelector('.ws-site a.header-login[href="/login?next=%2Fwork%2Fdemos"]'));
 });

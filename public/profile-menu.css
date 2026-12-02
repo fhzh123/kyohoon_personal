@@ -1,0 +1,151 @@
+/* 상단바의 내 정보 버튼과 카드 (views/profile-menu.mjs).
+   버튼은 설정, 로그아웃 버튼과 같은 크기와 테두리를 쓰고, 카드는 버튼 아래 오른쪽에 붙어 열립니다. */
+
+.profile-menu {
+  --pm-grade: #2350d8;
+  --pm-grade-soft: color-mix(in srgb, var(--pm-grade) 14%, var(--k-sheet, #fff));
+  --pm-band-a: #dbe5ff;
+  --pm-band-b: #eef1ff;
+  position: relative;
+  display: inline-flex;
+}
+.profile-menu[data-grade="editor"] { --pm-grade: #0d7c60; --pm-band-a: #d3f1e6; --pm-band-b: #ecf8f3; }
+.profile-menu[data-grade="reader"] { --pm-grade: #556175; --pm-band-a: #e2e6ee; --pm-band-b: #f2f4f7; }
+html[data-theme="dark"] .profile-menu { --pm-grade: #94acff; --pm-band-a: #1c2a52; --pm-band-b: #161f36; }
+html[data-theme="dark"] .profile-menu[data-grade="editor"] { --pm-grade: #67d6b2; --pm-band-a: #12392f; --pm-band-b: #12241f; }
+html[data-theme="dark"] .profile-menu[data-grade="reader"] { --pm-grade: #b1bbcb; --pm-band-a: #273041; --pm-band-b: #1a212d; }
+
+/* The trigger: same box as the settings and log out buttons, with the avatar inside. */
+.profile-menu .profile-trigger {
+  width: 44px;
+  min-height: 42px;
+  height: 42px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--k-line, #d3d9e1);
+  border-radius: 10px;
+  background: var(--k-sheet, #fff);
+  color: var(--k-ink, #151b26);
+  cursor: pointer;
+  transition: border-color .15s ease;
+}
+.profile-menu .profile-trigger:hover,
+.profile-menu .profile-trigger[aria-expanded="true"] { border-color: var(--k-ink, #151b26); }
+.profile-trigger-avatar,
+.profile-card-avatar {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--k-sunk, #e4e8ee);
+  color: color-mix(in srgb, var(--k-graphite, #535e70) 80%, transparent);
+}
+.profile-trigger-avatar { width: 28px; height: 28px; box-shadow: 0 0 0 1.5px var(--pm-grade); }
+.profile-trigger-avatar img,
+.profile-card-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.profile-trigger-avatar.is-silhouette,
+.profile-card-avatar.is-silhouette { align-items: end; }
+.profile-silhouette { display: block; margin-bottom: -6%; }
+
+/* The card. */
+.profile-card {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+  width: min(300px, calc(100vw - 32px));
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--k-line, #d3d9e1);
+  border-radius: 18px;
+  background: var(--k-sheet, #fff);
+  color: var(--k-ink, #151b26);
+  text-align: left;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 18px 40px -12px rgba(16, 24, 40, .22);
+  transform-origin: calc(100% - 22px) -10px;
+  opacity: 0;
+  transform: translateY(-6px) scale(.97);
+  transition: opacity .16s ease, transform .22s var(--k-ease, cubic-bezier(.16, 1, .3, 1));
+}
+html[data-theme="dark"] .profile-card { box-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 22px 48px -14px rgba(0, 0, 0, .7); }
+.profile-card[hidden] { display: none; }
+.profile-card[data-open] { opacity: 1; transform: none; }
+
+.profile-card-band {
+  height: 72px;
+  background:
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--pm-grade) 22%, transparent) 1px, transparent 1.6px) 0 0 / 14px 14px,
+    linear-gradient(135deg, var(--pm-band-a), var(--pm-band-b));
+}
+.profile-card-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -38px;
+  padding: 0 20px;
+}
+.profile-card-avatar {
+  width: 76px;
+  height: 76px;
+  flex: none;
+  box-shadow: 0 0 0 4px var(--k-sheet, #fff), 0 0 0 5.5px color-mix(in srgb, var(--pm-grade) 45%, transparent);
+}
+.profile-grade-badge {
+  margin-bottom: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--pm-grade-soft);
+  color: var(--pm-grade);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+  line-height: 1.4;
+}
+.profile-card-body { padding: 12px 20px 16px; }
+.profile-card .profile-card-name { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; line-height: 1.35; }
+.profile-card .profile-card-email {
+  margin: 2px 0 0;
+  color: var(--k-graphite, #535e70);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+.profile-card-grade {
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--k-line, #d3d9e1);
+  background: color-mix(in srgb, var(--k-sunk, #e4e8ee) 35%, var(--k-sheet, #fff));
+}
+.profile-card .profile-card-label { margin: 0 0 9px; color: var(--k-graphite, #535e70); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.profile-grade-scale {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 3px;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--k-sunk, #e4e8ee);
+}
+.profile-grade-scale li {
+  padding: 6px 0;
+  border-radius: 7px;
+  color: var(--k-graphite, #535e70);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+.profile-grade-scale li[aria-current="true"] {
+  background: var(--k-sheet, #fff);
+  color: var(--pm-grade);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, .08), inset 0 0 0 1px color-mix(in srgb, var(--pm-grade) 35%, transparent);
+}
+.profile-card .profile-card-note { margin: 10px 0 0; color: var(--k-graphite, #535e70); font-size: 12.5px; line-height: 1.55; }
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-card { transition: none; transform: none; }
+}
