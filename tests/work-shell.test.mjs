@@ -46,10 +46,13 @@ test('every Work page shows one sidebar with the same sections and only its own 
     for (const sub of d.querySelectorAll('.ws-sub')) assert.equal(sub.hidden, !sub.closest('.is-current'), key);
     // Page hooks exist only on the page they drive.
     for (const hooked of d.querySelectorAll('.ws-sidebar [data-view], .ws-sidebar [data-tab]')) assert.ok(hooked.closest('.is-current'), key);
-    const actions = d.querySelector('.ws-topbar .ws-actions');
-    assert.equal(actions.lastElementChild.id, 'work-logout', key);
-    assert.ok(actions.querySelector('[data-space-navigation="work"] a[href="/work"]'), key);
-    assert.ok(actions.querySelector('[data-global-settings]'), key);
+    // Settings and log out live in the site menu bar now, filled in by the server.
+    assert.equal(d.querySelectorAll('.ws-topbar').length, 1, key);
+    assert.equal(d.querySelector('.ws-topbar form, .ws-topbar [data-global-settings]'), null, key);
+    if (key !== 'demos') assert.match(html, /<!--ws:sitebar--><!--\/ws:sitebar-->/, key);
+    // One sidebar button folds the sidebar (wide) or opens the drawer (narrow); a saved fold applies before paint.
+    assert.equal(d.querySelector('.ws-topbar [data-ws-toggle]')?.getAttribute('aria-controls'), 'ws-sidebar', key);
+    assert.match(html, /localStorage\.getItem\("kyohoon-work-sidebar"\)==="closed"/, key);
   }
 });
 

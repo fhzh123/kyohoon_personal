@@ -287,7 +287,7 @@ test('annual overview month calendar filters by owner and reveals a selected day
     assert.equal(d.querySelector('.owner-overlap-section'), null);
     assert.equal(d.querySelector('.calendar-date small'), null);
     assert.ok(d.querySelector('#integration-notice').closest('.app-footer'));
-    assert.equal(d.querySelector('.topbar-actions').lastElementChild.id, 'work-logout');
+    assert.equal(d.querySelector('.ws-topbar form'), null, 'log out lives in the site menu bar');
     assert.ok(d.querySelector('[data-calendar-task="child"]'));assert.equal(d.querySelector('[data-calendar-task="root"]'),null,'summary period is not counted twice');
     const owner=d.querySelector('[data-calendar-owner]');owner.value='연구자 B';owner.dispatchEvent(new w.Event('change',{bubbles:true}));
     d.querySelector('[data-calendar-day="2026-11-09"]').click();assert.equal(d.querySelector('[data-calendar-day-detail]').hidden,false);assert.match(d.querySelector('[data-calendar-day-detail]').textContent,/연구자 B/);

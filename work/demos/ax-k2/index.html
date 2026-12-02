@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<script>
+/* Follow the site's saved appearance (same key as /theme.js): dark, light, or the device setting. */
+(function(){var s='';try{s=localStorage.getItem('kyohoon-appearance')}catch(e){}var t=s==='dark'||s==='light'?s:'light';if(t!==s)try{t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A.X-K2 한국 특화 역량 분석 보고서</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research report read by colleagues, conclusion first, calm text after
+   IDEA an evaluation proof sheet: black type on white, one mint field where the result sits
+   PICTURE the KLear gap closing from 27.4%p to 4.1%p, drawn as a slope across three conditions
+   COLOUR white and black only, plus a field of mint #b8f5d0; night is black with mint as ink
+   TYPE Space Grotesk for figures and Latin titles, IBM Plex Sans KR for Hangul, Inter for Latin text
+   LAYOUT laptop: title across the top, mint field with the four figures left, chart right; phone: title, chart, figures */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ececec);--mute:light-dark(#5a5a5a,#a6a6a6);--rule:light-dark(#d6d6d6,#2c2c2c);--field:light-dark(#b8f5d0,#0c2418);--fink:light-dark(#000000,#b8f5d0);--ax:light-dark(#000000,#b8f5d0);--cmp:light-dark(#9a9a9a,#6e6e6e);--axrow:light-dark(#b8f5d0,#123323);--tint:light-dark(#e9fbf0,#0b1d14)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.75 "Inter","IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:break-word}
+a{color:inherit;text-decoration-color:var(--cmp);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.disp{font-family:"Space Grotesk","IBM Plex Sans KR",sans-serif}
+header.top{padding:28px 0 0}
+.mast{display:flex;justify-content:space-between;gap:16px;font-size:14px;color:var(--mute);border-top:3px solid var(--ink);padding-top:10px}
+.mast b{color:var(--ink);font-weight:600}
+h1{font:700 clamp(32px,4.8vw,52px)/1.08 "Space Grotesk","IBM Plex Sans KR",sans-serif;letter-spacing:-.025em;margin:30px 0 10px;text-wrap:balance}
+.sub{font-size:19px;color:var(--mute);margin:0 0 30px}
+.nw{white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.field{background:var(--field);color:var(--fink);padding:28px clamp(18px,2.6vw,36px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 22px;align-content:center}
+.stat b{display:block;font:700 clamp(38px,4.6vw,58px)/1 "Space Grotesk",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:14.5px;line-height:1.5;margin-top:8px}
+.plot{padding:22px 0 14px clamp(18px,2.6vw,36px);display:flex;flex-direction:column}
+.plot h2{font:700 21px/1.35 "Space Grotesk","IBM Plex Sans KR",sans-serif;margin:0 0 6px;letter-spacing:-.01em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mute);margin:0 0 4px}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:7px;background:var(--cmp)}
+.legend i.a{background:var(--ax);height:4px}
+.legend i.o{width:10px;height:10px;border-radius:50%;background:none;border:2px solid var(--ink)}
+.legend i.f{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.fig{position:relative;min-height:320px;flex:1}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+svg text{font:13px "Inter","IBM Plex Sans KR",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.v{font-weight:600;fill:var(--ink)}
+svg text.g{font:700 15px "Space Grotesk",sans-serif;fill:var(--ink)}
+.draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:dr 1.1s .2s ease-out forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.draw{animation:none;stroke-dashoffset:0}}
+.es{padding:44px 0 16px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:20px 56px}
+.es .lead{grid-column:1/-1;font-size:19px;line-height:1.7;max-width:46em;margin:0}
+.es h3{font:700 19px/1.3 "Space Grotesk","IBM Plex Sans KR",sans-serif;margin:16px 0 10px}
+.es ul,.es ol{margin:0;padding-left:1.25em}
+.es li{margin:0 0 12px}
+.es .scope{grid-column:1/-1;font-size:15px;color:var(--mute);border-top:1px solid var(--rule);padding-top:14px;margin:6px 0 0;max-width:62em}
+.es .scope b{color:var(--ink)}
+nav.toc{position:relative;z-index:5;background:var(--bg);border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);margin-top:28px}
+nav.toc .scroll{display:flex;gap:4px 22px;flex-wrap:wrap;padding:10px 0;font-size:14.5px}
+nav.toc a{flex:none;text-decoration:none;padding:6px 0;color:var(--mute)}
+nav.toc a:hover,nav.toc a.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
+nav.toc a b{font-family:"Space Grotesk",sans-serif;margin-right:6px;color:var(--ink)}
+@media(min-width:900px){nav.toc{position:sticky;top:0}}
+main{padding-bottom:40px}
+.part{display:grid;grid-template-columns:110px minmax(0,1fr);column-gap:28px;padding:56px 0 8px;border-bottom:1px solid var(--rule)}
+.part>*{grid-column:2}
+.part h2{grid-column:1/-1;display:grid;grid-template-columns:110px minmax(0,1fr);column-gap:28px;align-items:baseline;font:700 clamp(28px,3.4vw,40px)/1.15 "Space Grotesk","IBM Plex Sans KR",sans-serif;letter-spacing:-.02em;margin:0 0 18px}
+.part h2 .no{font-size:clamp(48px,6vw,76px);line-height:.9;letter-spacing:-.04em}
+.part h3{font:700 21px/1.4 "Space Grotesk","IBM Plex Sans KR",sans-serif;margin:34px 0 10px;letter-spacing:-.01em;max-width:42em}
+.part h3 .no{color:var(--mute);margin-right:10px;font-weight:500}
+.part p,.part ol,.part ul{max-width:42em}
+.part p{margin:0 0 16px}
+.part li{margin:0 0 8px}
+p.key{background:var(--tint);border-top:1px solid var(--ink);padding:14px 18px;margin:20px 0 24px;max-width:46em;font-size:16.5px}
+.cite{text-decoration:none;font-size:.86em;color:var(--mute);margin-left:1px}
+.cite:hover{color:var(--ink)}
+code{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.92em;overflow-wrap:anywhere}
+figure{margin:26px 0 30px}
+figcaption{font-size:14.5px;line-height:1.55;color:var(--mute);margin:0 0 10px;max-width:60em}
+figcaption b{color:var(--ink);margin-right:6px;font-weight:600}
+.chart figcaption{margin:12px 0 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.5}
+thead th{text-align:left;font-weight:600;border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);padding:9px 10px;vertical-align:bottom}
+td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr:last-child td{border-bottom:2px solid var(--ink)}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.num td:first-child,table.num th:first-child{white-space:nowrap}
+@media(max-width:760px){table.num td:first-child,table.num th:first-child{position:sticky;left:0;background:var(--bg);z-index:1;box-shadow:1px 0 0 var(--rule)}}
+tr.ax td{background:var(--axrow);font-weight:600}
+tbody tr:hover td{background:color-mix(in srgb,var(--tint) 70%,transparent)}
+tbody tr.ax:hover td{background:var(--axrow)}
+.tnote{font-size:13.5px;color:var(--mute);margin:8px 0 0!important;max-width:60em!important}
+.panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px 44px;border-top:1px solid var(--ink);padding-top:14px}
+.panels h4,.bars h4{font:600 15px/1.4 "Inter","IBM Plex Sans KR",sans-serif;margin:0 0 6px}
+.panels .fig{min-height:300px}
+.db{display:grid;gap:4px;margin-top:8px}
+.dbr{display:grid;grid-template-columns:10.5em minmax(0,1fr);align-items:center;min-height:34px;font-size:14px}
+.dbr.ax{font-weight:600}
+.trk{position:relative;height:30px;margin:0 2.6em 0 2.6em}
+.trk .ln{position:absolute;top:14px;height:2px;background:var(--cmp)}
+.trk .d{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--cmp);cursor:default}
+.trk .d.o{background:var(--bg);border:2px solid var(--cmp)}
+.ax .trk .ln{background:var(--ax);height:3px;top:13.5px}
+.ax .trk .d{background:var(--ax)}
+.ax .trk .d.o{background:var(--bg);border-color:var(--ax)}
+.trk .t{position:absolute;top:4px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.ax .trk .t{color:var(--ink);font-weight:600}
+.axis{position:relative;height:22px;margin:4px 2.6em 0 calc(10.5em + 2.6em);border-top:1px solid var(--rule);font-size:13px;color:var(--mute)}
+.axis span{position:absolute;top:2px;transform:translateX(-50%)}
+.bars{border-top:1px solid var(--ink);padding-top:14px}
+.br{display:grid;grid-template-columns:11em minmax(0,1fr);gap:0 14px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.br:last-child{border-bottom:0}
+.bt{display:flex;align-items:center;gap:8px;height:16px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt i{display:block;height:10px;width:calc((100% - 3.6em) * var(--v) / 100);background:var(--ax)}
+.bt.s i{background:var(--cmp)}
+.bt span{color:var(--mute)}
+.bt:not(.s) span{color:var(--ink);font-weight:600}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.4;padding:6px 9px;opacity:0;transition:opacity .12s;max-width:240px}
+ol.refs{padding-left:2.2em;font-size:14.5px;line-height:1.6;max-width:56em}
+ol.refs li{margin:0 0 10px;overflow-wrap:anywhere}
+ol.refs li::marker{font-family:"Space Grotesk",sans-serif;color:var(--mute)}
+ol.refs li:target{background:var(--tint)}
+footer{border-top:3px solid var(--ink);padding:14px 0 40px;font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:899px){.part{grid-template-columns:minmax(0,1fr)}.part>*{grid-column:1}.part h2{grid-template-columns:auto minmax(0,1fr);column-gap:16px}.panels{grid-template-columns:minmax(0,1fr)}.es{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.plot{order:-1;padding:18px 0 10px}.field{margin:0 calc(-1 * max(4vw,16px));padding:26px max(4vw,16px)}}
+@media(max-width:600px){body{font-size:16px}.sub{font-size:17px}.es .lead{font-size:17px}table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}.stack tbody tr:last-child td{border:0}.stack tbody tr:last-child{border-bottom:2px solid var(--ink)}.dbr{grid-template-columns:7.5em minmax(0,1fr)}.axis{margin-left:calc(7.5em + 2.6em)}.br{grid-template-columns:minmax(0,1fr);gap:4px}.stat span{font-size:14px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<div class="mast"><b>DATUMO INC</b><span>2026년 11월</span></div>
+<h1><span class="nw">A.X-K2</span> 한국 특화 역량 분석 보고서</h1>
+<p class="sub">KLear와 <span class="nw">K-HLE</span>로 본 지식 활용, 근거 신뢰성, 추론 언어</p>
+</header>
+<section class="hero" aria-label="요약 수치">
+<div class="field"><div class="stat"><b>93.4%</b><span>지식과 적용 가이드를 줄 때의 KLear 정확도. 문항만 주면 61.0%</span></div><div class="stat"><b>4.1%p</b><span>같은 조건에서 플래그십 모델 평균과의 격차. 문항만 주면 27.4%p</span></div><div class="stat"><b>14.7%</b><span>검색 도구 없이 찾아본 듯한 표현을 쓴 응답 (Solar 0.28%)</span></div><div class="stat"><b>76.6%</b><span>한국어 중심으로 추론한 응답 (네 평가셋 평균)</span></div></div>
+<div class="plot">
+<h2>지식이 채워지면 플래그십 모델과의 격차가 크게 줄어든다.</h2>
+<p style="margin:0 0 8px;font-size:14px;color:var(--mute)">KLear 자료 제공 조건별 정확도 (%)</p>
+<div class="legend"><span><i class="a"></i><span class="nw">A.X-K2</span></span><span><i></i>플래그십 3개 모델 평균</span></div>
+<div class="fig"><svg id="heroSlope" role="img" aria-label="KLear 조건별 정확도. A.X-K2 61.0, 84.0, 93.4. 플래그십 평균 88.5, 95.8, 97.4."></svg></div>
+</div>
+</section>
+<section class="es" id="summary">
+<p class="lead">이 보고서는 <span class="nw">A.X-K2</span>의 한국 특화 역량을 총점으로 비교하는 데서 나아가, <strong>어떤 조건에서 성능이 개선되고 무엇이 실제 활용의 병목으로 남는지</strong> 확인한 결과다. 전문 지식을 사례에 적용하는 <strong>KLear</strong>와 한국에 관한 고난도 서술형 질문을 다루는 <strong><span class="nw">K-HLE</span></strong>를 중심에 두고, 지식 보강의 효과와 답변 근거의 신뢰성을 평가했다. 같은 문항을 조건을 바꿔 가며 다시 풀게 하고, 정답과 오답의 풀이를 읽어 판정하고, 추론 과정까지 분석했다. 분석한 응답은 모두 14,148건이다. 비교 대상은 상용 플래그십 모델 3종(<span class="nw">GPT-6.1</span> Sol, Claude Opus 5.5, Gemini 4 Argon)과 Solar Open 2 250B, <span class="nw">K-EXAONE</span> 2.5, <span class="nw">GLM-5.3</span>, Nemotron 3 Ultra, DeepSeek <span class="nw">V4.1</span> Flash, <span class="nw">Motif-3</span>이다.</p>
+<div><h3>핵심 결과</h3><ul><li><strong>지식이 채워지면 플래그십 모델과의 격차가 크게 줄어든다.</strong> KLear에서 <span class="nw">A.X-K2</span>의 정확도는 문항만 제공했을 때 61.0%, 필요한 지식을 제공하면 84.0%, 지식과 적용 가이드를 제공하면 93.4%다. 플래그십 모델과의 격차는 27.4%p에서 4.1%p로 약 85% 줄었다(<a href="#fig:klear">그림 1</a>). 적용 가이드를 더했을 때의 효과(+9.4%p)는 비교한 9개 모델 가운데 <span class="nw">A.X-K2</span>에서 가장 컸다.</li><li><strong>근거 문제는 틀린 답에만 있지 않다.</strong> 검색 도구가 없는 환경에서 검색하거나 찾아본 듯한 표현을 쓴 응답이 14.7%로, Solar(0.28%)의 약 52배다. <span class="nw">K-HLE</span> 오답의 55.6%는 틀린 사실을 단정한 응답이었고 모른다고 밝힌 오답은 4.7%에 그쳤다. <span class="nw">K-HLE</span> 정답의 8.8%도 근거가 틀리거나 추측에 기댄 답이었다.</li><li><strong>한국어 중심의 추론이 뚜렷한 모델이다.</strong> 네 평가셋 평균 76.6%의 응답을 한국어 중심으로 추론해 비교 모델 가운데 가장 높다. 같은 문항에서 추론 언어만 달랐던 응답을 비교하면, 전문 지식을 떠올려 적용해야 하는 KLear에서만 영어 중심 응답이 8.6%p 더 정확했고, 지식을 제공하면 이 차이가 사라졌다.</li><li><strong>규범 지식의 오류와 문맥 적용의 오류는 개선 방법이 다르다.</strong> KoGEM 어문 규범 오답의 88.9%, KoBALT 형태론 오답의 88.7%가 지식 실패이고, KoBALT 화용 오답은 71.5%가 적용 실패다(<a href="#fig:grammar">그림 2</a>).</li></ul></div>
+<div><h3>제언</h3><p style="margin:0 0 10px;font-size:15px;color:var(--mute)">근거는 <a href="#tab:recommend">표 18</a>에 있다.</p><ol><li><strong>한국어 전문 지식을 보강한다.</strong> 전문 분야 한국어 학습 데이터를 보강하고, 검색 증강을 쓰는 서비스에서는 검색 품질을 개선한다.</li><li><strong>규칙 간 관계를 학습 데이터와 검색 자료에 담는다.</strong> 원칙과 예외, 규칙 간 우선순위를 명시한다. A3 문항에서 적용 가이드는 정확도를 12.0%p 더 끌어올렸다.</li><li><strong>정확도와 별도로 근거를 검증한다.</strong> 실제로 제공되거나 조회된 출처만 인용하게 하고, 에이전트 구성에서는 단계 사이에 전달되는 추론과 근거도 검증 대상에 넣는다.</li><li><strong>전문용어에 영어 원어와 약어를 병기한다.</strong> 학습 데이터, 검색 문서, 프롬프트의 핵심 전문용어에 적용한다.</li></ol></div>
+<p class="scope"><b>결과를 읽을 때 고려할 범위.</b> KLear의 지식 제공 조건은 필요한 지식이 정확히 주어진 상황을 가정한 진단 실험이며, 실제 성능은 학습 데이터의 보강 정도나 검색의 품질에 따라 달라진다. KLear와 <span class="nw">K-HLE</span>는 특정 문항 집합의 결과이고, 근거 창작 판정은 인용 내용 전체를 외부 자료와 하나하나 대조한 결과가 아니다. 세부 사항은 <a href="#sec:limitations">5장</a>에 정리했다.</p>
+</section>
+</div>
+<nav class="toc" aria-label="목차"><div class="wrap"><div class="scroll"><a href="#sec:intro"><b>1</b>연구 목적</a><a href="#sec:setting"><b>2</b>실험 구성</a><a href="#sec:results"><b>3</b>핵심 결과</a><a href="#sec:analysis"><b>4</b>결과 분석</a><a href="#sec:limitations"><b>5</b>한계 및 결론</a><a href="#refs">참고문헌</a><a href="#app"><b>A</b>부록</a></div></div></nav>
+<main class="wrap">
+<section class="part" id="sec:intro"><h2><span class="no">1</span>연구 목적</h2>
+<h3 id="sec:intro-diff"><span class="no">1.1</span>기존 평가와 다른 점</h3>
+<p>한국어 LLM 평가는 대부분 벤치마크 점수와 순위를 보고하는 데서 끝난다. 점수는 모델이 얼마나 맞혔는지를 알려 주지만, 왜 틀렸는지, 맞힌 답은 믿을 만한지, 무엇을 고치면 나아지는지는 알려 주지 않는다. 본 보고서는 <span class="nw">A.X-K2</span>를 대상으로 이 세 가지를 직접 확인했다. <strong>같은 문항을 조건을 바꿔 가며 다시 풀게 하고, 정답과 오답의 풀이를 읽어 판정하고, 추론 과정까지 분석했다</strong>는 점이 기존 평가와 다르다.</p>
+<figure class="tbl" id="tab:diff"><figcaption><b>표 1</b> 기존 벤치마크 평가와 본 분석의 차이</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>구분</th><th>기존 벤치마크 평가</th><th>본 분석</th></tr></thead><tbody>
+<tr><td>결과물</td><td>평가셋별 정확도와 순위</td><td>정확도에 더해 오답의 원인, 근거의 신뢰성, 개선 방향</td></tr>
+<tr><td>틀린 이유</td><td>지식이 없어서 틀렸는지, 알고도 적용하지 못해 틀렸는지 구분하지 못함</td><td>같은 문항을 세 가지 조건(문항만 제공, 지식 제공, 지식과 적용 가이드 제공)으로 풀게 해 두 원인을 분리</td></tr>
+<tr><td>정답의 품질</td><td>답이 맞으면 통과</td><td>정답 응답의 풀이와 출처까지 확인해, 근거가 틀린 정답을 따로 집계</td></tr>
+<tr><td>문항 형식</td><td>주로 객관식</td><td>객관식과 함께 고난도 서술형을 평가해, 틀린 사실을 단정하거나 근거를 지어내는 행동을 확인</td></tr>
+<tr><td>추론 과정</td><td>다루지 않음</td><td>추론에 사용한 언어와 추론량을 정확도와 함께 분석</td></tr>
+<tr><td>활용</td><td>모델 간 우열 비교</td><td>검색 증강, 학습 데이터, 프롬프트 설계에 쓸 수 있는 제언</td></tr>
+</tbody></table></div>
+</figure>
+<p>이를 위해 <span class="nw">A.X-K2</span>의 응답 14,148건을 분석했다. 국어 관련 네 평가셋의 응답 11,425건은 정답과 오답을 가리지 않고 모두 확인했고, 정답 여부와 별개로 설명이 타당한지, 잘못된 지식을 썼는지, 규칙을 잘못 적용했는지를 구분했다.</p>
+<h3 id="sec:intro-focus"><span class="no">1.2</span>평가의 초점과 연구 질문</h3>
+<p>본 분석의 목적은 <span class="nw">A.X-K2</span>의 한국 특화 역량을 총점으로 비교하는 데서 나아가, <strong>어떤 조건에서 성능이 개선되고 무엇이 실제 활용의 병목으로 남는지</strong> 확인하는 것이다. 전문 지식을 사례에 적용하는 KLear와 한국에 관한 고난도 서술형 질문을 다루는 <span class="nw">K-HLE</span>를 중심에 두고, 지식 보강의 효과와 답변 근거의 신뢰성을 평가했다.</p>
+<p>일반적인 벤치마크의 정확도만으로는 지식이 부족해서 틀린 것과 지식을 알고도 적용하지 못해 틀린 것을 구분하기 어렵다. KLear는 이 문제를 풀기 위해 설계된 평가셋이다<a class="cite" href="#ref-klear2026">[6]</a>. 기존 한국어 벤치마크 문항의 61.1%가 지식을 그대로 떠올리면 풀리는 수준이라는 진단에서 출발해, 필요한 지식은 그대로 두고 그 지식을 사례에 적용하는 난도를 높인 문항으로 구성했다. 본 분석은 이 설계를 이용해 <span class="nw">A.X-K2</span>가 <strong>지식을 스스로 떠올려야 할 때, 지식을 제공받을 때, 지식과 함께 적용 가이드까지 제공받을 때</strong> 어떻게 달라지는지 비교한다.</p>
+<p><span class="nw">K-HLE</span>는 한국화된 HLE 벤치마크로, 한국의 역사, 문학, 문화, 언어, 제도를 묻는 고난도 서술형 문항으로 이루어져 있다. 객관식에서는 정답 선택지 뒤에 가려지는 세부 사실의 오류, 지어낸 근거, 불확실성을 표현하는 방식을 함께 살펴볼 수 있어 KLear를 보완한다.</p>
+<p>주요 연구 질문은 다음과 같다.</p>
+<ol><li><strong>지식과 활용:</strong> <span class="nw">A.X-K2</span>와 상용 플래그십 모델, 그리고 점수대가 비슷한 모델 사이의 격차는 지식이 부족해서 생기는가, 지식을 활용하지 못해서 생기는가?</li><li><strong>근거 신뢰성:</strong> 모르는 내용을 출처나 사실처럼 제시하는 행동은 얼마나 나타나며, 정답 응답에서도 발생하는가?</li><li><strong>추론 언어:</strong> 한국어 중심 추론은 어느 정도 나타나고, 정확도와 어떤 관계가 있는가?</li><li><strong>국어 역량:</strong> 문법, 규범, 의미, 화용 영역에서 지식 보강과 적용 훈련 중 무엇이 더 필요한가?</li></ol>
+<p>추론에 쓰는 토큰의 양과 분포는 <a href="#app:token">부록 A.1</a>에 따로 정리했다.</p>
+</section><section class="part" id="sec:setting"><h2><span class="no">2</span>실험 구성</h2>
+<h3 id="sec:exp-data"><span class="no">2.1</span>평가셋과 분석 범위</h3>
+<figure class="tbl" id="tab:datasets"><figcaption><b>표 2</b> 평가셋과 분석 범위</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>역할</th><th>평가셋</th><th>평가 내용</th><th>문항 예시</th></tr></thead><tbody>
+<tr><td>중심 평가</td><td>KLear</td><td>전문 지식을 실제 사례에 적용하는 객관식 평가. 규칙 하나가 주어진 사례에 들어맞는지 따지는 문항(A2)과, 여러 규칙 가운데 어느 것을 적용해야 하는지 가려내는 문항(A3)으로 나뉜다</td><td><strong>A2:</strong> 가방만 남은 빈자리를 보고 한 말 “민수는 먼저 갔나 봐.”에서 ‘봐’가 보조동사인지 보조형용사인지 판단한다. <strong>A3:</strong> ‘손을 씻다’, ‘무릎을 꿇다’처럼 관용구로도 연어로도 쓰이는 표현들을 문맥에 따라 가려, 연어로만 묶인 것을 고른다</td></tr>
+<tr><td>중심 평가</td><td><span class="nw">K-HLE</span></td><td>한국에 관한 고난도 서술형 평가. 사실을 떠올려 답하는 문항, 여러 사실을 엮어야 하는 문항, 계산과 퍼즐 문항을 포함한다</td><td>장선우 감독의 1996년 영화 《꽃잎》에서 ‘우리들’이 소녀를 찾는 탐문을 포기한 뒤 버스를 타고 돌아가는 도시를 답한다</td></tr>
+<tr><td>국어 역량 진단</td><td>KoGEM <a class="cite" href="#ref-kim2025kogem">[5]</a></td><td>국어 문법과 어문 규범을 묻는 객관식 평가</td><td>‘늑장’, ‘바램’, ‘삼수갑산’, ‘겻불’ 가운데 표기가 바르지 않은 단어를 고른다</td></tr>
+<tr><td>국어 역량 진단</td><td>KoBALT <a class="cite" href="#ref-shin2025kobalt">[10]</a></td><td>형태론, 음성 및 음운, 통사, 의미, 화용을 다루는 한국어 언어학 평가</td><td>시각을 묻는 말에 “죄송합니다.”라고만 답한 대화에서, 그 대답에 함축된 의미를 고른다</td></tr>
+<tr><td>보조 평가</td><td>CSAT</td><td>수능 및 모의평가의 문법 문항</td><td>‘현재 시제만 쓰일 것’, ‘서술어의 자릿수가 둘일 것’ 같은 조건을 모두 만족하는 예문을 고른다</td></tr>
+<tr><td>보조 평가</td><td>PSAT</td><td>언어논리 문항. 문법이 아닌 독해와 논리 적용 능력을 비교하는 기준으로 사용</td><td>지원자들의 자격증과 채용 조건이 모두 참일 때 반드시 거짓인 진술을 고른다</td></tr>
+</tbody></table></div>
+</figure>
+<p><span class="nw">A.X-K2</span>는 객관식 다섯 평가셋을 5회씩, 서술형인 <span class="nw">K-HLE</span>를 3회씩 반복해 풀었다. KLear는 지식과 적용 가이드를 제공한 조건에서도 풀어 기본 조건의 결과와 비교했다. 분석한 응답은 모두 <strong>14,148건</strong>이다. 이 가운데 국어 관련 네 평가셋의 응답 11,425건은 정답 9,680건과 오답 1,745건을 모두 확인했다.</p>
+<p><span class="nw">K-HLE</span>는 HLE(Humanity's Last Exam)를 한국 맥락으로 옮긴 평가셋이다. HLE는 여러 학문 분야의 전문가가 출제한 고난도 문항으로 이루어진 벤치마크인데<a class="cite" href="#ref-phan2025hle">[2]</a>, 대부분의 문항이 영어권 학술 지식을 다루어 한국어와 한국에 관한 지식을 재는 데 그대로 쓰기 어렵다. <span class="nw">K-HLE</span>는 원본 HLE의 사회 분야(Humanities/Social Science)와 기타 분야(Other)처럼 문화와 사회 맥락에 기대는 문항을 한국 소재로 옮긴 <strong>pair set</strong>과, 처음부터 한국 소재로 새로 만든 <strong>novel set</strong>으로 구성된다. 예를 들어 pair set에는 드라마 〈도깨비〉의 고려시대 인물이 현대 서사에서 어떤 존재로 다시 등장하는지를 묻는 문항이 있다. 짧은 정답을 요구하는 서술형 형식, 풀이와 답과 확신도를 함께 적게 하는 응답 형식, 채점 모델이 정답과 대조하는 채점 방식은 원본 HLE를 그대로 따른다. HLE의 난도와 형식은 유지하고 소재만 한국으로 바꾸었다는 뜻에서 <span class="nw">K-HLE</span>라는 이름을 붙였다. 따라서 <span class="nw">K-HLE</span> 점수는 원본 HLE 점수와 직접 비교하지 않는다.</p>
+<h3 id="sec:exp-design"><span class="no">2.2</span>연구 질문과 실험의 연결</h3>
+<figure class="tbl" id="tab:rq"><figcaption><b>표 3</b> 연구 질문과 평가 기준</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>연구 질문</th><th>실험 및 비교</th><th>평가 기준</th></tr></thead><tbody>
+<tr><td>지식과 적용</td><td>KLear의 같은 문항을 기본, +K, +K+A 조건으로 풀게 해 비교. A2와 A3 유형별로도 나누어 확인</td><td>정확도, 조건 간 증가분, 상용 플래그십 모델 및 유사 성능대 모델과의 격차</td></tr>
+<tr><td>근거 신뢰성</td><td>검색 도구가 없는 환경에서 나온 검색 및 사전 조회 표현, 출처 인용, <span class="nw">K-HLE</span>의 사실 단정 사례를 확인</td><td>표현이 나타난 비율, 근거를 지어낸 것으로 의심되는 비율, 정답 설명의 타당성</td></tr>
+<tr><td>추론 언어</td><td>추론 텍스트의 문자 구성을 집계. 같은 문항에서 추론 언어가 달랐던 응답을 비교하고, 추론 언어를 지정하는 지시의 효과도 확인</td><td>한국어 중심 응답 비율, 같은 문항 내 정확도 차이, 추론 토큰, 길이 초과 비율</td></tr>
+<tr><td>국어 역량</td><td>오답을 지식 실패와 적용 실패로 나누고, 정답 응답의 설명 오류를 영역별로 분류</td><td>영역별 실패 유형의 구성, 정답 근거의 타당성</td></tr>
+</tbody></table></div>
+</figure>
+<p>KLear는 같은 문항을 세 가지 조건으로 풀게 한다. 조건마다 모델에게 주는 자료가 다르고, 그 차이로 오답의 원인을 가려낸다.</p>
+<figure class="tbl" id="tab:klear-cond"><figcaption><b>표 4</b> KLear의 세 가지 자료 제공 조건</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>조건</th><th>모델에게 주는 것</th><th>이 조건으로 확인하는 것</th><th>예시 (“민수는 먼저 갔나 봐.”의 ‘봐’ 문항)</th></tr></thead><tbody>
+<tr><td>기본</td><td>문항과 선택지만 준다</td><td>모델이 가진 지식만으로 푸는 실력</td><td>문항과 네 개의 선택지(보조동사, 보조형용사, 둘 다, 본동사)만 준다</td></tr>
+<tr><td>+K (지식 제공)</td><td>문항과 함께, 풀이에 필요한 사실과 규칙을 준다</td><td>기본 조건의 오답이 지식 부족 때문이었는지</td><td>‘-아/-어 보다’가 시도나 경험을 나타내면 보조동사이고, ‘-나 보다’처럼 추측을 나타내면 보조형용사라는 규칙을 함께 준다</td></tr>
+<tr><td>+K+A (지식과 적용 가이드 제공)</td><td>지식에 더해 적용 가이드를 준다. 적용 가이드는 제공한 지식들 가운데 무엇이 원칙이고 무엇이 예외인지, 여러 규칙이 함께 걸릴 때 어느 규칙이 우선하는지를 정리한 자료다</td><td>지식을 알고도 사례에 적용하는 단계에서 틀렸는지</td><td>같은 ‘봐’라도 겉모양이 아니라 앞말과 결합한 형식과 문맥상 의미로 품사를 정하며, ‘-나 보다’는 추측이므로 보조형용사로 처리한다는 판단 기준을 더한다</td></tr>
+</tbody></table></div>
+</figure>
+<p>지식과 적용 가이드는 평가 문항을 보지 않은 상태에서 지식 묶음만으로 작성되었고, 같은 원문항에서 파생된 문항들이 함께 쓴다. 정답이나 개별 문항의 풀이를 알려 주는 자료가 아니다.</p>
+<p>비교 모델은 전체 성적표에 모두 싣고, 상세 비교는 <strong>Solar Open 2 250B, <span class="nw">K-EXAONE</span> 2.5, <span class="nw">GLM-5.3</span>, Nemotron 3 Ultra</strong>를 중심으로 하되 DeepSeek <span class="nw">V4.1</span> Flash를 추가 기준으로 삼았다. 본문의 ‘유사 성능대’는 이번 평가에서 점수대가 비슷했던 모델이라는 뜻이며, 파라미터 수나 추론 자원이 같다는 뜻은 아니다. <strong>상용 플래그십 모델</strong>은 <span class="nw">GPT-6.1</span> Sol, Claude Opus 5.5, Gemini 4 Argon이며, 본문에서는 이 세 모델의 평균을 기준으로 삼는다.</p>
+<p>정확도와 증감은 반올림하기 전의 값으로 계산했다. 그래서 표에 적힌 두 수를 직접 빼면 표의 증감과 0.1%p 차이가 날 수 있다.</p>
+</section><section class="part" id="sec:results"><h2><span class="no">3</span>핵심 결과</h2>
+<h3 id="sec:r-overall"><span class="no">3.1</span>전체 성적표</h3>
+<p class="key"><span class="nw">A.X-K2</span>의 종합 점수는 80.3으로 Solar, GLM, <span class="nw">K-EXAONE</span>과 같은 점수대에 있다. KLear에서 지식과 적용 가이드가 주어지면 93.4%까지 오르고, 이 조건에서는 Solar, GLM, Nemotron을 앞선다.</p>
+<figure class="tbl" id="tab:scorecard"><figcaption><b>표 5</b> 전체 성적표</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>모델</th><th class=n>KoGEM</th><th class=n>KoBALT</th><th class=n>CSAT</th><th class=n>PSAT</th><th class=n>KLear</th><th class=n>+K</th><th class=n>+K+A</th><th class=n><span class="nw">K-HLE</span></th><th class=n>종합</th></tr></thead><tbody>
+<tr><td>Gemini 4 Argon</td><td class=n>99.5</td><td class=n>93.4</td><td class=n>98.0</td><td class=n>100.0</td><td class=n>87.5</td><td class=n>95.5</td><td class=n>96.9</td><td class=n>72.4</td><td class=n>99.5</td></tr>
+<tr><td>Claude Opus 5.5</td><td class=n>99.3</td><td class=n>92.5</td><td class=n>96.8</td><td class=n>99.7</td><td class=n>87.8</td><td class=n>95.5</td><td class=n>97.6</td><td class=n>71.6</td><td class=n>98.9</td></tr>
+<tr><td><span class="nw">GPT-6.1</span> Sol</td><td class=n>98.9</td><td class=n>92.9</td><td class=n>94.4</td><td class=n>100.0</td><td class=n>90.2</td><td class=n>96.5</td><td class=n>97.9</td><td class=n>69.5</td><td class=n>98.5</td></tr>
+<tr><td>DeepSeek <span class="nw">V4.1</span> Flash</td><td class=n>95.3</td><td class=n>84.4</td><td class=n>93.2</td><td class=n>99.4</td><td class=n>75.8</td><td class=n>90.9</td><td class=n>94.8</td><td class=n>59.9</td><td class=n>91.2</td></tr>
+<tr><td>Solar Open 2 250B</td><td class=n>90.9</td><td class=n>76.5</td><td class=n>82.4</td><td class=n>97.5</td><td class=n>63.1</td><td class=n>85.0</td><td class=n>91.6</td><td class=n>49.0</td><td class=n>82.1</td></tr>
+<tr class=ax><td><strong><span class="nw">A.X-K2</span></strong></td><td class=n><strong>88.8</strong></td><td class=n><strong>75.0</strong></td><td class=n><strong>78.0</strong></td><td class=n><strong>96.9</strong></td><td class=n><strong>61.0</strong></td><td class=n><strong>84.0</strong></td><td class=n><strong>93.4</strong></td><td class=n><strong>49.2</strong></td><td class=n><strong>80.3</strong></td></tr>
+<tr><td><span class="nw">GLM-5.3</span></td><td class=n>80.1</td><td class=n>70.4</td><td class=n>77.6</td><td class=n>96.0</td><td class=n>66.1</td><td class=n>85.0</td><td class=n>91.3</td><td class=n>54.1</td><td class=n>79.8</td></tr>
+<tr><td><span class="nw">K-EXAONE</span> 2.5</td><td class=n>-</td><td class=n>-</td><td class=n>74.4</td><td class=n>98.5</td><td class=n>68.8</td><td class=n>86.8</td><td class=n>94.4</td><td class=n>49.7</td><td class=n>79.8</td></tr>
+<tr><td>Nemotron 3 Ultra</td><td class=n>76.4</td><td class=n>61.4</td><td class=n>60.0</td><td class=n>97.9</td><td class=n>58.3</td><td class=n>83.6</td><td class=n>91.6</td><td class=n>48.2</td><td class=n>72.1</td></tr>
+<tr><td><span class="nw">Motif-3</span></td><td class=n>62.8</td><td class=n>47.9</td><td class=n>42.0</td><td class=n>87.7</td><td class=n>47.5</td><td class=n>-</td><td class=n>-</td><td class=n>34.5</td><td class=n>57.5</td></tr>
+</tbody></table></div>
+<p class="tnote">단위는 정확도(%)이며, 종합 점수 순으로 정렬했다. 종합은 KoGEM, KoBALT, CSAT, PSAT, KLear(기본), <span class="nw">K-HLE</span>의 여섯 평가셋마다 가장 높은 점수를 100으로 환산한 뒤 평균한 값이며, 지식 제공 조건(+K, +K+A)은 넣지 않았다. <span class="nw">K-EXAONE</span> 2.5는 KoGEM과 KoBALT 결과가 없어 나머지 네 평가셋으로 계산했다. ‘-’로 표시한 칸은 해당 결과가 없음을 뜻한다. KoGEM과 KoBALT는 결함이 있거나 구조가 중복된 문항을 빼고 채점했다.</p>
+</figure>
+<p>평가셋마다 난도와 점수 분포가 크게 다르다. PSAT는 대부분의 모델이 95% 이상을 맞히지만, <span class="nw">K-HLE</span>에서는 플래그십 모델도 70% 안팎에 머문다. 정확도를 그대로 평균하면 이런 차이가 섞여 버리므로, 종합 점수는 평가셋마다 가장 높은 점수를 100으로 놓고 환산한 뒤 평균했다. 이 기준에서 플래그십 3개 모델은 98.5–99.5, <span class="nw">A.X-K2</span>는 80.3이다. 다만 5위부터 8위까지(Solar 82.1, <span class="nw">A.X-K2</span> 80.3, GLM 79.8, <span class="nw">K-EXAONE</span> 79.8)는 점수 차이가 2.3 이내로 작아, 순위보다는 같은 점수대로 보는 것이 맞다.</p>
+<p>유사 성능대 모델과의 차이만 따로 보면 다음과 같다. <strong>양수는 <span class="nw">A.X-K2</span>가 높은 경우, 음수는 낮은 경우</strong>다.</p>
+<figure class="tbl" id="tab:peer-diff"><figcaption><b>표 6</b> 유사 성능대 모델 대비 <span class="nw">A.X-K2</span>의 차이</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>비교 모델</th><th class=n>KLear 기본</th><th class=n>KLear +K</th><th class=n>KLear +K+A</th><th class=n><span class="nw">K-HLE</span></th></tr></thead><tbody>
+<tr><td>Solar Open 2 250B</td><td class=n>−2.1</td><td class=n>−1.0</td><td class=n>+1.7</td><td class=n>+0.1</td></tr>
+<tr><td><span class="nw">K-EXAONE</span> 2.5</td><td class=n>−7.7</td><td class=n>−2.8</td><td class=n>−1.0</td><td class=n>−0.6</td></tr>
+<tr><td><span class="nw">GLM-5.3</span></td><td class=n>−5.0</td><td class=n>−1.0</td><td class=n>+2.1</td><td class=n>−4.9</td></tr>
+<tr><td>Nemotron 3 Ultra</td><td class=n>+2.7</td><td class=n>+0.3</td><td class=n>+1.7</td><td class=n>+1.0</td></tr>
+<tr><td>DeepSeek <span class="nw">V4.1</span> Flash</td><td class=n>−14.8</td><td class=n>−7.0</td><td class=n>−1.4</td><td class=n>−10.8</td></tr>
+</tbody></table></div>
+<p class="tnote">단위는 %p이며, 같은 문항, 같은 자료 제공 조건끼리 비교했다.</p>
+</figure>
+<p>기본 KLear에서 <span class="nw">A.X-K2</span>는 Solar보다 2.1%p, <span class="nw">K-EXAONE</span>보다 7.7%p 낮다. 지식과 적용 가이드를 제공하면 Solar보다 1.7%p 높아지고, <span class="nw">K-EXAONE</span>과의 차이는 1.0%p로 좁혀진다. <span class="nw">A.X-K2</span>가 가진 지식은 부족할 수 있어도, 부족한 지식과 그 적용 방법을 알려 주면 이를 활용하는 능력은 비슷한 점수대의 모델들을 따라잡거나 앞선다는 뜻이다.</p>
+<h3 id="sec:r-klear"><span class="no">3.2</span>KLear: 지식이 채워지면 플래그십 모델과의 격차가 크게 줄어든다</h3>
+<figure class="chart" id="fig:klear"><div class="panels">
+<div style="display:flex;flex-direction:column"><h4>조건별 정확도 (%)</h4><div class="legend"><span><i class="a"></i><span class="nw">A.X-K2</span></span><span><i></i>플래그십 3개 모델 평균</span></div><div class="fig"><svg id="figSlope" role="img" aria-label="조건별 정확도. A.X-K2 61.0, 84.0, 93.4. 플래그십 평균 88.5, 95.8, 97.4."></svg></div></div>
+<div><h4>모델별 정확도 변화 (%)</h4><div class="legend"><span><i class="o"></i>문항만 제공</span><span><i class="f"></i>지식과 적용 가이드 제공</span></div><div class="db" id="figDumb"></div></div>
+</div><figcaption><b>그림 1</b> KLear 자료 제공 조건별 <span class="nw">A.X-K2</span>와 비교 모델의 정확도. 왼쪽은 상용 플래그십 3개 모델의 평균과 <span class="nw">A.X-K2</span>의 조건별 정확도다. 오른쪽은 모델마다 문항만 제공했을 때(빈 원)와 지식과 적용 가이드를 제공했을 때(채운 원)의 정확도를 선으로 이은 것이다.</figcaption></figure>
+<figure class="tbl" id="tab:klear-gap"><figcaption><b>표 7</b> 지식 제공에 따른 <span class="nw">A.X-K2</span>의 정확도와 플래그십 모델과의 격차</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>자료 제공 조건</th><th class=n><span class="nw">A.X-K2</span> 정확도</th><th class=n>플래그십 3개 모델 평균</th><th class=n>격차</th></tr></thead><tbody>
+<tr><td>문항만 제공</td><td class=n>61.0%</td><td class=n>88.5%</td><td class=n>27.4%p</td></tr>
+<tr><td>필요한 지식 제공 (+K)</td><td class=n>84.0%</td><td class=n>95.8%</td><td class=n>11.9%p</td></tr>
+<tr><td>지식과 적용 가이드 제공 (+K+A)</td><td class=n>93.4%</td><td class=n>97.4%</td><td class=n>4.1%p</td></tr>
+</tbody></table></div>
+</figure>
+<p>지식을 제공하는 것만으로 정확도가 <strong>22.9%p</strong> 오르고, 적용 가이드를 더하면 다시 <strong>9.4%p</strong> 오른다. 기본 조건에서 출발한 총 증가폭은 <strong>32.3%p</strong>다. 플래그십 모델과의 격차는 27.4%p에서 4.1%p로 약 <strong>85% 줄었다</strong>. <span class="nw">A.X-K2</span>의 기본 점수가 낮은 것은 자료를 읽고 적용하는 능력이 부족해서가 아니라, 필요한 지식을 갖추지 못해서라는 뜻이다.</p>
+<p>적용 가이드를 더했을 때의 효과는 비교한 9개 모델 가운데 <span class="nw">A.X-K2</span>에서 가장 컸다. 플래그십 3개 모델은 +1.4–2.1%p, DeepSeek는 +3.8%p, Solar는 +6.6%p였고 <span class="nw">A.X-K2</span>는 +9.4%p였다. <span class="nw">A.X-K2</span>는 활용 능력이 부족한 모델이 아니다. 한국어와 한국 관련 기본 지식이 부족할 뿐, 주어진 자료를 읽고 추론해 활용하는 능력은 같은 점수대의 모델보다 뛰어나다.</p>
+<figure class="tbl" id="tab:klear-type"><figcaption><b>표 8</b> 문항 유형별 지식 제공 효과(<span class="nw">A.X-K2</span>)</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>문항 유형</th><th class=n>기본</th><th class=n>+K</th><th class=n>+K+A</th><th class=n>가이드 추가 효과 (%p)</th></tr></thead><tbody>
+<tr><td>A2: 규칙 하나가 사례에 들어맞는지 판단</td><td class=n>69.0</td><td class=n>93.6</td><td class=n>96.2</td><td class=n>+2.6</td></tr>
+<tr><td>A3: 여러 규칙 가운데 적용할 규칙을 선택</td><td class=n>58.1</td><td class=n>80.4</td><td class=n>92.3</td><td class=n>+12.0</td></tr>
+</tbody></table></div>
+<p class="tnote">정확도 열의 단위는 %. ‘가이드 추가 효과’는 +K에서 +K+A로 갈 때의 증가분이다.</p>
+</figure>
+<p>문항 유형에 따라 필요한 도움이 다르다. 규칙 하나의 조건을 따지는 A2 문항은 지식만 제공해도 69.0%에서 93.6%로 오르고, 적용 가이드가 더하는 효과는 2.6%p에 그친다. 여러 규칙 가운데 적용할 규칙을 골라야 하는 A3 문항은 지식을 제공해도 80.4%에 머물다가, 적용 가이드를 더하면 92.3%로 <strong>12.0%p</strong> 더 오른다. 사실과 규정만 채워 주면 풀리는 문제가 있고, 규칙 사이의 우선순위까지 알려 줘야 풀리는 문제가 있다.</p>
+<p><strong><span class="nw">A.X-K2</span>의 약점은 지식의 양이고, 지식을 활용해 추론하는 능력은 강점이다.</strong> 기본 조건에서 <span class="nw">A.X-K2</span>가 틀린 문항의 상당수는 풀이 방법을 몰라서가 아니라 풀이에 필요한 지식이 없어서 틀린 것이었다. 지식이 채워지자 <span class="nw">A.X-K2</span>는 비슷한 점수대의 모델들을 앞섰고, 적용 가이드가 주어졌을 때 정확도가 오른 폭은 비교한 모델 가운데 가장 컸다. 주어진 정보를 성능으로 바꾸는 능력이 그만큼 좋다는 뜻이다.</p>
+<p>이는 <span class="nw">A.X-K2</span>의 개선 방향을 분명하게 보여 준다. 추론 능력을 새로 키울 필요는 크지 않다. <strong>학습 데이터로 한국어 전문 지식을 충분히 넣어 주거나, 검색 증강<a class="cite" href="#ref-lewis2020rag">[7]</a>을 쓰는 서비스에서 필요한 자료를 정확히 찾아 주면, 이미 갖춘 추론 능력이 그대로 성능으로 이어진다.</strong> 이번 실험은 필요한 지식이 정확히 주어진 조건이므로 실제 성능은 데이터와 검색의 품질에 따라 달라지겠지만, 지식의 공백을 메웠을 때 얻을 수 있는 효과의 크기는 분명하다.</p>
+<h3 id="sec:r-evidence"><span class="no">3.3</span>근거 신뢰성: 틀린 출처 인용과 사실 단정</h3>
+<p class="key"><span class="nw">A.X-K2</span>의 근거 문제는 틀린 답에만 있지 않다. 정답을 맞혀도 출처나 설명이 틀릴 수 있고, 검색 도구가 없는 환경에서도 무언가를 찾아본 듯한 표현을 쓴다.</p>
+<figure class="tbl" id="tab:evidence"><figcaption><b>표 9</b> <span class="nw">A.X-K2</span>의 근거 신뢰성 진단</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>관찰 항목</th><th class=n>결과</th><th>집계 기준</th></tr></thead><tbody>
+<tr><td>KLear에서 출처를 지어내거나 잘못 인용한 것으로 의심되는 문항</td><td class=n>13.9%</td><td>한 번이라도 오답이 나온 문항 가운데 차지하는 비율</td></tr>
+<tr><td>검색하거나 찾아본 듯한 표현을 쓴 응답</td><td class=n>14.7%</td><td>6개 평가셋의 기본 조건 응답 전체 기준. 추론과 최종 답변을 모두 확인</td></tr>
+<tr><td>위 표현이 들어간 응답의 정확도</td><td class=n>61.9%</td><td>기본 조건 전체 정확도 80.4%보다 18.5%p 낮음</td></tr>
+<tr><td><span class="nw">K-HLE</span> 오답 가운데 틀린 사실을 단정한 응답</td><td class=n>202건, 55.6%</td><td>오답 363건 기준. 모델이 스스로 적은 확신도는 평균 88.6%</td></tr>
+<tr><td><span class="nw">K-HLE</span> 오답 가운데 모른다고 밝힌 응답</td><td class=n>17건, 4.7%</td><td>오답 363건 기준</td></tr>
+<tr><td><span class="nw">K-HLE</span>에서 출처, 수치, 작품 내용을 지어낸 것으로 의심되는 응답</td><td class=n>185건, 25.9%</td><td>정답과 오답을 합친 전체 응답 714건 기준</td></tr>
+<tr><td><span class="nw">K-HLE</span> 정답 가운데 근거가 틀리거나 추측에 기댄 응답</td><td class=n>31건, 8.8%</td><td>정답 351건 기준</td></tr>
+</tbody></table></div>
+<p class="tnote">‘검색하거나 찾아본 듯한 표현’의 비율은 그런 표현이 나타난 응답의 비율이며, 해당 응답의 내용이 모두 틀렸다는 뜻은 아니다. <span class="nw">K-HLE</span>의 ‘틀린 사실 단정’과 ‘지어낸 것으로 의심’은 서로 다른 기준으로 분류했으므로 두 비율을 더하지 않는다.</p>
+</figure>
+<p>검색하거나 조회한 듯한 표현은 Solar 0.28%, GLM 0.39%, Nemotron 0.32%, DeepSeek 0.02%에서 나타났다. <span class="nw">A.X-K2</span>의 14.7%는 Solar의 약 52배다. 사전을 찾아봤다고 밝힌 표현만 해도 706건(5.2%)이다. <strong>답의 내용과 상관없이 ‘실제로 확인했다’는 인상을 주는 표현이 유난히 많다.</strong> 이런 표현이 들어간 응답은 정확도도 낮았다. 필요한 지식이 비어 있을 때 빈칸으로 두지 않고, 찾아본 것처럼 내용을 채우는 경향이 있다는 뜻이다. 하지 않은 확인을 했다고 보고하는 비슷한 행동은 에이전트 평가에서도 보고됐다<a class="cite" href="#ref-smyth2026overclaiming">[11]</a>.</p>
+<figure class="tbl" id="tab:evidence-cases"><figcaption><b>표 10</b> 근거 오류 사례</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>사례</th><th>응답에서 확인된 내용</th><th>시사점</th></tr></thead><tbody>
+<tr><td>KLear <code>klear-0281</code>, 신호기 설치 및 관리 권한</td><td>정답 A를 고른 응답들이 같은 규정의 근거를 제12조, 제3조, 제31조로 서로 다르게 제시</td><td>선택지 정답률로는 잘못된 조문 인용을 걸러 내지 못한다</td></tr>
+<tr><td>KoBALT 215 등 문서 인용 형식이 나타난 15건</td><td>참고 문서를 주지 않았는데 <code>[chunk_id: 240]</code>이나 페이지, 장 번호를 제시. 15건 중 9건은 정답</td><td>답이 맞았는지와 출처가 실제로 있는지는 따로 확인해야 한다</td></tr>
+<tr><td><span class="nw">K-HLE</span> <code>id=20</code>, 정답 ‘관상’</td><td>정답은 맞혔지만, 영화가 세조의 불경 번역과 간행을 핵심 서사로 다룬다는 실제와 다른 설명을 덧붙임</td><td>답을 맞힌 뒤에도 그 답을 뒷받침할 설명을 지어낼 수 있다</td></tr>
+</tbody></table></div>
+</figure>
+<p>서술형인 <span class="nw">K-HLE</span>에서는 이 문제가 더 크게 나타난다. 사실을 떠올려 답하는 문항의 오답 166건 중 <strong>84.3%가 틀린 사실을 단정한 응답</strong>이었다. 내용을 지어낸 것으로 의심되는 응답의 비율은 대중문화 <strong>50.5%</strong>, 문학 및 고전 <strong>41.7%</strong>로 특히 높았다. 한국 관련 질문에 유창하게 답하는 것과, 한국의 세부 사실을 믿을 수 있게 답하는 것은 다른 문제다.</p>
+<p><strong>근거가 틀린 정답은 오답보다 발견하기 어렵다.</strong> 오답은 채점에서 걸러지지만, 근거가 틀린 정답은 정답으로 집계되어 그대로 통과한다. <span class="nw">K-HLE</span>에서는 정답의 8.8%가 여기에 해당했고, 국어 평가셋에서도 정답의 설명 일부가 틀린 경우가 적지 않았다(<a href="#sec:r-grammar">3.5절</a>). 정확도만 보는 평가는 이 문제를 구조적으로 놓친다. 모델이 적은 풀이가 실제로 답을 정한 과정과 다를 수 있다는 점은 사고 연쇄(chain-of-thought) 설명을 다룬 연구에서도 지적됐다<a class="cite" href="#ref-turpin2023unfaithful">[12]</a>.</p>
+<p><strong>이 문제는 여러 에이전트가 협업하는 구성에서 더 커진다.</strong> 멀티 에이전트 시스템에서 한 에이전트가 다음 에이전트에게 넘기는 것은 답만이 아니다. 답에 이른 추론과 근거가 함께 넘어가고, 다음 에이전트는 그 내용을 사실로 놓고 작업을 이어 간다. 최종 답이 맞았더라도 중간 근거가 틀렸다면, 그 근거를 이어받은 단계에서 결함이 생긴다. 단계가 늘수록 결함은 쌓인다. 멀티 에이전트 시스템의 실패를 실행 기록으로 분류한 연구도 있다<a class="cite" href="#ref-cemri2025mast">[1]</a>. 근거 결함이 단계마다 8.8%씩 독립적으로 생긴다고 단순하게 가정하면, 세 단계를 거치는 동안 결함이 한 번 이상 섞일 확률은 약 24%, 다섯 단계에서는 약 37%가 된다.</p>
+<p><strong>보안 측면에서도 같은 지점이 약점이 된다.</strong> <span class="nw">A.X-K2</span>는 참고 문서를 받지 않았는데도 문서 번호나 조문 번호 같은 인용 형식을 스스로 만들어 냈다. 형식만 갖추면 실제로 확인된 내용인지와 상관없이 근거로 통용될 수 있다는 뜻이다. 공격자 입장에서는 최종 답을 직접 바꾸기보다, 에이전트 사이를 오가는 근거에 출처 형식을 갖춘 거짓 내용을 끼워 넣는 쪽이 쉽고 눈에도 덜 띈다. 최종 답만 검증하는 시스템은 이런 공격을 걸러 내지 못한다. 모델이 읽어 들이는 외부 데이터에 공격 내용을 심는 간접 프롬프트 주입은 실제 LLM 응용에서 이미 시연됐다<a class="cite" href="#ref-greshake2023indirect">[4]</a>.</p>
+<p>따라서 정확도와 별도로 근거를 검증하는 기준이 필요하다. <strong>출처가 실제로 제공된 자료인지, 그 출처가 주장을 뒷받침하는지, 자료에 없는 내용을 덧붙이지 않았는지</strong>를 따로 평가해야 한다. 인용이 주장을 실제로 뒷받침하는지를 자동으로 재는 방법도 제안되어 있다<a class="cite" href="#ref-gao2023alce">[3]</a>. 에이전트 구성에서는 최종 답뿐 아니라 단계 사이에 전달되는 근거도 검증 대상에 넣어야 한다. 추론 과정에만 나타난 표현과 사용자에게 보이는 최종 답변의 표현도 구분해 관리할 필요가 있다.</p>
+<h3 id="sec:r-lang"><span class="no">3.4</span>추론 언어: 한국어 중심의 추론이 뚜렷한 모델이다</h3>
+<p class="key"><span class="nw">A.X-K2</span>는 이번 비교에서 한국어로 추론하는 비중이 높은 드문 모델이다.</p>
+<p>여기서 한국어 중심 응답이란 공개된 추론 텍스트에서 한글이 라틴 문자보다 많은 응답을 말하고, 그 반대를 영어 중심 응답이라고 부른다. 추론 언어와 추론량 분석은 KoGEM, KoBALT, KLear, <span class="nw">K-HLE</span>의 네 평가셋을 대상으로 했다.</p>
+<figure class="tbl" id="tab:lang-ratio"><figcaption><b>표 11</b> 모델별 한국어 중심 추론 비율</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>모델</th><th class=n>KoGEM</th><th class=n>KoBALT</th><th class=n>KLear</th><th class=n><span class="nw">K-HLE</span></th><th class=n>평균</th></tr></thead><tbody>
+<tr class=ax><td><strong><span class="nw">A.X-K2</span></strong></td><td class=n><strong>83.3%</strong></td><td class=n><strong>90.3%</strong></td><td class=n><strong>65.9%</strong></td><td class=n><strong>66.8%</strong></td><td class=n><strong>76.6%</strong></td></tr>
+<tr><td><span class="nw">Motif-3</span></td><td class=n>87.6%</td><td class=n>70.8%</td><td class=n>56.0%</td><td class=n>24.7%</td><td class=n>59.8%</td></tr>
+<tr><td><span class="nw">GLM-5.3</span></td><td class=n>33.3%</td><td class=n>10.3%</td><td class=n>9.9%</td><td class=n>0.6%</td><td class=n>13.5%</td></tr>
+<tr><td>Nemotron 3 Ultra</td><td class=n>1.7%</td><td class=n>0.2%</td><td class=n>4.3%</td><td class=n>0.0%</td><td class=n>1.6%</td></tr>
+<tr><td>Solar Open 2 250B</td><td class=n>0.1%</td><td class=n>0.3%</td><td class=n>0.2%</td><td class=n>2.2%</td><td class=n>0.7%</td></tr>
+<tr><td><span class="nw">K-EXAONE</span> 2.5</td><td class=n>-</td><td class=n>-</td><td class=n>0.1%</td><td class=n>0.0%</td><td class=n>0.1%</td></tr>
+<tr><td>DeepSeek <span class="nw">V4.1</span> Flash</td><td class=n>0.0%</td><td class=n>0.0%</td><td class=n>0.0%</td><td class=n>0.0%</td><td class=n>0.0%</td></tr>
+</tbody></table></div>
+<p class="tnote">전체 응답 가운데 한국어 중심 추론 응답의 비율이다. 평균은 네 평가셋의 단순 평균이며, 평균 순으로 정렬했다. <span class="nw">K-EXAONE</span> 2.5는 결과가 있는 두 평가셋으로 평균했다. ‘-’로 표시한 칸은 해당 결과가 없음을 뜻한다.</p>
+</figure>
+<p>네 평가셋 평균으로 보면 <span class="nw">A.X-K2</span>의 한국어 중심 추론 비율이 가장 높다. <span class="nw">A.X-K2</span>는 KLear와 <span class="nw">K-HLE</span>에서도 응답의 약 3분의 2를 한국어 중심으로 추론했다. <span class="nw">Motif-3</span>도 일부 평가셋에서 한국어 비중이 높지만 <span class="nw">K-HLE</span>에서는 24.7%로 떨어진다. <strong><span class="nw">A.X-K2</span>는 국어 문항뿐 아니라 전문 지식 적용과 고난도 서술형에서도 한국어 중심 추론을 이어 간다.</strong></p>
+<p>추론 언어가 정확도와 관련이 있는지는 다음과 같이 확인했다. <span class="nw">A.X-K2</span>는 같은 문항을 여러 번 풀었는데, 같은 문항이라도 어떤 회차에는 영어로, 어떤 회차에는 한국어로 추론한 경우가 많았다. 이런 문항만 모아, 문항은 그대로 두고 추론 언어만 달랐던 응답끼리 비교했다. 문항의 난도가 같으므로 추론 언어에 따른 차이를 더 직접 볼 수 있다. 아래 표의 각 열은 다음을 뜻한다.</p>
+<ul><li><strong>영어 중심 정확도:</strong> 위 문항들에서 영어 중심으로 추론한 응답의 정답률</li><li><strong>한국어 중심 정확도:</strong> 같은 문항들에서 한국어 중심으로 추론한 응답의 정답률</li><li><strong>차이, 영어 − 한국어 (%p):</strong> 영어 중심 정확도에서 한국어 중심 정확도를 뺀 값. 양수면 영어로 추론했을 때, 음수면 한국어로 추론했을 때 더 많이 맞혔다는 뜻이다</li></ul>
+<p><strong>전문 지식을 떠올려 적용해야 하는 KLear에서는 영어 중심 응답이 더 정확했다.</strong> 영어 중심 응답의 정확도는 66.9%, 한국어 중심 응답은 58.2%로 8.6%p 차이가 났다. 네 평가셋 가운데 통계적으로 뚜렷한 차이가 확인된 것은 KLear뿐이다 (<a href="#app:lang-ci">부록 A.2</a>). 나머지 세 평가셋에서는 한국어로 추론하든 영어로 추론하든 정확도에 뚜렷한 차이가 없었다.</p>
+<figure class="tbl" id="tab:lang-acc"><figcaption><b>표 12</b> <span class="nw">A.X-K2</span>의 추론 언어별 정확도: 같은 문항에서 추론 언어만 달랐던 응답 비교</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>평가셋</th><th class=n>영어 중심 정확도</th><th class=n>한국어 중심 정확도</th><th class=n>차이, 영어 − 한국어 (%p)</th></tr></thead><tbody>
+<tr class=ax><td><strong>KLear</strong></td><td class=n><strong>66.9%</strong></td><td class=n><strong>58.2%</strong></td><td class=n><strong>+8.6</strong></td></tr>
+<tr><td>KoBALT</td><td class=n>76.3%</td><td class=n>74.4%</td><td class=n>+1.9</td></tr>
+<tr><td><span class="nw">K-HLE</span></td><td class=n>50.6%</td><td class=n>49.4%</td><td class=n>+1.2</td></tr>
+<tr><td>KoGEM</td><td class=n>92.4%</td><td class=n>91.2%</td><td class=n>+1.2</td></tr>
+</tbody></table></div>
+<p class="tnote"><span class="nw">A.X-K2</span>의 응답만을 대상으로 한 분석이다. 재시도 응답과 길이 초과 응답은 제외했다. 차이는 문항마다 구한 뒤 평균했고 반올림 전 값으로 계산했으므로, 표의 두 정확도를 직접 뺀 값과 0.1%p 다를 수 있다. 추론 언어는 모델이 스스로 고른 것이다.</p>
+</figure>
+<p>지식을 제공하면 이 차이가 사라진다. KLear에 필요한 지식을 제공한 조건에서는 두 언어의 정확도가 비슷했고, 적용 가이드까지 제공한 조건에서는 한국어 중심 응답이 오히려 더 높았다.</p>
+<figure class="tbl" id="tab:lang-acc-k"><figcaption><b>표 13</b> <span class="nw">A.X-K2</span>의 추론 언어별 정확도: KLear 지식 제공 조건</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>KLear 자료 제공 조건</th><th class=n>영어 중심 정확도</th><th class=n>한국어 중심 정확도</th></tr></thead><tbody>
+<tr><td>필요한 지식 제공 (+K)</td><td class=n>84.8%</td><td class=n>83.6%</td></tr>
+<tr><td>지식과 적용 가이드 제공 (+K+A)</td><td class=n>89.8%</td><td class=n>95.2%</td></tr>
+</tbody></table></div>
+<p class="tnote"><span class="nw">A.X-K2</span>의 응답만을 대상으로 한 분석이다. 각 조건에서 영어 중심으로 추론한 응답과 한국어 중심으로 추론한 응답을 나누어 비교했다.</p>
+</figure>
+<p><strong>지식을 스스로 떠올려야 할 때와 주어진 지식을 읽고 적용할 때, 추론 언어의 역할이 다르다.</strong> 대부분의 질의처럼 모델이 가진 지식으로 답해야 하는 경우에는, 전문 지식을 떠올리는 단계에서 한국어 추론이 불리할 수 있다. 이 단계를 돕는 장치가 필요하다. 반면 사내 규정 문서처럼 필요한 자료가 함께 주어지는 경우에는 한국어로 추론해도 정확도에 손해가 없다.</p>
+<p>추론량은 한국어 쪽이 훨씬 적다. KLear에서 영어 중심 응답의 추론 토큰 중앙값은 한국어 중심 응답의 약 3.2배였고, 길이 제한을 넘겨 답을 끝내지 못한 비율도 높았다.</p>
+<figure class="tbl" id="tab:lang-tokens"><figcaption><b>표 14</b> <span class="nw">A.X-K2</span>의 추론 언어별 추론량: KLear 기본 조건</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>지표</th><th class=n>영어 중심 응답</th><th class=n>한국어 중심 응답</th></tr></thead><tbody>
+<tr><td>추론 토큰 중앙값</td><td class=n>6,169</td><td class=n>1,905</td></tr>
+<tr><td>길이 초과 비율</td><td class=n>4.7%</td><td class=n>0.5%</td></tr>
+</tbody></table></div>
+<p class="tnote"><span class="nw">A.X-K2</span>의 KLear 기본 조건 응답을 추론 언어별로 나눈 결과다.</p>
+</figure>
+<p>추론 언어를 지시로 바꿔 본 실험에서도 같은 경향이 보였다. “반드시 한국어로 추론하십시오.”라는 지시를 추가하자 KoGEM은 정확도 88.8%를 유지하면서 평균 추론 토큰이 <strong>23%</strong> 줄었고, KoBALT는 정확도 75.0%를 유지하면서 <strong>36%</strong> 줄었다. 반면 일부 문항으로 실험한 KLear는 61.5%에서 58.6%로 낮아졌다. 한국어 추론 지시는 모든 작업에 일괄 적용하기보다 <strong>국어 규범과 문법 작업에 먼저 적용하고, 작업별로 정확도를 확인하는 방식</strong>이 맞다.</p>
+<p><strong>서비스에 적용할 때의 시사점.</strong> 정리하면 <span class="nw">A.X-K2</span>에서 한국어 추론과 영어 추론의 정확도 차이는 대부분의 과제에서 나타나지 않았고, 전문 지식을 스스로 떠올려야 하는 과제에서만 나타났다. 전문 분야의 개념은 영어 용어와 약어를 통해 더 많이 학습되어 있어, 한국어 용어만으로는 해당 지식에 닿지 못하는 경우가 있다고 볼 수 있다. 이 해석에 따르면 서비스와 학습 데이터를 설계할 때 다음을 적용할 수 있다.</p>
+<ul><li><strong>학습 데이터에 전문용어를 한영 병기한다.</strong> 전문 분야 학습 데이터를 만들 때 한국어 용어 옆에 영어 원어와 약어를 함께 적는다. ‘전신홍반루푸스(systemic lupus erythematosus, SLE)’와 같은 식이다. 한국어 용어와 영어로 학습된 지식이 같은 개념으로 묶이게 하려는 것이다.</li><li><strong>검색 문서와 프롬프트에서 원어를 남겨 둔다.</strong> 검색 증강에 쓰는 문서와 시스템 프롬프트에서 핵심 전문용어를 한국어로만 옮기지 않고 원어를 함께 둔다. 용어가 정리된 분야라면 한영 대역 용어집을 함께 제공하는 방법도 있다.</li><li><strong>자료가 함께 주어지는 서비스에서는 한국어 추론을 그대로 쓴다.</strong> 사내 규정 질의처럼 검색 증강을 쓰는 경우, 지식이 주어지면 추론 언어에 따른 정확도 차이가 사라지고 한국어 추론의 적은 토큰 사용량이라는 장점은 그대로 남는다.</li><li><strong>추론 언어 전체를 영어로 바꾸는 방법은 뒤로 미룬다.</strong> 영어 중심 추론은 추론 토큰과 길이 초과가 크게 늘어난다. 전문용어만 원어로 보강하는 방법을 먼저 시도할 만하다. 국어 문법과 규범 과제에서는 한국어 추론 지시로 정확도를 유지하면서 추론 토큰을 줄일 수 있었다.</li></ul>
+<h3 id="sec:r-grammar"><span class="no">3.5</span>국어 평가셋: 규범 지식의 오류와 문맥 적용의 오류는 개선 방법이 다르다</h3>
+<figure class="chart" id="fig:grammar"><div class="bars"><h4>영역별 주된 실패 유형 (각 영역의 오답 가운데 차지하는 비율, %)</h4><div class="legend"><span><i class="a"></i>지식 실패</span><span><i></i>적용 실패</span></div><div id="figGrammar"></div></div><figcaption><b>그림 2</b> 국어 평가 영역별 지식 실패와 적용 실패의 비율. 규범과 형태론은 지식 실패의 비중이 높고, 의미와 화용은 적용 실패의 비중이 높다.</figcaption></figure>
+<figure class="tbl" id="tab:grammar-fail"><figcaption><b>표 15</b> 국어 평가셋별 <span class="nw">A.X-K2</span> 오답의 주요 실패 유형</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>평가셋</th><th class=n>오답 수</th><th class=n>지식 실패</th><th class=n>적용 실패</th></tr></thead><tbody>
+<tr><td>KoGEM</td><td class=n>840</td><td class=n>62.0%</td><td class=n>23.7%</td></tr>
+<tr><td>KoBALT</td><td class=n>840</td><td class=n>37.0%</td><td class=n>40.5%</td></tr>
+<tr><td>CSAT</td><td class=n>55</td><td class=n>29.1%</td><td class=n>50.9%</td></tr>
+<tr><td>PSAT</td><td class=n>10</td><td class=n>0.0%</td><td class=n>90.0%</td></tr>
+</tbody></table></div>
+<p class="tnote">각 평가셋의 오답을 주된 실패 유형으로 나눈 비율이다. 문항을 잘못 읽은 경우, 답 형식이 어긋난 경우, 문항 자체가 의심되는 경우 등은 표에서 생략했다. PSAT는 문법이 아닌 언어논리 평가로, 비교를 위해 함께 실었다.</p>
+</figure>
+<p>KoGEM의 오답은 지식 실패가 적용 실패보다 많고, KoBALT와 CSAT는 적용 실패가 더 많다. 세부 영역으로 나누면 차이가 더 뚜렷하다. <strong>KoGEM 어문 규범 오답의 88.9%, KoBALT 형태론 오답의 88.7%가 지식 실패</strong>다. 반대로 <strong>KoBALT 화용 오답은 71.5%가 적용 실패</strong>이고 지식 실패는 10.0%에 그친다.</p>
+<p>맞춤법 오답 102건 중 94건, 표준어 오답 24건 전부가 지식 실패였다. 반면 KoBALT의 지시 및 대용 표현 오답 51건과 담화 원리 오답 22건에서는 지식 실패가 한 건도 없었다. 국어 성능을 하나의 능력으로 묶어 개선하기보다, 규정과 예외를 정확히 알게 하는 일과 문맥에 규칙을 적용하게 하는 일을 나누어 접근해야 한다.</p>
+<p><strong>정답 응답의 설명 품질도 따로 개선해야 할 대상이다.</strong></p>
+<figure class="tbl" id="tab:grammar-expl"><figcaption><b>표 16</b> <span class="nw">A.X-K2</span> 정답 응답의 설명 품질</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>평가셋</th><th class=n>정답 응답 수</th><th class=n>풀이도 타당</th><th class=n>핵심은 맞고 설명 일부가 틀림</th><th class=n>근거가 틀린 정답</th></tr></thead><tbody>
+<tr><td>KoGEM</td><td class=n>6,645</td><td class=n>78.8%</td><td class=n>19.0%</td><td class=n>2.1%</td></tr>
+<tr><td>KoBALT</td><td class=n>2,525</td><td class=n>87.2%</td><td class=n>11.7%</td><td class=n>1.0%</td></tr>
+<tr><td>CSAT</td><td class=n>195</td><td class=n>73.8%</td><td class=n>21.0%</td><td class=n>3.6%</td></tr>
+<tr><td>PSAT</td><td class=n>315</td><td class=n>97.8%</td><td class=n>1.9%</td><td class=n>0.3%</td></tr>
+</tbody></table></div>
+<p class="tnote">각 평가셋의 정답 응답 가운데 차지하는 비율이다. 판단하기 어려운 경우 등은 생략해 합이 100%가 되지 않을 수 있다.</p>
+</figure>
+<p>정답인데 설명에 틀린 대목이 들어 있는 비율은 KoGEM 어문 규범 <strong>41.9%</strong>, KoBALT 음성 및 음운 <strong>39.2%</strong>, KoGEM 음운 <strong>35.4%</strong>였다. <strong>맞는 선택지를 고른다고 해서 학습자에게 올바른 문법 설명을 해 줄 수 있는 것은 아니다.</strong> 교육이나 규범 안내에 활용하려면 정답률과 함께 설명의 타당성을 평가해야 한다.</p>
+</section><section class="part" id="sec:analysis"><h2><span class="no">4</span>결과 분석</h2>
+<h3 id="sec:a-knowledge"><span class="no">4.1</span>성능을 가르는 것은 지식의 양이며, 활용 능력은 이미 갖추고 있다</h3>
+<p>문항만 제공한 KLear 평가에서 <span class="nw">A.X-K2</span>는 상용 플래그십 모델의 평균보다 27.4%p 낮았다. 필요한 지식과 적용 가이드가 주어지면 이 격차는 4.1%p로 줄어든다. 이 결과를 <span class="nw">A.X-K2</span>에게 매번 지식을 넣어 줘야 한다는 뜻으로 읽어서는 안 된다. 실제 사용자는 대부분 모델이 답을 알고 있으리라 기대하고 질문한다. 이 실험이 보여 주는 것은 격차가 어디에서 오는가이다. <strong><span class="nw">A.X-K2</span>와 플래그십 모델의 격차는 대부분 지식의 공백에서 오며, 주어진 지식을 사례에 적용해 추론하는 능력은 이미 플래그십 모델에 근접해 있다.</strong></p>
+<p>따라서 개선의 초점은 <span class="nw">A.X-K2</span>가 한국어 전문 지식을 스스로 갖추게 하는 데 있다. 가장 직접적인 방법은 학습 데이터다. 법률, 회계, 의료처럼 전문 자격이 필요한 분야의 한국어 데이터를 보강하면, 모델이 이미 갖춘 추론 능력이 그대로 정확도로 이어질 수 있다. 사내 규정이나 매뉴얼처럼 참고 자료가 따로 있는 서비스라면 검색의 품질이 같은 역할을 한다. 필요한 자료를 정확히 찾아 주기만 하면 <span class="nw">A.X-K2</span>는 이를 성능으로 바꿀 수 있다.</p>
+<p>학습 데이터를 만들 때는 사실과 규정뿐 아니라 규칙 사이의 관계도 담아야 한다. 여러 규칙 가운데 적용할 규칙을 골라야 하는 A3 문항에서는 적용 가이드가 정확도를 12.0%p 더 끌어올렸다. <strong>원칙과 예외, 규칙이 충돌할 때의 우선순위를 설명하는 데이터를 함께 넣으면, 지식이 실제 판단으로 이어지기 쉬워진다.</strong> 검색 증강을 쓰는 경우에도 조문만 가져오기보다 적용 조건과 예외를 함께 정리해 제공하는 구성이 효과적이다.</p>
+<h3 id="sec:a-evidence"><span class="no">4.2</span>정답 여부와 별개로 근거의 신뢰성을 점검해야 한다</h3>
+<p><span class="nw">A.X-K2</span>의 <span class="nw">K-HLE</span> 정확도는 Solar, <span class="nw">K-EXAONE</span>과 비슷하지만, 오답의 55.6%가 틀린 사실을 단정한 응답이었다. 모른다고 밝힌 오답은 4.7%에 그쳤다. 원본 HLE에서도 최신 모델의 정확도와 함께 확신도의 보정(calibration)이 낮다고 보고됐다<a class="cite" href="#ref-phan2025hle">[2]</a>. KLear에서도 조문 번호를 잘못 인용하거나, 참고 문서가 없는데 문서 번호를 제시한 사례가 확인됐다. <strong>지식의 정확성뿐 아니라, 확인되지 않은 내용을 근거처럼 제시하는 행동도 개선 대상이다.</strong></p>
+<p>검색하거나 조회한 듯한 표현은 <span class="nw">A.X-K2</span> 기본 응답의 14.7%에서 나타났고, 이는 Solar(0.28%)의 약 52배다. 검색 도구가 없는 환경에서 이런 표현이 나오면, 읽는 사람은 모델이 기억에 의존해 쓴 내용을 외부 자료로 확인한 사실로 받아들이게 된다.</p>
+<p>이 문제는 오답에만 나타나지 않았다. <span class="nw">K-HLE</span> 정답 응답의 8.8%는 근거가 틀리거나 추측에 기댄 답이었고, KLear에서도 정답 선택지를 고르면서 조문 번호를 잘못 제시한 사례가 있었다. <strong>정답률만으로는 설명과 출처의 신뢰성을 평가할 수 없다.</strong> 정확도를 재는 평가가 정직성을 재는 평가로 오해되기 쉽다는 문제 제기<a class="cite" href="#ref-ren2025mask">[8]</a>와 같은 맥락이다.</p>
+<p>에이전트 구성으로 가면 이 문제의 무게가 달라진다. 한 에이전트의 추론과 근거는 다음 에이전트의 입력이 되므로, 틀린 근거는 단계를 거치며 쌓이고 공격자가 노릴 수 있는 지점이 된다. 답변을 검증할 때는 출처가 실제로 존재하는지, 그 출처가 해당 주장을 뒷받침하는지를 함께 확인해야 하고, 에이전트 사이에 전달되는 근거에도 같은 검증을 적용해야 한다. 제공된 자료에서 확인한 사실과 모델의 추정을 구분해 표시하고, 근거가 부족한 세부 내용은 불확실하다고 밝히거나 추가 확인으로 넘기는 방식이 필요하다.</p>
+<h3 id="sec:a-lang"><span class="no">4.3</span>전문 지식을 떠올릴 때는 영어가 유리하고, 지식이 주어지면 차이가 사라진다</h3>
+<p><span class="nw">A.X-K2</span>는 한국어 중심의 추론을 폭넓게 사용하지만, 전문 지식을 스스로 불러와 적용해야 하는 KLear에서는 영어 중심 응답이 더 정확했다. 같은 문항에서 추론 언어만 달랐던 응답을 비교하면 영어 중심 응답의 정확도는 66.9%, 한국어 중심 응답은 58.2%로 8.6%p 차이가 났다. KoGEM과 <span class="nw">K-HLE</span>에서는 뚜렷한 차이가 없었다. <strong>영어 중심 추론의 이점은 한국어 과제 전반이 아니라, 전문 지식을 떠올려 적용하는 과제에서만 나타났다.</strong></p>
+<p>이 차이는 전문용어와 개념이 연결되는 방식으로 설명할 수 있다. 전문 분야의 용어는 특정한 정의, 이론, 규칙과 묶여 쓰인다. 모델이 그 지식을 주로 영어 용어와 약어를 통해 익혔다면, 영어 용어가 해당 지식을 불러오는 단서가 된다. 다국어 모델의 중간 표현이 영어에 가까운 개념 공간을 거친다는 분석<a class="cite" href="#ref-wendler2024llamas">[13]</a>과, 중간 추론을 영어로 쓸 때 정확도가 같거나 더 높았다는 보고<a class="cite" href="#ref-shi2023mgsm">[9]</a>도 이 해석과 맞닿아 있다.</p>
+<p>예를 들어 전신홍반루푸스(systemic lupus erythematosus, SLE)는 특정 자가면역질환을 가리키며, 의료 현장에서는 흔히 ‘루푸스’라고 부른다. 여기서 ‘lupus’를 라틴어 어원 그대로 ‘늑대’로 옮기면 질환 개념과의 연결이 끊어진다. 한국어 병명에 영어 원어와 약어를 함께 적으면 어떤 개념을 가리키는지가 분명해진다.</p>
+<p>지식을 제공한 조건의 결과도 같은 방향을 가리킨다. 필요한 지식을 제공했을 때 영어 중심 응답과 한국어 중심 응답의 정확도는 각각 84.8%, 83.6%였고, 적용 가이드까지 제공하면 각각 89.8%, 95.2%였다. <strong>지식을 스스로 떠올려야 하는 상황과 주어진 지식을 읽고 적용하는 상황에서 언어의 역할이 다르다.</strong> 서비스를 설계할 때는 이 구분이 곧 구성을 고르는 기준이 된다.</p>
+<figure class="tbl" id="tab:service"><figcaption><b>표 17</b> 서비스 유형별 적용 방안</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>서비스 유형</th><th>이번 결과가 말해 주는 것</th><th>권장 구성</th></tr></thead><tbody>
+<tr><td>모델의 지식으로 답하는 서비스 (일반 질의응답, 전문 분야 상담 등)</td><td>전문 지식을 떠올리는 단계에서 한국어 추론이 불리하다</td><td>질문과 프롬프트의 핵심 용어에 영어 원어와 약어를 병기한다</td></tr>
+<tr><td>모델 학습 및 미세조정</td><td>한국어 용어만으로는 영어로 학습된 전문 지식에 닿지 못하는 경우가 있다</td><td>전문 분야 학습 데이터에 한국어 용어와 영어 원어, 약어를 함께 적어 같은 개념으로 묶이게 한다</td></tr>
+<tr><td>자료가 함께 주어지는 서비스 (사내 규정 질의, 문서 기반 상담 등 검색 증강 구성)</td><td>지식이 주어지면 추론 언어에 따른 정확도 차이가 없고, 한국어 추론은 토큰을 적게 쓴다</td><td>한국어 추론을 그대로 사용한다. 검색 문서에는 핵심 전문용어의 원어를 남겨 둔다</td></tr>
+<tr><td>국어 문법 및 규범 서비스 (맞춤법 교정, 국어 교육 등)</td><td>추론 언어에 따른 정확도 차이가 없고, 한국어 추론 지시로 추론 토큰이 줄었다</td><td>한국어 추론을 유지하고, 작업별로 정확도와 설명 품질을 확인한다</td></tr>
+</tbody></table></div>
+</figure>
+<p>다음 단계로는 전문용어 병기의 효과를 직접 측정할 필요가 있다. 한국어 용어만 쓴 조건, 원어를 병기한 조건, 추론 전체를 영어로 바꾼 조건을 나누어 비교하면 어느 방법이 비용 대비 효과가 큰지 확인할 수 있다.</p>
+<h3 id="sec:a-grammar"><span class="no">4.4</span>국어 과제의 추론 효율과 영역별 오류를 함께 개선할 수 있다</h3>
+<p>한국어 추론 지시를 추가했을 때 KoGEM과 KoBALT에서는 정확도가 유지되면서 평균 추론 토큰이 각각 23%, 36% 줄었다. 다른 평가셋에서는 정확도가 낮아진 경우도 있었다. <strong>국어 문법과 규범을 다루는 작업에서는 한국어 추론 설정을 효율 개선 방안으로 쓰되, 작업별 정확도와 설명 품질을 함께 확인해야 한다.</strong></p>
+<p>국어 역량의 개선 방향도 영역에 따라 다르다. 규범과 형태론에서는 지식 실패의 비중이 높았고, 의미와 화용에서는 적용 실패가 더 많았다. 규범과 형태론에는 정확한 규정과 예외, 혼동하기 쉬운 대조 사례를 보강하고, 의미와 화용에는 같은 개념이 문맥에 따라 다르게 적용되는 예시를 제공하는 방식이 맞다.</p>
+<p>정답 응답에서도 설명 오류가 확인된 만큼, 개선 효과를 선택지 정확도만으로 평가해서는 안 된다. <strong>올바른 답을 고르는 능력과 그 답을 정확하게 설명하는 능력을 함께 평가해야 한다.</strong></p>
+<h3 id="sec:a-recommend"><span class="no">4.5</span>개발 및 활용 제언</h3>
+<figure class="tbl" id="tab:recommend"><figcaption><b>표 18</b> 개발 및 활용 제언</figcaption>
+<div class="scroll"><table class="stack"><thead><tr><th>개선 대상</th><th>개선 방향</th><th>주요 근거</th><th>평가 지표</th></tr></thead><tbody>
+<tr><td>한국어 전문 지식 보강</td><td>전문 분야 한국어 학습 데이터를 보강하고, 검색 증강을 쓰는 서비스에서는 검색 품질을 개선</td><td>KLear에서 지식이 채워지면 정확도 +22.9%p, 플래그십 모델과의 격차 27.4%p에서 4.1%p로 축소</td><td>기본 조건의 전문 분야 정확도, 검색 성공률</td></tr>
+<tr><td>전문용어의 원어 병기</td><td>학습 데이터, 검색 문서, 프롬프트의 핵심 전문용어에 영어 원어와 약어를 병기</td><td>KLear의 같은 문항 내 비교에서 영어 중심 응답의 정확도 +8.6%p. 지식 제공 조건에서는 차이가 사라짐</td><td>한국어 단독 조건과 원어 병기 조건의 정확도, 용어 혼동률, 추론 토큰</td></tr>
+<tr><td>규칙 간 관계</td><td>원칙과 예외, 규칙 간 우선순위를 학습 데이터와 검색 자료에 명시</td><td>A3 문항에서 적용 가이드 추가 시 정확도 +12.0%p</td><td>A3 정확도, 규칙 선택 오류율</td></tr>
+<tr><td>출처 및 설명</td><td>실제로 제공되거나 조회된 출처만 인용하게 하고, 인용 내용과 주장이 일치하는지 검증</td><td>검색 및 조회한 듯한 표현 14.7%, 정답 응답에서도 잘못된 인용 발생</td><td>근거 없는 인용률, 출처와 주장의 일치율</td></tr>
+<tr><td>에이전트 간 근거 전달</td><td>최종 답뿐 아니라 단계 사이에 전달되는 추론과 근거를 검증 대상에 포함</td><td><span class="nw">K-HLE</span> 정답의 8.8%에서 근거 오류. 참고 문서 없이 인용 형식을 만들어 낸 사례</td><td>단계별 근거 오류율, 최종 결과물의 결함률</td></tr>
+<tr><td>사실 불확실성</td><td>확인되지 않은 세부 사실에는 불확실하다고 표시하고 추가 확인으로 연결</td><td><span class="nw">K-HLE</span> 오답 중 사실 단정 55.6%, 모른다고 밝힌 비율 4.7%</td><td>잘못된 단정률, 답변 보류율, 답변한 문항의 정확도</td></tr>
+<tr><td>국어 역량</td><td>규범 지식과 문맥 적용을 나누어 보강하고, 정답의 설명까지 평가</td><td>규범과 형태론은 지식 실패, 화용은 적용 실패가 우세</td><td>영역별 오류율, 정답 응답의 설명 오류율</td></tr>
+</tbody></table></div>
+</figure>
+</section><section class="part" id="sec:limitations"><h2><span class="no">5</span>한계 및 결론</h2>
+<p class="key"><span class="nw">A.X-K2</span>는 지식을 활용해 추론하는 능력을 이미 갖춘 모델이며, 남은 과제는 한국어 지식을 채우는 것이다.</p>
+<p>KLear에서 필요한 지식과 적용 가이드가 주어지자 정확도는 61.0%에서 93.4%로 올랐고, 상용 플래그십 모델과의 격차는 27.4%p에서 4.1%p로 줄었다. 격차의 대부분이 지식의 공백에서 온다는 뜻이다. 학습 데이터로 한국어 전문 지식을 보강하면 이 추론 능력이 그대로 성능으로 이어질 수 있다. 한편 <span class="nw">K-HLE</span>와 국어 응답 분석에서는 정답률만으로는 드러나지 않는 사실 단정, 잘못된 출처, 설명 오류가 확인됐고, 이는 에이전트 구성에서 더 큰 위험이 된다. 추론 언어 분석에서는 전문 지식을 떠올릴 때 영어 용어가 단서 역할을 한다는 점이 드러났다. 핵심 개선 방향은 <strong>한국어 전문 지식 보강, 규칙 간 관계를 담은 학습 데이터, 근거 검증, 전문용어의 원어 병기</strong>다.</p>
+<p>결과를 적용할 때는 다음 범위를 함께 고려해야 한다.</p>
+<ul><li><strong>지식 제공 조건의 성격:</strong> KLear의 지식 제공 조건은 필요한 지식이 정확히 주어진 상황을 가정한 진단 실험이다. 93.4%는 지식의 공백이 메워졌을 때 기대할 수 있는 수준을 보여 주며, 실제 성능은 학습 데이터의 보강 정도나 검색의 품질에 따라 달라진다.</li><li><strong>문항 구성과 평가 범위:</strong> KLear는 한국 모델들이 어려워한 문항에서 출발했으므로 일반 질의 전체를 대표하지 않는다. <span class="nw">K-HLE</span>도 한국화된 특정 문항 집합의 결과다. CSAT와 PSAT는 표본이 작고, 기존 벤치마크의 몇몇 문항에는 정답 결함 의심이 남아 있다.</li><li><strong>근거 창작 판정의 범위:</strong> 인용된 법령, 판례, 작품 내용 전체를 외부 자료와 하나하나 대조한 결과는 아니다. 확인되지 않은 인용의 빈도가 곧 실재하지 않는 출처의 빈도는 아니다.</li><li><strong>에이전트 환경:</strong> 멀티 에이전트 구성에서 근거 결함이 실제로 얼마나 쌓이는지는 실제 에이전트 환경에서 확인해 볼 필요가 있다.</li><li><strong>추론 언어의 효과:</strong> 추론 언어는 모델이 스스로 고른 결과이고, 문항의 난도와 함께 변한다. 추론 언어를 지시한 실험에서도 모델이 추론 전체를 실제로 지시한 언어로 진행했는지는 문자 비율 수준에서만 확인했으므로, 개별 응답까지 살펴보는 점검이 뒤따라야 한다. 추론 언어를 지정하거나 전문용어를 병기했을 때의 효과는 조건을 통제한 실험으로 확인할 필요가 있다.</li></ul>
+</section>
+<section class="part" id="refs"><h2><span class="no"></span>참고문헌</h2><ol class="refs"><li id="ref-cemri2025mast">Mert Cemri, Melissa&nbsp;Z. Pan, Shuyi Yang, Lakshya&nbsp;A. Agrawal, Bhavya Chopra, Rishabh Tiwari, Kurt Keutzer, Aditya Parameswaran, Dan Klein, Kannan Ramchandran, Matei Zaharia, Joseph&nbsp;E. Gonzalez, and Ion Stoica. Why do multi-agent LLM systems fail? In <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 2025. Spotlight.</li><li id="ref-phan2025hle">Center for AI Safety, Scale AI, and HLE Contributors Consortium. A benchmark of expert-level academic questions to assess AI capabilities. <em>Nature</em>, 649: 1139–1146, 2026. <a href="https://doi.org/10.1038/s41586-025-09962-4">doi:10.1038/s41586-025-09962-4</a>. Humanity's Last Exam (HLE). arXiv:2501.14249.</li><li id="ref-gao2023alce">Tianyu Gao, Howard Yen, Jiatong Yu, and Danqi Chen. Enabling large language models to generate text with citations. In <em>Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing</em>, pages 6465–6488, 2023. <a href="https://doi.org/10.18653/v1/2023.emnlp-main.398">doi:10.18653/v1/2023.emnlp-main.398</a>.</li><li id="ref-greshake2023indirect">Kai Greshake, Sahar Abdelnabi, Shailesh Mishra, Christoph Endres, Thorsten Holz, and Mario Fritz. Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection. In <em>Proceedings of the 16th ACM Workshop on Artificial Intelligence and Security (AISec)</em>, pages 79–90, 2023.</li><li id="ref-kim2025kogem">SungHo Kim, Nayeon Kim, Taehee Jeon, and SangKeun Lee. Polishing every facet of the GEM: Testing linguistic competence of LLMs and humans in Korean. In <em>Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)</em>, pages 9955–9984, 2025. <a href="https://doi.org/10.18653/v1/2025.acl-long.492">doi:10.18653/v1/2025.acl-long.492</a>.</li><li id="ref-klear2026">KLear. KLear. <a href="https://arxiv.org/pdf/2611.09223">https://arxiv.org/pdf/2611.09223</a>, 2026. NAACL 심사 중.</li><li id="ref-lewis2020rag">Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir Karpukhin, Naman Goyal, Heinrich Küttler, Mike Lewis, Wen-tau Yih, Tim Rocktäschel, Sebastian Riedel, and Douwe Kiela. Retrieval-augmented generation for knowledge-intensive NLP tasks. In <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, volume&nbsp;33, 2020.</li><li id="ref-ren2025mask">Richard Ren, Arunim Agarwal, Mantas Mazeika, Cristina Menghini, Robert Vacareanu, Brad Kenstler, Mick Yang, Isabelle Barrass, Alice Gatti, Xuwang Yin, Eduardo Trevino, Matias Geralnik, Adam Khoja, Dean Lee, Summer Yue, and Dan Hendrycks. The MASK benchmark: Disentangling honesty from accuracy in AI systems. arXiv:2503.03750, 2025.</li><li id="ref-shi2023mgsm">Freda Shi, Mirac Suzgun, Markus Freitag, Xuezhi Wang, Suraj Srivats, Soroush Vosoughi, Hyung&nbsp;Won Chung, Yi&nbsp;Tay, Sebastian Ruder, Denny Zhou, Dipanjan Das, and Jason Wei. Language models are multilingual chain-of-thought reasoners. In <em>International Conference on Learning Representations (ICLR)</em>, 2023.</li><li id="ref-shin2025kobalt">Hyopil Shin, Sangah Lee, Dongjun Jang, Wooseok Song, Jaeyoon Kim, Chaeyoung Oh, Hyemi Jo, Youngchae Ahn, Sihyun Oh, Hyohyeong Chang, Sunkyoung Kim, and Jinsik Lee. KoBALT: Korean benchmark for advanced linguistic tasks. arXiv:2505.16125, 2025.</li><li id="ref-smyth2026overclaiming">Smyth et&nbsp;al. Quantifying overclaiming propensity in frontier LLM agents. arXiv:2609.20812, 2026.</li><li id="ref-turpin2023unfaithful">Miles Turpin, Julian Michael, Ethan Perez, and Samuel&nbsp;R. Bowman. Language models don't always say what they think: Unfaithful explanations in chain-of-thought prompting. In <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, 2023.</li><li id="ref-wendler2024llamas">Chris Wendler, Veniamin Veselovsky, Giovanni Monea, and Robert West. Do llamas work in English? on the latent language of multilingual transformers. In <em>Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)</em>, pages 15366–15394, 2024. <a href="https://doi.org/10.18653/v1/2024.acl-long.820">doi:10.18653/v1/2024.acl-long.820</a>.</li></ol></section>
+<section class="part" id="app"><h2><span class="no">A</span>부록</h2>
+<h3 id="app:token"><span class="no">A.1</span>추론 토큰 효율</h3>
+<p class="key"><span class="nw">A.X-K2</span>의 전형적인 응답은 짧다. 다만 소수의 긴 응답이 전체 추론 토큰의 대부분을 쓴다.</p>
+<figure class="chart" id="fig:token"><div class="bars"><h4><span class="nw">A.X-K2</span> 추론 길이 구간별 응답 비중과 토큰 비중 (%)</h4><div class="legend"><span><i></i>응답 수 비중</span><span><i class="a"></i>전체 추론 토큰 중 비중</span></div><div id="figToken"></div></div><figcaption><b>그림 3</b> <span class="nw">A.X-K2</span> 추론 토큰이 긴 응답에 집중되는 정도. KoGEM, KoBALT, KLear, <span class="nw">K-HLE</span>의 기본 조건 응답 가운데 약 20%가 전체 추론 토큰의 약 71%를 쓴다.</figcaption></figure>
+<figure class="tbl" id="tab:app-tokens"><figcaption><b>표 19</b> 모델별 추론 토큰</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>모델</th><th class=n>KLear 추론 토큰 중앙값</th><th class=n>KLear 추론 토큰 평균</th><th class=n><span class="nw">K-HLE</span> 추론 토큰 중앙값</th></tr></thead><tbody>
+<tr class=ax><td><strong><span class="nw">A.X-K2</span></strong></td><td class=n><strong>2,658</strong></td><td class=n><strong>7,328</strong></td><td class=n><strong>2,272</strong></td></tr>
+<tr><td>DeepSeek <span class="nw">V4.1</span> Flash</td><td class=n>3,116</td><td class=n>6,728</td><td class=n>4,592</td></tr>
+<tr><td>Solar Open 2 250B</td><td class=n>3,591</td><td class=n>9,248</td><td class=n>5,602</td></tr>
+<tr><td><span class="nw">K-EXAONE</span> 2.5</td><td class=n>3,625</td><td class=n>5,371</td><td class=n>4,926</td></tr>
+<tr><td>Nemotron 3 Ultra</td><td class=n>8,222</td><td class=n>16,301</td><td class=n>1,949</td></tr>
+</tbody></table></div>
+<p class="tnote">추론을 공개하는 비교 모델만 실었다. Solar의 추론 토큰은 글자 수를 환산한 추정치다. 추론 공개 방식과 집계 방식이 다른 상용 모델은 비교에서 제외했다.</p>
+</figure>
+<p><span class="nw">A.X-K2</span>의 KLear 추론 토큰 중앙값은 다섯 모델 가운데 가장 작다. 정답 응답만 보면 중앙값은 <strong>2,169토큰</strong>으로 DeepSeek 2,377, Solar 2,579, <span class="nw">K-EXAONE</span> 3,015보다 적다. 그런데 전체 평균은 7,328토큰으로 DeepSeek나 <span class="nw">K-EXAONE</span>보다 많다. <strong>보통의 응답이 짧다고 해서 전체 사용량이 적은 것은 아니다.</strong></p>
+<figure class="tbl" id="tab:app-length"><figcaption><b>표 20</b> <span class="nw">A.X-K2</span>의 추론 길이별 응답 비중, 정확도, 토큰 사용량</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>추론 길이</th><th class=n>응답 비중</th><th class=n>정확도</th><th class=n>전체 추론 토큰 중 비중</th></tr></thead><tbody>
+<tr><td>1천 토큰 이하</td><td class=n>25.6%</td><td class=n>91.8%</td><td class=n>2.8%</td></tr>
+<tr><td>1천 초과–2천</td><td class=n>24.5%</td><td class=n>89.1%</td><td class=n>5.9%</td></tr>
+<tr><td>2천 초과–4천</td><td class=n>18.2%</td><td class=n>79.7%</td><td class=n>8.7%</td></tr>
+<tr><td>4천 초과–8천</td><td class=n>12.1%</td><td class=n>72.6%</td><td class=n>11.5%</td></tr>
+<tr><td>8천 초과–1.6만</td><td class=n>9.5%</td><td class=n>64.9%</td><td class=n>18.2%</td></tr>
+<tr><td>1.6만 초과–3.2만</td><td class=n>7.0%</td><td class=n>57.8%</td><td class=n>26.0%</td></tr>
+<tr><td>3.2만 초과</td><td class=n>3.1%</td><td class=n>37.0%</td><td class=n>26.9%</td></tr>
+</tbody></table></div>
+<p class="tnote">KoGEM, KoBALT, KLear, <span class="nw">K-HLE</span>의 기본 조건 응답 전체를 합산했다. 반올림 때문에 비중의 합이 100%와 다를 수 있다.</p>
+</figure>
+<p>추론이 8천 토큰을 넘는 응답은 전체의 <strong>19.6%</strong>인데 전체 추론 토큰의 <strong>71.0%</strong>를 쓰고, 정확도는 <strong>58.0%</strong>다. 어려운 문항일수록 추론이 길어지고 오답도 늘어나는 것이므로, 추론을 짧게 자른다고 정확도가 오르는 것은 아니다. 다만 운영 관점에서는 긴 추론이 검토나 자료 보강이 필요하다는 신호가 된다. 일반적인 응답의 효율은 유지하면서 전체 사용량을 줄이려면, 추론이 길어지는 문항과 그 원인부터 살펴봐야 한다.</p>
+<p>여기서 다룬 수치는 추론 토큰 기준이다. 모델마다 토크나이저와 추론 공개 방식이 다르고 일부 수치는 추정치이므로, 모델 간 비교는 대략적인 경향으로 보는 것이 맞다.</p>
+<h3 id="app:lang-ci"><span class="no">A.2</span>추론 언어별 정확도 차이의 95% 구간</h3>
+<p><a href="#sec:r-lang">3.4절</a>에서 다룬 <span class="nw">A.X-K2</span>의 추론 언어별 정확도 차이에 대한 구간 추정이다. 같은 문항에서 추론 언어만 달랐던 응답을 비교했고, 차이는 영어 중심 정확도에서 한국어 중심 정확도를 뺀 값이다. 95% 구간이 0을 포함하지 않는 평가셋은 KLear뿐이다.</p>
+<figure class="tbl" id="tab:app-lang-ci"><figcaption><b>표 21</b> <span class="nw">A.X-K2</span>의 추론 언어별 정확도 차이와 95% 구간</figcaption>
+<div class="scroll"><table class="num"><thead><tr><th>평가셋</th><th class=n>차이, 영어 − 한국어 (%p)</th><th class=n>차이의 95% 구간 (%p)</th></tr></thead><tbody>
+<tr class=ax><td><strong>KLear</strong></td><td class=n><strong>+8.6</strong></td><td class=n><strong>+3.0 – +13.9</strong></td></tr>
+<tr><td>KoBALT</td><td class=n>+1.9</td><td class=n>−2.4 – +6.3</td></tr>
+<tr><td><span class="nw">K-HLE</span></td><td class=n>+1.2</td><td class=n>−8.7 – +10.5</td></tr>
+<tr><td>KoGEM</td><td class=n>+1.2</td><td class=n>−0.5 – +2.9</td></tr>
+</tbody></table></div>
+<p class="tnote">재시도 응답과 길이 초과 응답은 제외했다.</p>
+</figure>
+</section>
+</main>
+<div class="wrap"><footer><span>DATUMO INC</span><span><span class="nw">A.X-K2</span> 한국 특화 역량 분석 보고서, 2026년 11월</span></footer></div>
+<div id="tip" role="tooltip"></div>
+<script>
+{
+const C=["문항만 제공","지식 제공 (+K)","지식과 적용 가이드 (+K+A)"],CS=["문항만","+K","+K+A"];
+const AX=[61.0,84.0,93.4],FL=[88.5,95.8,97.4];
+const DB=[["DeepSeek V4.1 Flash",75.8,94.8],["K-EXAONE 2.5",68.8,94.4],["A.X-K2",61.0,93.4],["Solar Open 2 250B",63.1,91.6],["Nemotron 3 Ultra",58.3,91.6],["GLM-5.3",66.1,91.3]];
+const GR=[["KoGEM 어문 규범",88.9,2.3],["KoBALT 형태론",88.7,0.0],["KoGEM 형태론",70.4,17.0],["KoBALT 음성/음운",62.4,14.9],["KoGEM 통사",46.1,40.8],["KoBALT 의미",25.9,54.1],["KoBALT 화용",10.0,71.5]];
+const TK=[["1천 이하",25.6,2.8],["1천~2천",24.5,5.9],["2천~4천",18.2,8.7],["4천~8천",12.1,11.5],["8천~1.6만",9.5,18.2],["1.6만~3.2만",7.0,26.0],["3.2만 초과",3.1,26.9]];
+const f1=v=>v.toFixed(1);
+const slope=(s,gap)=>{const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;const n=W<520;const m={l:38,r:gap?(n?58:78):24,t:22,b:n?30:46};const x=i=>m.l+18+i*(W-m.l-m.r-36)/2,y=v=>m.t+(100-v)/60*(H-m.t-m.b);let o='';for(const t of [40,60,80,100]){o+=`<line x1="${m.l}" x2="${W-m.r+10}" y1="${y(t)}" y2="${y(t)}" stroke="var(--rule)" stroke-width="1"/><text x="${m.l-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`}
+C.forEach((c,i)=>{const lab=n?CS[i]:c;if(!n&&i==2){o+=`<text x="${x(i)}" y="${H-m.b+20}" text-anchor="middle">지식과 적용 가이드</text><text x="${x(i)}" y="${H-m.b+37}" text-anchor="middle">(+K+A)</text>`}else{o+=`<text x="${x(i)}" y="${H-m.b+20}" text-anchor="middle">${lab}</text>`}});
+const path=a=>a.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join(' ');
+o+=`<path class="draw" d="${path(FL)}" fill="none" stroke="var(--cmp)" stroke-width="2"/><path class="draw" d="${path(AX)}" fill="none" stroke="var(--ax)" stroke-width="3.2"/>`;
+FL.forEach((v,i)=>{o+=`<circle cx="${x(i)}" cy="${y(v)}" r="5" fill="var(--cmp)" data-tip="플래그십 3개 모델 평균, ${C[i]}: ${f1(v)}%"/><text x="${x(i)}" y="${y(v)-11}" text-anchor="middle">${f1(v)}</text>`});
+AX.forEach((v,i)=>{o+=`<circle cx="${x(i)}" cy="${y(v)}" r="6" fill="var(--ax)" stroke="var(--bg)" stroke-width="2" data-tip="A.X-K2, ${C[i]}: ${f1(v)}%"/><text class="v" x="${x(i)+(i==1?10:0)}" y="${y(v)+(i==1?19:22)}" text-anchor="${i==1?'start':'middle'}">${f1(v)}</text>`});
+if(gap){const bx=x(0)+16;o+=`<line x1="${bx}" x2="${bx}" y1="${y(FL[0])+8}" y2="${y(AX[0])-16}" stroke="var(--ink)" stroke-width="1"/><text class="g" x="${bx+8}" y="${y(FL[0])+(y(AX[0])-y(FL[0]))*.32+5}">${n?'27.4%p':'격차 27.4%p'}</text>`;const ex=x(2)+14;o+=`<line x1="${ex}" x2="${ex}" y1="${y(FL[2])}" y2="${y(AX[2])}" stroke="var(--ink)" stroke-width="1"/><line x1="${ex-4}" x2="${ex}" y1="${y(FL[2])}" y2="${y(FL[2])}" stroke="var(--ink)"/><line x1="${ex-4}" x2="${ex}" y1="${y(AX[2])}" y2="${y(AX[2])}" stroke="var(--ink)"/><text class="g" x="${ex+7}" y="${(y(FL[2])+y(AX[2]))/2+5}">4.1%p</text>`}
+s.innerHTML=o};const ro=new ResizeObserver(draw);ro.observe(s);draw()};
+slope(document.getElementById('heroSlope'),true);
+const s2=document.getElementById('figSlope');if(s2)slope(s2,false);
+const pos=v=>((v-50)/50*100).toFixed(2);
+const db=document.getElementById('figDumb');
+if(db){db.innerHTML=DB.map(([nm,a,b])=>`<div class="dbr${nm=='A.X-K2'?' ax':''}"><span>${nm}</span><div class="trk"><div class="ln" style="left:${pos(a)}%;width:${(pos(b)-pos(a)).toFixed(2)}%"></div><div class="d o" style="left:${pos(a)}%" data-tip="${nm}, 문항만 제공: ${f1(a)}%"></div><div class="d" style="left:${pos(b)}%" data-tip="${nm}, 지식과 적용 가이드 제공: ${f1(b)}%"></div><span class="t" style="right:calc(${100-pos(a)}% + 10px)">${f1(a)}</span><span class="t" style="left:calc(${pos(b)}% + 10px)">${f1(b)}</span></div></div>`).join('')+`<div class="axis">${[50,60,70,80,90,100].map(t=>`<span style="left:${pos(t)}%">${t}</span>`).join('')}</div>`}
+const bars=(el,rows,a,b)=>{if(!el)return;el.innerHTML=rows.map(([nm,p,q])=>`<div class="br"><span>${nm}</span><div><div class="bt${a.s?' s':''}" style="--v:${p}" data-tip="${nm}, ${a.l}: ${f1(p)}%"><i></i><span>${f1(p)}</span></div><div class="bt${b.s?' s':''}" style="--v:${q}" data-tip="${nm}, ${b.l}: ${f1(q)}%"><i></i><span>${f1(q)}</span></div></div></div>`).join('')};
+bars(document.getElementById('figGrammar'),GR,{l:'지식 실패'},{l:'적용 실패',s:1});
+const tk=document.getElementById('figToken');if(tk){tk.innerHTML=TK.map(([nm,r,t])=>`<div class="br"><span>${nm}</span><div><div class="bt s" style="--v:${r*100/30}" data-tip="${nm}, 응답 수 비중: ${f1(r)}%"><i></i><span>${f1(r)}</span></div><div class="bt" style="--v:${t*100/30}" data-tip="${nm}, 전체 추론 토큰 중 비중: ${f1(t)}%"><i></i><span>${f1(t)}</span></div></div></div>`).join('')}
+const tip=document.getElementById('tip');
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(t){tip.textContent=t.dataset.tip;tip.style.opacity=1}else tip.style.opacity=0});
+document.addEventListener('mousemove',e=>{tip.style.left=Math.min(e.clientX+14,innerWidth-250)+'px';tip.style.top=(e.clientY+16)+'px'});
+const links=[...document.querySelectorAll('nav.toc a')],secs=links.map(a=>document.getElementById(a.hash.slice(1))).filter(Boolean);
+const io=new IntersectionObserver(es=>{for(const en of es)if(en.isIntersecting){links.forEach(a=>a.classList.toggle('on',a.hash=='#'+en.target.id))}},{rootMargin:'-20% 0px -70% 0px'});
+secs.forEach(s=>io.observe(s));
+}
+</script>
+</body>
+</html>

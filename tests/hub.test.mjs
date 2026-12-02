@@ -73,8 +73,8 @@ test('authorized local Work groups demos and provides four illustrated tools', a
   assert.match(links[2],/href="\/work\/demos"/);
   const picker=await request(development,'/work/demos',{cookie});
   for(const demo of demos)assert.ok(picker.text.includes(demo));
-  // Four launch links in the page plus the two demo shortcuts in the shared sidebar.
-  assert.equal((picker.text.match(/rel="noopener noreferrer"/g)||[]).length,6);
+  // Three demo cards, the two GPT Sites links and the three demo shortcuts in the shared sidebar.
+  assert.equal((picker.text.match(/rel="noopener noreferrer"/g)||[]).length,8);
   for (const title of titles) assert.ok(text.includes(`<h2>${title}</h2>`));
   for (const button of pending) assert.match(button, /\sdisabled(?:\s|>)/);
   assert.equal((text.match(/공사 중/g) || []).length, 0);

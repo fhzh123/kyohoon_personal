@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {withWorkSiteBar} from '../../views/pages.mjs';
 
 const route = '/work/team-resources';
 const htmlType = 'text/html; charset=utf-8';
@@ -50,7 +51,7 @@ export function teamResourceRoutes({authorize, authFetch, bearer, redirect, root
       LATEST: dateText(data.latest),
       RECORDS: String(data.rows.length),
     };
-    const html = template.replace(/\{\{(DATA|SOURCE|SNAPSHOT|LATEST|RECORDS)\}\}/g, (_, key) => values[key]);
+    const html = withWorkSiteBar(template, access, route).replace(/\{\{(DATA|SOURCE|SNAPSHOT|LATEST|RECORDS)\}\}/g, (_, key) => values[key]);
     send(res, 200, req.method === 'HEAD' ? '' : html, htmlType);
     return true;
   };

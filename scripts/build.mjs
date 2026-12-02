@@ -56,7 +56,7 @@ await exists([
   'public/mascot/selectstar-logo.png', 'public/mascot/paper.png', 'public/mascot/paper-hover.png', 'public/mascot/personal-t1.png',
   'public/mascot/team-resources.png', ...mascots.map(name => `public/mascot/${name}.webp`),
   'views/gallery.html', 'views/team-resources.html', `${journal}/refine.css`,
-  'work/demos/ontology/index.html', 'work/demos/document-parsing/index.html',
+  'work/demos/ontology/index.html', 'work/demos/document-parsing/index.html', 'work/demos/ax-k2/index.html',
   'work/demos/ontology/outputs/evaluation_results.html', 'work/demos/ontology/outputs/hits5_case_analysis.html',
 ]);
 

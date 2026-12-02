@@ -1,6 +1,6 @@
 import {canAccessMarkdown, isSelectstarReader, canManageHomeSettings} from '../server/policy.mjs';
 import {spaceNavigation, siteSpaces} from './navigation.mjs';
-import {workSidebar, workTopbar, WORK_SHELL_ASSETS, WORK_SECTIONS} from './work-shell.mjs';
+import {workSidebar, workTopbar, shellIcon, WORK_SHELL_ASSETS, WORK_SECTIONS} from './work-shell.mjs';
 import {markdownHead, markdownEditorMain, markdownTail, markdownGate} from './markdown-editor.mjs';
 const uiIcon = name => `<img class="ui-icon" src="/icons/ui-${name}.svg" width="18" height="18" alt="" aria-hidden="true">`;
 const themeButton = () => `<a class="theme-toggle theme-toggle--icon space-nav-button" href="/settings" data-global-settings aria-label="설정" title="설정">${uiIcon('settings')}</a>`;
@@ -163,6 +163,20 @@ function siteBar(current, access, actions) {
 function privateHeader(back = '/', section = '', access = null) {
   return siteBar(section || spaceOf(back), access, (isSelectstarReader(access) ? '' : themeButton()) + logoutButton());
 }
+// Selectstar tool pages (sidebar screens) open with the same menu bar, in the same
+// frame, above their sidebar. Which links show depends on the account, so the
+// server fills it in on every request; static pages leave an empty marker for it.
+export function workSiteBar(access, next = '/work') {
+  const header = access ? privateHeader('/work', 'work', access) : publicHeader('work', loginButton('/login?next=' + encodeURIComponent(next)));
+  // Open-sidebar button, shown beside the wordmark only while the sidebar is folded on a wide screen.
+  const open = `<button class="ws-site-open" type="button" data-ws-toggle aria-controls="ws-sidebar" aria-expanded="false" aria-label="사이드바 열기" title="사이드바 열기 (Ctrl+\\)">${shellIcon('panel')}</button>`;
+  return `<div class="ws-site site-frame">${header.replace(/<\/header>$/, () => open + '</header>')}</div>`;
+}
+export function withWorkSiteBar(html, access, next) {
+  // scripts/sync-work-shell.mjs --check (run by the build) makes sure the marker is there.
+  const marker = /<!--ws:sitebar-->[\s\S]*?<!--\/ws:sitebar-->/;
+  return html.replace(marker, () => `<!--ws:sitebar-->${workSiteBar(access, next)}<!--/ws:sitebar-->`);
+}
 
 // Space landing pages (Selectstar, Personal) share the Paper home layout: a large
 // title with its mascot, then big two-column cards that wrap as tools are added.
@@ -252,15 +266,16 @@ export function markdownPage(access) {
   return shell('마크다운 에디터', `${markdownHead()}<div class="hub-shell md-shell">${privateHeader('/personal', 'personal', access)}${markdownEditorMain(access)}${footer()}</div>${markdownTail(access)}`, 'personal');
 }
 
-export function demosPage({authenticated = true} = {}) {
+export function demosPage(access = null) {
   const demos = [
     {title:'Ontology', image:'ontology.webp', alt:'지식 그래프를 살펴보는 마스코트', text:'문서에서 개념과 관계를 추출하고 지식 구조를 확인합니다.', href:'/work/demos/ontology/', original:'https://selectstar-ai-vertical-research-feasibility.kyohoon-jin.chatgpt.site/'},
     {title:'Document Parsing', image:'parsing.webp', alt:'돋보기로 문서를 살펴보는 마스코트', text:'문서의 레이아웃을 분석하고 텍스트와 표를 추출합니다.', href:'/work/demos/document-parsing/', original:'https://selectstar-ai-vertical-research-feasibility-document-parsing.kyohoon-jin.chatgpt.site/'},
+    {title:'A.X-K2 한국 특화 역량 분석', image:'demo.webp', alt:'연구 결과를 보여 주는 마스코트', text:'A.X-K2의 한국어 특화 역량을 평가 결과로 분석한 보고서입니다. 사이트 화면 모드(라이트, 다크)를 따릅니다.', href:'/work/demos/ax-k2/'},
   ];
   return shell('연구 데모', `
-<div class="ws-app">${workSidebar('demos')}<div class="ws-main">${workTopbar('demos', {authenticated, next: '/work/demos'})}<main id="main" class="ws-content">
+${workSiteBar(access, '/work/demos')}<div class="ws-app">${workSidebar('demos')}<div class="ws-main">${workTopbar('demos')}<main id="main" class="ws-content">
   <div class="ws-heading"><div><h1>연구 데모</h1><p>각 데모는 새 창에서 열립니다.</p></div></div>
-  <div class="ws-demos">${demos.map(d => `<article class="demo-entry"><a class="ws-demo" href="${d.href}" target="_blank" rel="noopener noreferrer"><div class="ws-demo-copy"><h2>${d.title}</h2><p>${d.text}</p><span class="tool-action">데모 열기 <span aria-hidden="true">↗</span></span><span class="sr-only">새 창에서 열림</span></div><img src="/mascot/${d.image}" alt="${d.alt}" width="180" height="180" decoding="async"></a><a class="demo-original link" href="${d.original}" target="_blank" rel="noopener noreferrer">기존 GPT Sites에서 열기 <span aria-hidden="true">↗</span><span class="sr-only">새 창에서 열림</span></a></article>`).join('')}</div>
+  <div class="ws-demos">${demos.map(d => `<article class="demo-entry"><a class="ws-demo" href="${d.href}" target="_blank" rel="noopener noreferrer"><div class="ws-demo-copy"><h2>${d.title}</h2><p>${d.text}</p><span class="tool-action">데모 열기 <span aria-hidden="true">↗</span></span><span class="sr-only">새 창에서 열림</span></div><img src="/mascot/${d.image}" alt="${d.alt}" width="180" height="180" decoding="async"></a>${d.original ? `<a class="demo-original link" href="${d.original}" target="_blank" rel="noopener noreferrer">기존 GPT Sites에서 열기 <span aria-hidden="true">↗</span><span class="sr-only">새 창에서 열림</span></a>` : ''}</article>`).join('')}</div>
 </main></div></div>`, 'demos');
 }
 

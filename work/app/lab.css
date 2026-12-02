@@ -35,6 +35,8 @@ html[data-theme] body[data-surface="research"]:not(#k1):not(#k2):not(#k3) :focus
 /* Shell: sidebar and top bar on the paper, one hairline each. */
 html[data-theme] body[data-surface="research"]:not(#k1):not(#k2):not(#k3) .ws-sidebar { background: var(--k-sheet); border-right: 1px solid var(--k-line); }
 html[data-theme] body[data-surface="research"]:not(#k1):not(#k2):not(#k3) .ws-topbar { background: var(--ws-topbar); border-bottom: 1px solid var(--k-line); backdrop-filter: saturate(1.2) blur(8px); }
+/* Folded sidebar on wide screens: the bar is only the open-sidebar button (work-shell.css), no fill or rule. */
+@media (min-width: 901px) { html.ws-side-closed[data-theme] body[data-surface="research"]:not(#k1):not(#k2):not(#k3) .ws-topbar { background: none; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 html[data-theme] body[data-surface="research"]:not(#k1):not(#k2):not(#k3) .ws-nav-item[aria-current="page"],
 html[data-theme] body[data-surface="research"]:not(#k1):not(#k2):not(#k3) .ws-nav-item.is-active { background: var(--k-sunk); color: var(--k-ink); }
 
