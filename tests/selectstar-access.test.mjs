@@ -121,7 +121,7 @@ test('Only the explicit active Owner gets the Markdown page and API', async () =
       const denied = await request(path, token);
       assert.equal(denied.status, 403, token);
       assert.match(denied.text, /이 페이지를 열 수 없어요/);
-      assert.match(denied.text, /src="\/mascot\/login-required\.png"/);
+      assert.match(denied.text, /src="\/mascot\/login-required\.webp"/);
       assert.doesNotMatch(denied.text, /data-md-app/);
       assert.equal((await request(path, token, 'HEAD')).status, 403, token);
     }

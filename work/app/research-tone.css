@@ -2435,7 +2435,7 @@ html[data-theme="dark"] .mini-badge:not(#ws-tone):not(.ws-sidebar *, .ws-topbar 
 }
 .loading-eyebrow:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {color:var(--muted,#7c8085)
 }
-.mascot-walker:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {background:url('/mascot/walk.png') 0 0/512px 128px
+.mascot-walker:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {background:url('/mascot/walk.webp') 0 0/512px 128px
 }
 .loading-track-line:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {background:linear-gradient(90deg,transparent,#5e8fe5,transparent)
 }

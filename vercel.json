@@ -27,7 +27,7 @@
       "continue": true
     },
     {
-      "src": "^/mascot/face-icon\\.png$",
+      "src": "^/(?!work/|api/)[^?]*\\.(?:png|jpe?g|webp|gif|svg|ico|ttf|woff2?)$",
       "headers": {
         "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"
       },

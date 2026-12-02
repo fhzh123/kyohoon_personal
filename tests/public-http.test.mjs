@@ -36,7 +36,7 @@ test('home has four keyboard-native space links with their own mascot pose', asy
   const { text } = await get('/');
   const nav = text.match(/<nav class="home-spaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const spaces = [...nav.matchAll(/<a href="([^"]+)" data-pose="(\/mascot\/[a-z-]+\.webp)">([^<]+)<\/a>/g)];
-  assert.deepEqual(spaces.map(space => [space[1], space[3]]), [['/work', 'Selectstar'], ['/paper', 'Paper'], ['/resume', 'Resume'], ['/personal', 'Personal']]);
+  assert.deepEqual(spaces.map(space => [space[1], space[3]]), [['/today', 'Today'], ['/calendar', 'Calendar'], ['/work', 'Selectstar'], ['/paper', 'Paper'], ['/resume', 'Resume'], ['/personal', 'Personal']]);
   assert.match(text, /<html lang="ko" data-theme="dark"[^>]*>/);
   assert.match(text, /<main id="main"[^>]*>/);
   assert.match(text, /<script src="\/theme\.js\?v=[\w-]+"><\/script>/, 'small appearance script is shared by public and protected pages');

@@ -531,7 +531,7 @@ const App = () => {
       <div className="w-full max-w-7xl flex flex-col lg:flex-row gap-4 md:gap-5 animate-fadeIn">
         {/* Left Profile Section */}
         <div className="flex-1 bg-gray-800 p-6 md:p-8 rounded-lg shadow-lg flex flex-col items-center">
-          <img className="resume-portrait" src="/resume/profile.jpg" alt="Kyohoon Jin" width="128" height="128" />
+          <img className="resume-portrait" src="/resume/profile.webp" alt="Kyohoon Jin" width="128" height="128" />
 
           {/* Emphasized 'AI Research Engineer' text */}
           <div className="text-xl md:text-2xl font-bold mb-3 md:mb-4 text-center">

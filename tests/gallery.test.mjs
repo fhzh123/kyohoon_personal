@@ -66,12 +66,12 @@ test('eight directions, walking frames and image selection remain consistent',()
   const d=w.document;d.querySelector('[data-view="rotate"]').click();
   assert.equal(d.querySelectorAll('[data-direction]').length,8);
   d.querySelector('[data-direction="right"]').click();assert.equal(w.MascotGallery.getState().direction,'right');
-  assert.equal(d.querySelector('#stage-image').getAttribute('src'),catalog.assets[catalog.frames.right.idle].src);
+  assert.equal(d.querySelector('#stage-image').getAttribute('src'),'/gallery/view/'+catalog.frames.right.idle+'.webp');
   d.querySelector('[data-view="walk"]').click();d.querySelector('#step-frame').click();
   assert.equal(w.MascotGallery.getState().frame,1);
-  assert.equal(d.querySelector('#stage-image').getAttribute('src'),catalog.assets[catalog.frames.right.walk[1]].src);
+  assert.equal(d.querySelector('#stage-image').getAttribute('src'),'/gallery/view/'+catalog.frames.right.walk[1]+'.webp');
   d.querySelector('[data-group="poses"]').click();d.querySelector('[data-open="down-walk-01"]').click();assert.equal(w.MascotGallery.getState().view,'all');
-  assert.equal(d.querySelector('#stage-image').getAttribute('src'),catalog.assets['down-walk-01'].src);
+  assert.equal(d.querySelector('#stage-image').getAttribute('src'),'/gallery/view/down-walk-01.webp');
  }finally{w.close();}
 });
 
@@ -86,4 +86,12 @@ test('original download bytes and favorite ZIP preserve filenames and data',asyn
   assert.equal(createHash('sha256').update(zip.subarray(30+length,30+length+asset.bytes)).digest('hex'),asset.sha256);
   assert.equal(zip.readUInt32LE(zip.length-22),0x06054b50);
  }finally{w.close();}
+});
+
+test('every PNG in the gallery has a light WebP copy for display', async () => {
+  const {access}=await import('node:fs/promises');
+  for (const [id, asset] of Object.entries(catalog.assets)) {
+    if (!asset.src.endsWith('.png')) continue;
+    await access(new URL(`../public/gallery/view/${id}.webp`, import.meta.url));
+  }
 });
