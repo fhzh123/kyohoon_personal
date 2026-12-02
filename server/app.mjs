@@ -13,7 +13,8 @@ import { expenseRoutes } from './work/expenses.mjs';
 import { paperRoutes } from './paper/routes.mjs';
 import { appearanceRoutes } from './appearance-routes.mjs';
 import {travelRoutes} from './travel-routes.mjs';
-import {loadHomeWeather} from './home-weather.mjs';
+import {loadHomeWeather,fetchSeoulForecast} from './home-weather.mjs';
+import {nextPersonalPlan,planMessage,planShortMessage} from './home-plan.mjs';
 import {markdownRoutes} from './markdown/routes.mjs';
 import {travelPage} from '../views/travel.mjs';
 import {galleryPage} from '../views/gallery.mjs';
@@ -170,6 +171,14 @@ export function createHandler({localPreview = false, rootDir = root, environment
   const handleAppearance=appearanceRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment});
   const handleCalendar=calendarRoutes({authorize,send,environment,fetcher,clock,authFetch,bearer,body,rootDir});
   const handleToday=todayRoutes({authorize,send,body,authFetch,bearer,clock,rootDir,calendar:handleCalendar});
+  // The home plan reads hourly codes the public weather answer leaves out; keep one copy for 10 minutes.
+  let forecastCache=null;
+  const seoulForecast=async()=>{
+    if(forecastCache&&clock()-forecastCache.at<600_000)return forecastCache.data;
+    const data=await fetchSeoulForecast(fetcher);
+    forecastCache={at:clock(),data};
+    return data;
+  };
   const handleTravel=travelRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment});
   const handleMarkdown=markdownRoutes({authorize,authFetch,bearer,send,body,rootDir,environment});
   return async function handler(req,res) {
@@ -202,6 +211,21 @@ export function createHandler({localPreview = false, rootDir = root, environment
           'Cache-Control':'public, max-age=120',
           'Vercel-CDN-Cache-Control':'public, s-maxage=600',
         });
+      }
+      // The owner's next Personal appointment (today or tomorrow) for the home mascot. Never cached publicly.
+      if (pathname === '/api/home-plan') {
+        if (req.method !== 'GET') return send(res,405,{error:'허용되지 않은 요청입니다.'});
+        const access=await authorize(req,res).catch(()=>null);
+        if(!access)return send(res,401,{error:'로그인 후 볼 수 있습니다.'});
+        if(!canManageHomeSettings(access))return send(res,403,{error:'소유자만 볼 수 있습니다.'});
+        const now=clock(),date=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+        const start=Date.parse(date+'T00:00:00+09:00');
+        const schedule=await handleCalendar.eventsBetween(access,start,start+2*86_400_000).catch(()=>null);
+        if(!schedule)return send(res,503,{error:'일정을 불러올 수 없습니다.'});
+        const plan=nextPersonalPlan(schedule.events,now);
+        if(!plan)return send(res,200,{date});
+        const weather=await seoulForecast().catch(()=>null);
+        return send(res,200,{date,message:planMessage(plan,weather,now),short:planShortMessage(plan,weather,now)});
       }
       if(await handleTravel(req,res,requestUrl))return;
       if(await handleMarkdown(req,res,requestUrl))return;

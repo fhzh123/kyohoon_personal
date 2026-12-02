@@ -4,10 +4,12 @@ const ENDPOINT = 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams
   timezone: 'Asia/Seoul',
   current: 'temperature_2m,weather_code',
   daily: 'weather_code,temperature_2m_max,temperature_2m_min',
+  // Hourly codes let the mascot warn about rain around a Personal appointment (server/home-plan.mjs).
+  hourly: 'weather_code',
   forecast_days: '2',
 });
 
-const CONDITIONS = new Map([
+export const CONDITIONS = new Map([
   [[0, 1], '맑음'],
   [[2], '구름 조금'],
   [[3], '흐림'],
@@ -33,10 +35,20 @@ function tomorrowMessage(condition, todayHigh, tomorrowHigh) {
   return condition === '흐림' ? '내일은 하늘이 흐릴 거래요.' : '내일은 구름이 조금 낀대요.';
 }
 
-export async function loadHomeWeather(fetcher, now) {
+/** The raw Open-Meteo answer for Seoul (current, two days, and hourly codes for those two days). */
+export async function fetchSeoulForecast(fetcher) {
   const response = await fetcher(ENDPOINT, {signal: AbortSignal.timeout(5000)});
   if (!response.ok) throw new Error('Weather unavailable');
-  const {current, daily} = await response.json();
+  return response.json();
+}
+
+export async function loadHomeWeather(fetcher, now) {
+  return homeWeather(await fetchSeoulForecast(fetcher), now);
+}
+
+/** What the public home page shows. The hourly codes stay on the server. */
+export function homeWeather(data, now) {
+  const {current, daily} = data || {};
   const formatter = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul'});
   const date = formatter.format(now);
   const tomorrowDate = formatter.format(now + 86_400_000);
