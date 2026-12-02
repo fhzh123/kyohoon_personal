@@ -86,6 +86,33 @@ test('authorized HTML contains one escaped bootstrap record, no tokens and no ex
   const denied=await request(handler,'/work/app/workspace.bundle.js');assert.equal(denied.status,401);
 });
 
+test('research journal code is versioned by content and kept only in the signed-in browser', async () => {
+  const rootDir=await fixture();
+  await writeFile(path.join(rootDir,'work/app/index.html'),'<!doctype html><link rel="stylesheet" href="lab.css?v=old"><!--WORK_INITIAL_DATA--><script src="workspace.bundle.js?v=old" defer></script><script src="/loading.js?v=keep" defer></script>');
+  await writeFile(path.join(rootDir,'work/app/lab.css'),'body{}');
+  await writeFile(path.join(rootDir,'work/app/workspace.bundle.js'),'// bundle');
+  const fetcher=async url=>{
+    if(url.endsWith('/auth/v1/user'))return jsonResponse({id:'fixture-editor'});
+    if(url.includes('/workspace_members?'))return jsonResponse([{user_id:'fixture-editor',role:'editor'}]);
+    if(url.includes('/workspaces?'))return jsonResponse([{state:state(),revision:4,taxonomy_source:{},legacy_seed:{}}]);
+    throw Error('unexpected upstream request');
+  };
+  const handler=createHandler({rootDir,environment:{...remoteEnvironment,VERCEL:'1'},fetcher});
+  const cookie='kh_access=synthetic-secret-token';
+  const page=await request(handler,'/work/app/index.html',{headers:{cookie}});
+  assert.equal(page.status,200);
+  const bundle=page.text.match(/workspace\.bundle\.js\?v=([0-9a-f]{12})"/)?.[1];
+  assert.ok(bundle,'bundle URL carries a content hash');
+  assert.match(page.text,/lab\.css\?v=[0-9a-f]{12}"/);
+  assert.match(page.text,/\/loading\.js\?v=keep"/,'public files keep their own version');
+  const cached=await request(handler,'/work/app/workspace.bundle.js?v='+bundle,{headers:{cookie}});
+  assert.equal(cached.status,200);assert.equal(cached.headers['cache-control'],'private, max-age=31536000, immutable');
+  const stale=await request(handler,'/work/app/workspace.bundle.js?v=old',{headers:{cookie}});
+  assert.match(stale.headers['cache-control'],/no-store/,'a version that does not match the content is never cached');
+  const denied=await request(handler,'/work/app/workspace.bundle.js?v='+bundle);
+  assert.equal(denied.status,401);assert.match(denied.headers['cache-control'],/no-store/);
+});
+
 test('unauthenticated API, application code and attachments are all guarded before reading', async () => {
   const handler = createHandler({ rootDir: await fixture(), environment: baseEnvironment, fetcher() { throw new Error('must not contact upstream'); } });
   for (const url of ['/api/research-state', '/api/work-bootstrap', '/work/app/index.html', '/work/app/taxonomy.js', '/work/app/assets/fixture.png']) {
