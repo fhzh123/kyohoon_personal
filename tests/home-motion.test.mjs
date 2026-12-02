@@ -53,3 +53,35 @@ test('the weather bubble stays dismissed after a menu preview and a late forecas
   assert.equal(bubble.hidden,true);
  } finally { w.close(); }
 });
+
+test('the owner’s appointment line replaces the weather line, whichever answer comes first',async()=>{
+ for(const planFirst of [true,false]){
+  const w=new JSDOM(homePage({authenticated:true,manageHome:true}),{url:'https://fixture.invalid/',runScripts:'outside-only'}).window;
+  try {
+   const pending={};
+   w.fetch=url=>new Promise(resolve=>{pending[String(url).startsWith('/api/home-plan')?'plan':'weather']=resolve;});
+   w.Image.prototype.decode=async()=>{};
+   w.eval(await readFile(new URL('../public/home.js',import.meta.url),'utf8'));
+   const bubble=w.document.querySelector('[data-desk-forecast]');
+   const date=w.document.querySelector('[data-desk-date]').dateTime;
+   const answers={
+    plan:()=>pending.plan({ok:true,json:async()=>({date,message:"오늘 19:00에 '친구 저녁' 일정이 있는데 그 시간쯤 비 예보가 있어요. 우산 챙기세요!"})}),
+    weather:()=>pending.weather({ok:true,json:async()=>({date,city:'서울',condition:'맑음',temperature:12,message:'내일은 맑대요.'})}),
+   };
+   for(const key of planFirst?['plan','weather']:['weather','plan']){answers[key]();await new Promise(resolve=>setImmediate(resolve));}
+   assert.match(bubble.textContent,/친구 저녁.*우산/);
+   assert.equal(bubble.hidden,false);
+  } finally { w.close(); }
+ }
+});
+
+test('visitors who are not the owner never ask for the appointment line',async()=>{
+ const w=new JSDOM(homePage({authenticated:true}),{url:'https://fixture.invalid/',runScripts:'outside-only'}).window;
+ try {
+  const asked=[];
+  w.fetch=url=>{asked.push(String(url));return new Promise(()=>{});};
+  w.Image.prototype.decode=async()=>{};
+  w.eval(await readFile(new URL('../public/home.js',import.meta.url),'utf8'));
+  assert.equal(asked.some(url=>url.startsWith('/api/home-plan')),false);
+ } finally { w.close(); }
+});

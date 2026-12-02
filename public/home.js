@@ -12,6 +12,8 @@
   const weatherSource = document.querySelector('[data-desk-weather-source]');
   const tomorrowLine = document.querySelector('[data-desk-weather-tomorrow]');
   let forecastDismissed = false;
+  // A line about the owner's own appointment wins over the weather line once it arrives.
+  let planShown = false;
   function dismissForecast() {
     forecastDismissed = true;
     forecastBubble.hidden = true;
@@ -20,7 +22,7 @@
   const showWeather = (line, message, hasData = false) => {
     weatherLine.textContent = line;
     weatherLine.hidden = false;
-    if (!forecastDismissed) {
+    if (!forecastDismissed && !planShown) {
       forecastBubble.textContent = message;
       forecastBubble.hidden = false;
     }
@@ -50,6 +52,26 @@
       showTomorrow(weather.tomorrow);
     })
     .catch(() => showWeather('서울 날씨를 불러오지 못했어요', '내일 예보를 아직 못 가져왔어요.'));
+
+  // Only the owner's page asks; the answer is private and never cached.
+  if (document.documentElement.hasAttribute('data-manage-home')) {
+    fetch('/api/home-plan', {credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout?.(10000)})
+      .then(response => response.ok ? response.json() : null)
+      .then(plan => {
+        if (plan?.date !== date.dateTime || typeof plan.message !== 'string' || !plan.message) return;
+        planShown = true;
+        // Phones get the short line, since the bubble sits over a small mascot there.
+        const narrow = window.matchMedia?.('(max-width: 580px)');
+        const showPlan = () => {
+          if (forecastDismissed) return;
+          forecastBubble.textContent = narrow?.matches && typeof plan.short === 'string' && plan.short ? plan.short : plan.message;
+          forecastBubble.hidden = false;
+        };
+        showPlan();
+        narrow?.addEventListener?.('change', showPlan);
+      })
+      .catch(() => {});
+  }
 
   const edit = document.querySelector('[data-desk-edit]');
   const dialog = document.querySelector('[data-desk-dialog]');
