@@ -84,7 +84,7 @@ test('settings save with a revision check', async () => {
   assert.equal(first.body.revision, null);
   // A row saved before the deadline settings existed reads back with them turned on.
   const old = {order: ['paper', 'personal', 'work'], colors: {...DEFAULT_CALENDAR_SETTINGS.colors, personal: 'violet'}};
-  const config = {...old, personalTags: DEFAULT_CALENDAR_SETTINGS.personalTags, deadlines: DEFAULT_CALENDAR_SETTINGS.deadlines};
+  const config = {...old, personalTags: DEFAULT_CALENDAR_SETTINGS.personalTags, deadlines: DEFAULT_CALENDAR_SETTINGS.deadlines, monthSort: 'calendar'};
   const saved = await call('PUT', '/api/calendar/settings', {config: old, expectedRevision: null});
   assert.equal(saved.status, 200);
   assert.deepEqual(saved.body.config, config);

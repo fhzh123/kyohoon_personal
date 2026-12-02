@@ -180,3 +180,58 @@ test('settings name the three Personal categories and colour the last two', asyn
     assert.deepEqual(puts[0].config.personalTags[2], {id: 't3', name: '친구', color: 'teal'});
   } finally { w.close(); }
 });
+
+test('a month cell stacks Personal, then Selectstar, then Paper unless Settings asks for time order', async () => {
+  const at = (h, m = 0) => new Date(2026, 10, 18, h, m).toISOString();
+  const ev = (id, cal, h) => ({id, uid: id, cal, title: id, allDay: false, start: at(h), end: at(h, 50), revision: 'r', editable: false});
+  const events = [ev('w13', 'work', 13), ev('p14', 'paper', 14), ev('w15', 'work', 15), ev('me19', 'personal', 19)];
+  const cell = async config => {
+    const w = new JSDOM(calendarPage(null), {url: 'https://fixture.invalid/calendar?view=month&date=2026-11-18', runScripts: 'outside-only'}).window;
+    w.matchMedia = () => ({matches: false});
+    w.fetch = async () => ({ok: true, json: async () => ({connected: false, calendars: [], fetchedAt: null, errors: [], store: {ready: true}, events, settings: {config, revision: null}})});
+    w.eval(await source('public/calendar/calendar-palette.js'));
+    w.eval(await source('public/calendar/calendar-data.js'));
+    w.eval(await source('public/calendar/calendar.js'));
+    await new Promise(r => setTimeout(r, 20));
+    try {
+      return [...w.document.querySelectorAll('.cal-month .cal-event[data-kind="chip"]')]
+        .filter(c => events.some(e => e.id === c.dataset.event))
+        .sort((a, b) => parseInt(a.style.gridRow) - parseInt(b.style.gridRow)).map(c => c.dataset.event);
+    } finally { w.close(); }
+  };
+  const {DEFAULT_CALENDAR_SETTINGS} = await import('../server/calendar/routes.mjs');
+  assert.deepEqual(await cell(DEFAULT_CALENDAR_SETTINGS), ['me19', 'w13', 'w15', 'p14']);
+  assert.deepEqual(await cell({...DEFAULT_CALENDAR_SETTINGS, order: ['paper', 'work', 'personal']}), ['p14', 'w13', 'w15', 'me19']);
+  assert.deepEqual(await cell({...DEFAULT_CALENDAR_SETTINGS, monthSort: 'time'}), ['w13', 'p14', 'w15', 'me19']);
+});
+
+test('settings switch the month view between calendar order and time order', async () => {
+  const {DEFAULT_CALENDAR_SETTINGS, validateCalendarSettings} = await import('../server/calendar/routes.mjs');
+  assert.equal(validateCalendarSettings({...DEFAULT_CALENDAR_SETTINGS, monthSort: 'time'}).monthSort, 'time');
+  assert.throws(() => validateCalendarSettings({...DEFAULT_CALENDAR_SETTINGS, monthSort: 'random'}), /월간 보기/);
+  const {monthSort, ...old} = DEFAULT_CALENDAR_SETTINGS;
+  assert.equal(validateCalendarSettings(old).monthSort, 'calendar', 'a row saved before the setting existed');
+  const w = new JSDOM('<div data-calendar-settings></div>', {url: 'https://fixture.invalid/settings', runScripts: 'outside-only'}).window;
+  const puts = [];
+  w.fetch = async (url, options = {}) => {
+    if (options.method === 'PUT') { const body = JSON.parse(options.body); puts.push(body); return {ok: true, json: async () => ({config: body.config, revision: '3f0c1f8e-2b8a-4c43-9d55-0f0f0f0f0f0f'})}; }
+    return {ok: true, json: async () => ({config: DEFAULT_CALENDAR_SETTINGS, revision: null, defaults: DEFAULT_CALENDAR_SETTINGS, deadlineCatalog: null})};
+  };
+  w.eval(await source('public/calendar/calendar-palette.js'));
+  w.eval(await source('public/calendar/calendar-settings.js'));
+  await new Promise(r => setTimeout(r, 20));
+  const d = w.document;
+  const preview = () => [...d.querySelectorAll('.cal-set-cell .cal-set-chip')].map(c => c.textContent);
+  try {
+    assert.equal(d.querySelector('[name="month-sort"]:checked').value, 'calendar');
+    assert.deepEqual(preview(), ['19:00Personal', '13:00Selectstar', '15:00Selectstar', '14:00Paper']);
+    const time = d.querySelector('[name="month-sort"][value="time"]');
+    time.checked = true;
+    time.dispatchEvent(new w.Event('change', {bubbles: true}));
+    assert.deepEqual(preview(), ['13:00Selectstar', '14:00Paper', '15:00Selectstar', '19:00Personal']);
+    assert.equal(d.activeElement, d.querySelector('[name="month-sort"][value="time"]'));
+    d.querySelector('[data-cal-save]').click();
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(puts[0].config.monthSort, 'time');
+  } finally { w.close(); }
+});

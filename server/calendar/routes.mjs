@@ -23,7 +23,10 @@ export const PALETTE_KEYS = ['green', 'cobalt', 'navy', 'amber', 'red', 'violet'
 export const PERSONAL_TAGS = ['t1', 't2', 't3'];
 export const DEFAULT_PERSONAL_TAGS = [{id: 't1', name: '기본'}, {id: 't2', name: '기념일', color: 'pink'}, {id: 't3', name: '약속', color: 'navy'}];
 // `deadlines`: AI conference deadlines added to Paper (server/calendar/deadlines.mjs).
-export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, personalTags: DEFAULT_PERSONAL_TAGS, deadlines: DEFAULT_DEADLINE_SETTINGS};
+// `monthSort`: how a day's timed events stack in the month view. 'calendar' groups them by the
+// order above (time order inside each calendar); 'time' ignores the order and goes by start time.
+export const MONTH_SORTS = ['calendar', 'time'];
+export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, personalTags: DEFAULT_PERSONAL_TAGS, deadlines: DEFAULT_DEADLINE_SETTINGS, monthSort: 'calendar'};
 
 const CACHE_MS = 5 * 60e3;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -97,7 +100,10 @@ export function validateCalendarSettings(value) {
     out[id] = colors[id];
   }
   const deadlines = cleanDeadlineSettings(value.deadlines, () => fail('학회 마감 연동 설정을 확인해 주세요.'));
-  return {order: [...order], colors: out, personalTags: cleanPersonalTags(value.personalTags), deadlines};
+  // A row saved before this setting existed sorts by calendar, the default.
+  const monthSort = value.monthSort ?? DEFAULT_CALENDAR_SETTINGS.monthSort;
+  if (!MONTH_SORTS.includes(monthSort)) throw fail('월간 보기 정렬을 확인해 주세요.');
+  return {order: [...order], colors: out, personalTags: cleanPersonalTags(value.personalTags), deadlines, monthSort};
 }
 /** Names and colours of the three Personal categories. A row saved before they existed gets the defaults. */
 export function cleanPersonalTags(value) {

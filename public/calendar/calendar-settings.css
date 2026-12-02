@@ -55,6 +55,24 @@ html[data-theme="dark"] .cal-set-color span { background: var(--sw-dark); }
 }
 .cal-set-chip b { font-size: .75rem; font-weight: 500; color: var(--c-ink); }
 
+/* 월간 보기 정렬: two choices beside one month cell that shows what each does. */
+.cal-set-sort { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--k-line); }
+.cal-set-sort h3 { font-size: 1rem; font-weight: 650; }
+.cal-set-sort > .paper-subtle { margin: 6px 0 14px; max-width: 620px; line-height: 1.55; word-break: keep-all; }
+.cal-set-sort-body { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; }
+.cal-set-sort-options { display: grid; gap: 8px; flex: 1 1 320px; max-width: 460px; min-width: 0; }
+.cal-set-radio { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--k-line); border-radius: 10px; cursor: pointer; }
+.cal-set-radio:has(input:checked) { border-color: var(--k-ink); }
+/* Stronger than the shared .paper-main input rule, which would stretch the radio into a text field. */
+.cal-set-sort .cal-set-radio input[type="radio"][name] { width: 16px; height: 16px; min-height: 0; margin: 2px 0 0; padding: 0; border: 0; border-radius: 50%; background: none; accent-color: var(--k-ink); cursor: pointer; flex: none; }
+.cal-set-radio span { display: grid; gap: 3px; min-width: 0; }
+.cal-set-radio b { font-size: .9375rem; font-weight: 600; }
+.cal-set-radio small { font-size: .8125rem; color: var(--k-graphite); line-height: 1.45; word-break: keep-all; }
+.cal-set-sort .cal-set-preview { margin-top: 0; flex: 0 1 200px; min-width: 160px; }
+.cal-set-sort .cal-set-preview > .cal-set-cell { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 8px; border: 1px solid var(--k-line); border-radius: 10px; }
+.cal-set-cell .cal-set-chip { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; border-radius: 6px; font-size: .75rem; white-space: nowrap; overflow: hidden; }
+.cal-set-cell .cal-set-chip b { font-variant-numeric: tabular-nums; }
+
 .cal-set-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin-top: 28px; }
 .cal-set-actions .paper-btn:disabled { opacity: .45; cursor: default; transform: none; }
 

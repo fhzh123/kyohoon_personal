@@ -216,7 +216,9 @@
       let cells = '', chips = '';
       for (let c = 0; c < 7; c++) {
         const d = addDays(ws, c);
+        // The week's list is in time order; by default a cell groups it by calendar order from Settings.
         const timed = list.filter(e => !isSpan(e) && sameDay(e.start, d));
+        if (config.monthSort !== 'time') timed.sort((a, b) => rank(a.cal) - rank(b.cal) || byStart(a, b));
         const free = Array.from({length: MONTH_LINES}, (_, i) => i).filter(i => !used[c].has(i));
         const total = timed.length + hiddenCount[c];
         const room = total > free.length ? free.length - 1 : free.length;

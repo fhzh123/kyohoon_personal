@@ -1,4 +1,4 @@
-/* Settings > 캘린더: the order of the calendars, the colour of each one, the three Personal categories,
+/* Settings > 캘린더: the order of the calendars, the colour of each one, how the month view sorts a day, the three Personal categories,
    and which AI conference deadlines are added to Paper. Saved for the site owner; the Calendar page reads it on every load. */
 (() => {
   'use strict';
@@ -64,11 +64,32 @@
     </section>`;
   }
 
+  // Month view: a day's timed events grouped by the calendar order above, or in plain time order.
+  // The preview is one month cell with the same four events, so the choice shows what it does.
+  const SORT_SAMPLE = [{cal: 'personal', at: '19:00'}, {cal: 'work', at: '13:00'}, {cal: 'paper', at: '14:00'}, {cal: 'work', at: '15:00'}];
+  function sortSection() {
+    const mode = draft.monthSort === 'time' ? 'time' : 'calendar';
+    const rank = id => draft.order.indexOf(id);
+    const sample = SORT_SAMPLE.slice().sort((a, b) => (mode === 'time' ? 0 : rank(a.cal) - rank(b.cal)) || a.at.localeCompare(b.at) || rank(a.cal) - rank(b.cal));
+    const option = (value, label, help) => `<label class="cal-set-radio"><input type="radio" name="month-sort" value="${value}"${mode === value ? ' checked' : ''}><span><b>${label}</b><small>${help}</small></span></label>`;
+    return `<section class="cal-set-sort" aria-labelledby="cal-set-sort-title">
+      <h3 id="cal-set-sort-title">월간 보기 정렬</h3>
+      <p class="paper-subtle">월간 달력의 하루 칸에 시간이 정해진 일정을 어떤 순서로 쌓을지 고릅니다.</p>
+      <div class="cal-set-sort-body">
+        <div class="cal-set-sort-options" role="radiogroup" aria-label="월간 보기 정렬">
+          ${option('calendar', '캘린더 순서대로', `${draft.order.map(id => esc(palette.names[id])).join(', ')} 순서로 묶고, 같은 캘린더 안에서는 시간순`)}
+          ${option('time', '시간순으로만', '캘린더와 상관없이 시작 시간이 이른 일정부터')}
+        </div>
+        <div class="cal-set-preview" aria-label="미리보기"><span class="cal-set-preview-label">하루 칸 미리보기</span><div class="cal-set-cell">${sample.map(x => `<span class="cal-set-chip" data-cal="${x.cal}"><b>${x.at}</b>${esc(palette.names[x.cal])}</span>`).join('')}</div></div>
+      </div>
+    </section>`;
+  }
+
   function render(focus) {
     root.innerHTML = `<ol class="cal-set-list" aria-label="캘린더 순서">${draft.order.map(row).join('')}</ol>
       <ul class="cal-set-list cal-set-extra">${row('holiday', null)}</ul>
+      ${sortSection()}
       ${tagSection()}
-      <div class="cal-set-preview" aria-label="미리보기"><span class="cal-set-preview-label">같은 시각에 겹친 일정</span><div>${draft.order.map(id => `<span class="cal-set-chip" data-cal="${id}"><b>10:00</b>${esc(palette.names[id])}</span>`).join('')}</div></div>
       ${deadlineSection()}
       <div class="cal-set-actions"><button type="button" class="paper-btn primary" data-cal-save${changed() && namesOk() ? '' : ' disabled'}>저장</button><button type="button" class="paper-btn" data-cal-reset>기본값으로</button><span class="paper-subtle" role="status" data-cal-status>${changed() ? '저장하지 않은 변경이 있습니다.' : ''}</span></div>`;
     palette.apply(draft);
@@ -116,6 +137,7 @@
   root.addEventListener('change', event => {
     const t = event.target;
     if (t.matches('[data-dl-enabled]')) { draft.deadlines.enabled = t.checked; return render('[data-dl-enabled]'); }
+    if (t.name === 'month-sort') { draft.monthSort = t.value; return render(`[name="month-sort"][value="${t.value}"]`); }
     for (const [attr, key] of [['dlConf', 'hiddenConferences'], ['dlKind', 'hiddenKinds']]) {
       const id = t.dataset[attr];
       if (!id) continue;
