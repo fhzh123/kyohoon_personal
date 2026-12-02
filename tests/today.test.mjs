@@ -146,3 +146,26 @@ test('isOnDay treats the all-day end as exclusive and timed events by overlap', 
   assert.equal(isOnDay(timed('2026-11-30T14:00:00Z', '2026-11-30T15:00:00Z'), day, start, end), false, 'ends at midnight Korea time');
   assert.equal(isOnDay(timed('2026-11-30T14:00:00Z', '2026-11-30T16:00:00Z'), day, start, end), true, 'runs past midnight');
 });
+
+test('a quick link shows the mark of its site instead of the address', async () => {
+  const {readFile, access} = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/today/today.js', import.meta.url), 'utf8');
+  const body = source.match(/function linkSite\(url\) \{[\s\S]*?\n  \}\n/)[0];
+  const linkSite = new Function(body + 'return linkSite;')();
+  const kind = url => linkSite(url).kind;
+  assert.equal(kind('https://app.notion.com/p/abc'), 'notion');
+  assert.equal(kind('https://www.notion.so/x'), 'notion');
+  assert.equal(kind('https://team.notion.site/x'), 'notion');
+  assert.equal(kind('notion://www.notion.so/x'), 'notion');
+  assert.equal(kind('https://infra.selectstar.ai/board'), 'selectstar');
+  assert.equal(kind('https://selectstar.notion.site/x'), 'notion', 'a Notion page wins over the company name');
+  assert.equal(kind('https://notnotion.com/x'), 'web');
+  assert.equal(kind('https://github.com/fhzh123'), 'github');
+  assert.equal(kind('https://gist.github.com/x'), 'github');
+  assert.equal(kind('https://fhzh123.github.io/x'), 'github');
+  assert.equal(kind('https://notgithub.com/x'), 'web');
+  assert.deepEqual(linkSite('https://www.gitlab.com/x'), {kind: 'web', name: 'gitlab.com'});
+  await access(new URL('../public/icons/notion.svg', import.meta.url));
+  await access(new URL('../public/icons/selectstar-mark.png', import.meta.url));
+  await access(new URL('../public/icons/github.svg', import.meta.url));
+});
