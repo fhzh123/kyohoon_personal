@@ -5,11 +5,15 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {homePage,workPage,demosPage,personalPage} from '../views/pages.mjs';
 const source=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-test('four home destinations preserve existing poses; tools use unique illustrations',()=>{
+test('all home destinations and tools use unique illustrations',()=>{
  const d=new JSDOM(homePage()).window.document;
  assert.deepEqual([...d.querySelectorAll('.home-spaces a')].map(a=>a.getAttribute('href')),['/today','/calendar','/work','/paper','/resume','/personal']);
- // Today and Calendar come before the four spaces; signed-out visitors see both so they can sign in from there. They have no pose.
- const poses=[...d.querySelectorAll('.home-spaces a[data-pose]')].map(a=>a.dataset.pose);assert.equal(new Set(poses).size,4,'each space has its own mascot pose');
+ const links=[...d.querySelectorAll('.home-spaces a')];
+ const poses=links.map(link=>link.dataset.pose);
+ assert.ok(poses.every(Boolean),'each destination has a mascot pose');
+ assert.equal(new Set(poses).size,links.length,'each destination has a different mascot pose');
+ assert.equal(links[0].dataset.pose,'/mascot/today-planner.png');
+ assert.equal(links[1].dataset.pose,'/mascot/calendar-planner.png');
  for(const pose of poses)assert.ok(existsSync(new URL('../public'+pose,import.meta.url)),pose);
  assert.ok(!poses.includes(d.querySelector('[data-default-pose]').getAttribute('src')),'the resting pose differs from every space pose');
  const hub=new JSDOM(workPage({mode:'supabase',role:'editor'})).window.document;
