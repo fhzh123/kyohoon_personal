@@ -2759,10 +2759,14 @@ body[data-work-shell]:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { backgroun
 }
 .ws-foot-status .save-dot:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: var(--ws-faint)
 }
+.ws-site .ws-site-open:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { border: 1px solid var(--bar-rule); background: transparent; color: var(--bar-ink)
+}
+.ws-site .ws-site-open:hover:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: color-mix(in srgb, var(--bar-ink) 6%, transparent)
+}
+.ws-site .ws-site-open:focus-visible:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { outline: 2px solid var(--bar-blue)
+}
 @media (min-width: 901px) {
 html[data-theme] body[data-work-shell] .ws-app .ws-sidebar:not(#ws-side):not(#ws-side2):not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: transparent
-}
-html.ws-side-closed[data-theme] body[data-work-shell] .ws-topbar:not(#ws-side):not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: none; border: 0
 }
 }
 body[data-work-shell] .ws-topbar:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: var(--ws-topbar); border-bottom: 1px solid var(--ws-line)

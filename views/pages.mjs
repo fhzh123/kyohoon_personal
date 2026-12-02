@@ -1,6 +1,6 @@
 import {canAccessMarkdown, isSelectstarReader, canManageHomeSettings} from '../server/policy.mjs';
 import {spaceNavigation, siteSpaces} from './navigation.mjs';
-import {workSidebar, workTopbar, WORK_SHELL_ASSETS, WORK_SECTIONS} from './work-shell.mjs';
+import {workSidebar, workTopbar, shellIcon, WORK_SHELL_ASSETS, WORK_SECTIONS} from './work-shell.mjs';
 import {markdownHead, markdownEditorMain, markdownTail, markdownGate} from './markdown-editor.mjs';
 const uiIcon = name => `<img class="ui-icon" src="/icons/ui-${name}.svg" width="18" height="18" alt="" aria-hidden="true">`;
 const themeButton = () => `<a class="theme-toggle theme-toggle--icon space-nav-button" href="/settings" data-global-settings aria-label="설정" title="설정">${uiIcon('settings')}</a>`;
@@ -168,7 +168,9 @@ function privateHeader(back = '/', section = '', access = null) {
 // server fills it in on every request; static pages leave an empty marker for it.
 export function workSiteBar(access, next = '/work') {
   const header = access ? privateHeader('/work', 'work', access) : publicHeader('work', loginButton('/login?next=' + encodeURIComponent(next)));
-  return `<div class="ws-site site-frame">${header}</div>`;
+  // Open-sidebar button, shown beside the wordmark only while the sidebar is folded on a wide screen.
+  const open = `<button class="ws-site-open" type="button" data-ws-toggle aria-controls="ws-sidebar" aria-expanded="false" aria-label="사이드바 열기" title="사이드바 열기 (Ctrl+\\)">${shellIcon('panel')}</button>`;
+  return `<div class="ws-site site-frame">${header.replace(/<\/header>$/, () => open + '</header>')}</div>`;
 }
 export function withWorkSiteBar(html, access, next) {
   // scripts/sync-work-shell.mjs --check (run by the build) makes sure the marker is there.

@@ -69,7 +69,7 @@
   // On narrow screens the sidebar is a drawer and the button opens it.
   const STATE = 'kyohoon-work-sidebar', root = document.documentElement;
   const scrim = document.querySelector('.ws-scrim'), toggles = [...document.querySelectorAll('[data-ws-toggle]')];
-  const toggle = document.querySelector('.ws-topbar [data-ws-toggle]'), folder = sidebar.querySelector('.ws-fold');
+  const toggle = document.querySelector('.ws-topbar [data-ws-toggle]'), opener = document.querySelector('.ws-site-open'), folder = sidebar.querySelector('.ws-fold');
   const narrow = matchMedia('(max-width: 900px)');
   function label() {
     const open = narrow.matches ? document.body.classList.contains('ws-drawer-open') : !root.classList.contains('ws-side-closed');
@@ -85,7 +85,7 @@
     try { localStorage.setItem(STATE, closed ? 'closed' : 'open'); } catch {}
     label();
     // Keep focus on a visible button: the open button when folded, the fold button when open.
-    if (document.activeElement?.matches('[data-ws-toggle]')) (closed ? toggle : folder)?.focus();
+    if (document.activeElement?.matches('[data-ws-toggle]')) (closed ? opener : folder)?.focus();
   }
   function openDrawer() {
     document.body.classList.add('ws-drawer-open'); if (scrim) scrim.hidden = false;

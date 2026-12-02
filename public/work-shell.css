@@ -70,6 +70,13 @@ body[data-work-shell] .ws-app > .workspace, body[data-work-shell] .ws-main { mar
 .ws-foot-status .save-dot { width: 6px; height: 6px; margin-top: 6px; border-radius: 50%; background: var(--ws-faint); flex: none; }
 @media (max-height: 820px) { .ws-foot-mascot { display: none; } }
 
+/* Open-sidebar button inside the menu bar (hidden unless the sidebar is folded). */
+.ws-site .ws-site-open { display: none; position: absolute; left: 175px; top: 50%; transform: translateY(-50%); box-sizing: border-box; width: 40px; height: 40px; padding: 0; place-items: center; border: 1px solid var(--bar-rule); border-radius: 10px; background: transparent; color: var(--bar-ink); cursor: pointer; }
+.ws-site .ws-site-open:hover { background: color-mix(in srgb, var(--bar-ink) 6%, transparent); }
+.ws-site .ws-site-open:focus-visible { outline: 2px solid var(--bar-blue); outline-offset: 2px; }
+.ws-site .ws-site-open .ws-icon { width: 18px; height: 18px; }
+@media (max-width: 900px) { html.ws-side-closed .ws-site .ws-site-open { display: none; } }
+
 /* Site menu bar: the same one every other page opens with (site-bar.css), above
    the sidebar and the breadcrumb bar. It scrolls away; on wide screens the
    sidebar grows into the space it leaves (work-shell.js sets the two sizes). */
@@ -97,12 +104,11 @@ html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces 
   html.ws-side-closed body[data-work-shell] .ws-app .ws-sidebar { display: none; }
   html.ws-side-closed body[data-work-shell] .ws-topbar:not(#ws-side),
   html.ws-side-closed body[data-work-shell] :is(.ws-content, .workspace > .page-content):not(#ws-side) { padding-left: 0; }
-  /* No breadcrumb bar on wide screens: the menu bar and the sidebar already say
-     where you are. It comes back only as the open-sidebar button while folded. */
+  /* No breadcrumb bar on wide screens: the menu bar and the sidebar already say where
+     you are. While folded, the open-sidebar button sits beside the wordmark instead,
+     so nothing takes a row of its own above the page. */
   html[data-theme] body[data-work-shell] .ws-topbar:not(#ws-side) { display: none; }
-  html.ws-side-closed[data-theme] body[data-work-shell] .ws-topbar:not(#ws-side) { display: flex; position: static; height: auto; padding: 18px 0 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  html.ws-side-closed body[data-work-shell] .ws-topbar > :not([data-ws-toggle]) { display: none; }
-  html.ws-side-closed body[data-work-shell] .ws-topbar + :is(.ws-content, .page-content) { padding-top: 14px; }
+  html.ws-side-closed .ws-site .ws-site-open { display: inline-grid; }
 }
 
 /* Breadcrumb bar */
