@@ -156,13 +156,28 @@ export function createHandler({localPreview = false, rootDir = root, environment
     }
     return {workspace,taxonomySource,legacySeed,context:{mode:access.mode,storageKey:`kyohoon-work-${access.mode}-${access.userId}`,role:isSelectstarReader(access)?'reader':access.role}};
   }
-  async function serveFile(req,res,base,relative) {
+  async function serveFile(req,res,base,relative,headersFor) {
     const safe = safeRelativePath(relative);
     if (safe === null) return send(res,404,{error:'찾을 수 없습니다.'});
     const resolved = path.resolve(base,safe);
     if (resolved !== base && !resolved.startsWith(base+path.sep)) return send(res,404,{error:'찾을 수 없습니다.'});
-    try { const data = await readFile(resolved); return send(res,200,req.method === 'HEAD' ? '' : data,mime[path.extname(resolved)] || 'application/octet-stream'); }
-    catch { return send(res,404,{error:'찾을 수 없습니다.'}); }
+    let data;
+    try { data = await readFile(resolved); } catch { return send(res,404,{error:'찾을 수 없습니다.'}); }
+    return send(res,200,req.method === 'HEAD' ? '' : data,mime[path.extname(resolved)] || 'application/octet-stream',headersFor?.(data) || {});
+  }
+  // Research journal code and styles carry a hash of their content in ?v=, so this browser may keep
+  // them (privately) until the content changes. Logging out clears the browser cache.
+  const workAssetVersions=new Map();
+  const workAssetVersion=async name=>{
+    // Deployed files never change, so hash each one once; the local server rereads them while you edit.
+    if(!environment.VERCEL)workAssetVersions.delete(name);
+    if(!workAssetVersions.has(name))workAssetVersions.set(name,readFile(path.join(rootDir,'work/app',name)).then(contentVersion,()=>null));
+    return workAssetVersions.get(name);
+  };
+  async function versionWorkAssets(html){
+    const names=[...new Set([...html.matchAll(/(?:href|src)="([a-z0-9][a-z0-9.-]*\.(?:css|js))\?v=[^"]*"/g)].map(m=>m[1]))];
+    const versions=new Map(await Promise.all(names.map(async name=>[name,await workAssetVersion(name)])));
+    return html.replace(/((?:href|src)=")([a-z0-9][a-z0-9.-]*\.(?:css|js))\?v=[^"]*"/g,(all,lead,name)=>versions.get(name)?`${lead}${name}?v=${versions.get(name)}"`:all);
   }
   const handleDemos=demoRoutes({authorize,send,rootDir});
   const handleTeamResources=teamResourceRoutes({authorize,authFetch,bearer,redirect,rootDir,send});
@@ -341,7 +356,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
         res.setHeader('Server-Timing',authTiming);
         if (pathname === '/work/app/index.html' && ['GET','HEAD'].includes(req.method)) {
           const dataStart=performance.now();
-          const [html,value]=await Promise.all([readFile(path.join(rootDir,'work/app/index.html'),'utf8'),bootstrapEnvelope(access)]);
+          const [html,value]=await Promise.all([readFile(path.join(rootDir,'work/app/index.html'),'utf8').then(versionWorkAssets),bootstrapEnvelope(access)]);
           // Escape script delimiters before embedding confidential JSON in an authorized response.
           const json=JSON.stringify(value).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
           const document=withWorkSiteBar(html,access,pathname).replace('<!--WORK_INITIAL_DATA-->',()=>`<script id="work-initial-data" type="application/json">${json}</script>`);
@@ -388,7 +403,8 @@ export function createHandler({localPreview = false, rootDir = root, environment
           return send(res,200,Buffer.from(await result.arrayBuffer()),mime[path.extname(safe)]||'application/octet-stream');
         }
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
-        return serveFile(req,res,path.join(rootDir,'work/app'),relative);
+        const requested=requestUrl.searchParams.get('v');
+        return serveFile(req,res,path.join(rootDir,'work/app'),relative,data=>requested&&requested===contentVersion(data)?{'Cache-Control':'private, max-age=31536000, immutable'}:null);
       }
       if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
       if (pathname === '/') {
@@ -417,6 +433,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
     }
   };
 }
+function contentVersion(data) { return createHash('sha256').update(data).digest('hex').slice(0,12); }
 function decodeCookie(value) { try{return decodeURIComponent(value);}catch{return '';} }
 function secureEqual(a,b) { const left=Buffer.from(a||''); const right=Buffer.from(b||''); return left.length===right.length && timingSafeEqual(left,right); }
 function sameOrigin(req,environment) {
