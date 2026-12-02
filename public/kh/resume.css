@@ -30,7 +30,7 @@ html[data-theme] body[data-typography="resume"] #root :is(.text-gray-300, .text-
 
 /* ── Header: brand left, actions right, no box ─────────────────────────────── */
 html[data-theme] body[data-typography="resume"] #root .resume-topbar {
-  max-width: 80rem;
+  max-width: 1587px; /* site width 1707px minus the 60px gutters */
   margin-bottom: clamp(20px, 3vw, 36px);
   padding: 0 0 clamp(16px, 2vw, 22px);
   background: transparent;
@@ -95,7 +95,7 @@ html[data-theme] body[data-typography="resume"] #root .resume-language:has(#en-l
 
 /* ── Two columns ───────────────────────────────────────────────────────────── */
 html[data-theme] body[data-typography="resume"] #root .resume-topbar + div {
-  max-width: 80rem;
+  max-width: 1587px; /* site width 1707px minus the 60px gutters */
   gap: var(--r-gap);
   align-items: flex-start;
 }
@@ -355,7 +355,7 @@ html[data-theme] body[data-typography="resume"] #root .h-\[615px\] > .flex.justi
 
 /* Footer. */
 html[data-theme] body[data-typography="resume"] #root .resume-shell > footer {
-  max-width: 80rem;
+  max-width: 1587px; /* site width 1707px minus the 60px gutters */
   margin-top: clamp(32px, 5vw, 56px);
   padding: 18px 0 8px;
   border-top: 1px solid var(--k-line);

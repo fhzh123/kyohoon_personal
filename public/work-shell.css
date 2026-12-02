@@ -15,10 +15,10 @@ html[data-theme="dark"] {
 }
 
 body[data-work-shell] { margin: 0; background: var(--ws-bg); color: var(--ws-ink); font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
-/* The shell sits in the same frame as the site menu bar (site-bar.css: 1408px with a
+/* The shell sits in the same frame as the site menu bar (site-bar.css: 1707px with a
    20 to 60px gutter), so the sidebar starts under the wordmark and the page ends
    under the log out button on every screen width. */
-body[data-work-shell] .ws-app { display: grid; grid-template-columns: var(--ws-side-width) minmax(0, 1fr); min-height: 100vh; box-sizing: border-box; width: min(100%, var(--site-width, 1408px)); max-width: none; margin: 0 auto; padding: 0 var(--site-gutter, clamp(20px, 4vw, 60px)); }
+body[data-work-shell] .ws-app { display: grid; grid-template-columns: var(--ws-side-width) minmax(0, 1fr); min-height: 100vh; box-sizing: border-box; width: min(100%, var(--site-width, 1707px)); max-width: none; margin: 0 auto; padding: 0 var(--site-gutter, clamp(20px, 4vw, 60px)); }
 body[data-work-shell] .ws-app > .workspace, body[data-work-shell] .ws-main { margin: 0; min-width: 0; width: auto; display: block; }
 .ws-icon { width: 18px; height: 18px; flex: none; display: block; }
 
