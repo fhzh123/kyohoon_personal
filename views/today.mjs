@@ -23,7 +23,7 @@ export function todayPage(access) {
     <div class="td-date">
       <div class="td-date-title">
         <h1 data-td-title><span class="td-day-num" data-td-daynum></span><span class="td-day-name" data-td-dayname></span></h1>
-        <img class="td-mascot" src="/mascot/today-planner.png" alt="" width="84" height="84" decoding="async">
+        <img class="td-mascot" src="/mascot/today-planner.webp" alt="" width="84" height="84" decoding="async">
       </div>
       <ol class="td-week" aria-label="이번 주" data-td-week></ol>
     </div>

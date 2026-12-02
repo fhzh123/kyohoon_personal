@@ -23,7 +23,7 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 
 <script src="/theme.js?v=20261129-1"></script><script src="/loading.js?v=20261202-l1" defer></script>
 
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="stylesheet" href="/typography.css?v=20261112-1">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css"><link rel="stylesheet" href="/typography.css?v=20261112-1">
 <link rel="stylesheet" href="/taste.css?v=20261113-1"><link rel="stylesheet" href="/assets/taste/motion/motion.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script type="module" src="/assets/taste/motion/motion.js"></script>
@@ -94,7 +94,7 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
         <p class="desk-forecast" data-desk-forecast hidden></p>
         <div class="desk-horizon" aria-hidden="true"></div><div class="desk-plinth" aria-hidden="true"></div>
         <button class="desk-mascot" type="button" aria-label="마스코트 콕 찌르기" data-desk-poke disabled>
-          <img class="home-pose" src="/mascot/original.png" width="512" height="512" alt="" fetchpriority="high" data-default-pose>
+          <img class="home-pose" src="/mascot/original.webp" width="512" height="512" alt="" fetchpriority="high" data-default-pose>
           <span class="desk-poke-feedback" aria-hidden="true" hidden>콕!</span>
         </button>
         <span class="desk-announce" role="status" data-desk-announce></span>
@@ -126,7 +126,7 @@ export function loginPage({configured, preview, message = '', next = '/'}) {
   return shell('로그인', `
 <div class="login-shell"><header class="site-header">${brand()}<div class="header-actions">${spaceNavigation()}${themeButton()}</div></header>
 <main id="main" class="login-main hero" data-enter aria-labelledby="login-title">
-  <div class="login-art hero-text"><p class="login-eyebrow">Kyohoon Jin</p><h1 id="login-title">로그인이<br>필요합니다.</h1><div class="auth-mascot auth-mascot--login"><img src="/mascot/login-mascots.png" alt="키 카드를 들고 안내하는 마스코트" width="1920" height="819"></div></div>
+  <div class="login-art hero-text"><p class="login-eyebrow">Kyohoon Jin</p><h1 id="login-title">로그인이<br>필요합니다.</h1><div class="auth-mascot auth-mascot--login"><img src="/mascot/login-mascots.webp" alt="키 카드를 들고 안내하는 마스코트" width="1920" height="819"></div></div>
   <section class="login-card" aria-labelledby="form-title"><div class="login-card-heading"><span class="login-symbol" aria-hidden="true">${uiIcon('log-in')}</span><h2 id="form-title">로그인</h2><p class="muted">이메일과 비밀번호를 입력해 주세요.</p></div>
   ${message ? `<p class="notice error" role="alert">${escapeHtml(message)}</p>` : ''}
   ${!configured ? '<p class="notice" role="status">지금은 로그인을 이용할 수 없습니다. 관리자에게 문의해 주세요.</p>' : ''}
@@ -143,7 +143,7 @@ export function loginPage({configured, preview, message = '', next = '/'}) {
 </main>${footer()}</div>
 <dialog id="account-help" closedby="any" class="contact-dialog" aria-labelledby="contact-title" aria-describedby="contact-description">
  <div class="contact-content"><button class="dialog-close" type="button" data-contact-close aria-label="문의 안내 닫기">×</button>
- <div class="auth-mascot auth-mascot--support" aria-hidden="true"><img src="/mascot/login-mascots.png" alt="" width="1920" height="819"></div>
+ <div class="auth-mascot auth-mascot--support" aria-hidden="true"><img src="/mascot/login-mascots.webp" alt="" width="1920" height="819"></div>
  <h2 id="contact-title">계정 도움이 필요하신가요?</h2><p id="contact-description">비밀번호를 잊으셨다면<br>아래 연락처로 관리자에게 직접 문의해 주세요.</p>
  <div class="contact-methods"><div class="contact-qr"><div class="qr-frame"><img src="https://i.ibb.co/VYhm8hmW/image.png" alt="관리자 카카오톡 QR코드" width="164" height="164"></div><strong>카카오톡으로 문의</strong><p>카카오톡 앱으로 QR코드를 스캔해 주세요.</p></div>
  <div class="contact-email"><span>관리자 이메일</span><a href="mailto:fhzh@naver.com">fhzh@naver.com</a><button type="button" class="btn" data-copy-email>이메일 주소 복사</button><p class="copy-status" role="status" aria-live="polite"></p></div></div>
@@ -205,10 +205,10 @@ export function workPage(access) {
   const local = access.mode === 'local';
   const cards = [
     {kicker:'연구 관리', title:'연구일지', image:'journal.webp', description:'연구 로드맵과 L3 연구축을 세우고<br>연구 노트를 함께 남깁니다.', meta:subMenu('research'), href:'/work/app/index.html', action:'연구일지 열기'},
-    {kicker:'팀 운영', title:'팀 리소스', image:'team-resources.png', description:'주간 기록으로 팀원별 과업 배분과<br>월별 변화를 봅니다.', meta:subMenu('team'), href:'/work/team-resources', action:'과업 배분 보기'},
+    {kicker:'팀 운영', title:'팀 리소스', image:'team-resources.webp', description:'주간 기록으로 팀원별 과업 배분과<br>월별 변화를 봅니다.', meta:subMenu('team'), href:'/work/team-resources', action:'과업 배분 보기'},
     {kicker:'시연', title:'데모', image:'demo.webp', description:'연구 결과를 바로 보여 줄 수 있는<br>데모를 새 창에서 엽니다.', meta:subMenu('demos'), href:'/work/demos', action:'데모 선택하기'},
     {kicker:'예산', title:'품의 사용내역', image:'expenses.webp', description:'월별 카드 내역과 품의별 예산을<br>한눈에 확인합니다.', meta:subMenu('expenses'), href:'/work/expenses/', action:'품의 분석 열기'},
-    {kicker:'협의', title:'노사협의회', image:'labor-council.png', description:'구글 스프레드시트와 연동할<br>노사협의회 공간입니다.', meta:'<span class="pending-label">공사 중</span>', href:'/work/council', action:'노사협의회 열기'},
+    {kicker:'협의', title:'노사협의회', image:'labor-council.webp', description:'구글 스프레드시트와 연동할<br>노사협의회 공간입니다.', meta:'<span class="pending-label">공사 중</span>', href:'/work/council', action:'노사협의회 열기'},
   ];
   const note = `${spaceStatus(access)}${local ? '<p class="space-notice">개발 미리보기입니다. 연구일지 변경은 이 프로젝트 사본에 저장되며 Supabase와 동기화되지 않습니다.</p>' : ''}`;
   return shell('Selectstar', spaceHub({
@@ -222,7 +222,7 @@ export function personalPage(access) {
   const header = access ? privateHeader('/personal', 'personal', access) : publicHeader('personal', loginButton('/login?next=%2Fpersonal'));
   const cards = [
     {kicker:'기록', title:'여행의 흔적', image:'travel-globe.webp', description:'다녀온 곳의 사진과 이야기를<br>지구본 위에 남깁니다.', meta:'지구본 · 여행 기록', href:'/personal/travel', action:'여행 기록 보기'},
-    {kicker:'컬렉션', title:'갤러리', image:'gallery.png', description:'마스코트의 다양한 모습을<br>둘러보고 내려받습니다.', meta:'모아보기 · 8방향 · 걷는 모습', href:'/personal/gallery', action:'갤러리 보기'},
+    {kicker:'컬렉션', title:'갤러리', image:'gallery.webp', description:'마스코트의 다양한 모습을<br>둘러보고 내려받습니다.', meta:'모아보기 · 8방향 · 걷는 모습', href:'/personal/gallery', action:'갤러리 보기'},
     {kicker:'글쓰기', title:'마크다운 에디터', image:'markdown-editor.webp', description:'마크다운으로 글을 쓰고<br>모양을 바로 확인합니다.', meta:canAccessMarkdown(access) ? '폴더 · 나란히 보기 · PDF 내보내기' : 'Owner 전용', href:'/personal/markdown', action:'마크다운 에디터 열기'},
   ];
   return shell('Personal', spaceHub({
@@ -254,7 +254,7 @@ export function accessDeniedPage({markdown = false, calendar = false, today = fa
       <p>${description}</p>
       <a class="btn btn--primary" href="${back}">${backLabel}</a>
     </div>
-    <img src="/mascot/login-required.png" width="512" height="512" alt="">
+    <img src="/mascot/login-required.webp" width="512" height="512" alt="">
   </main>
   ${footer()}
 </div>`);
@@ -272,7 +272,7 @@ export function demosPage(access = null) {
   const demos = [
     {title:'Ontology', image:'ontology.webp', alt:'지식 그래프를 살펴보는 마스코트', text:'문서에서 개념과 관계를 추출하고 지식 구조를 확인합니다.', href:'/work/demos/ontology/', original:'https://selectstar-ai-vertical-research-feasibility.kyohoon-jin.chatgpt.site/'},
     {title:'Document Parsing', image:'parsing.webp', alt:'돋보기로 문서를 살펴보는 마스코트', text:'문서의 레이아웃을 분석하고 텍스트와 표를 추출합니다.', href:'/work/demos/document-parsing/', original:'https://selectstar-ai-vertical-research-feasibility-document-parsing.kyohoon-jin.chatgpt.site/'},
-    {title:'A.X-K2 한국 특화 역량 분석', image:'ax-report-inspector.png', alt:'돋보기로 모델 성능 평가표를 확인하는 마스코트', text:'A.X-K2의 한국어 특화 역량을 평가 결과로 분석한 보고서입니다. 사이트 화면 모드(라이트, 다크)를 따릅니다.', href:'/work/demos/ax-k2/'},
+    {title:'A.X-K2 한국 특화 역량 분석', image:'ax-report-inspector.webp', alt:'돋보기로 모델 성능 평가표를 확인하는 마스코트', text:'A.X-K2의 한국어 특화 역량을 평가 결과로 분석한 보고서입니다. 사이트 화면 모드(라이트, 다크)를 따릅니다.', href:'/work/demos/ax-k2/'},
   ];
   return shell('연구 데모', `
 ${workSiteBar(access, '/work/demos')}<div class="ws-app">${workSidebar('demos')}<div class="ws-main">${workTopbar('demos')}<main id="main" class="ws-content">
@@ -286,7 +286,7 @@ ${workSiteBar(access, '/work/demos')}<div class="ws-app">${workSidebar('demos')}
 export function councilPage(access) {
   return shell('노사협의회', `${SPACE_HUB_CSS}
 ${workSiteBar(access, '/work/council')}<div class="ws-app">${workSidebar('council')}<div class="ws-main">${workTopbar('council')}<main id="main" class="ws-content">
-  <section class="space-construction" aria-labelledby="space-construction-title"><img src="/mascot/labor-council.png" alt="의견을 분류하고 인터뷰 여부를 확인하는 마스코트" width="220" height="220"><p class="space-eyebrow">Selectstar / 협의</p><h1 id="space-construction-title">노사협의회</h1><p>지금 공사 중입니다.<br>구글 스프레드시트와 연동할 예정이고,<br>무엇을 담을지 정해지면 이곳에 열립니다.</p><a class="btn" href="/work">← Selectstar로 돌아가기</a></section>
+  <section class="space-construction" aria-labelledby="space-construction-title"><img src="/mascot/labor-council.webp" alt="의견을 분류하고 인터뷰 여부를 확인하는 마스코트" width="220" height="220"><p class="space-eyebrow">Selectstar / 협의</p><h1 id="space-construction-title">노사협의회</h1><p>지금 공사 중입니다.<br>구글 스프레드시트와 연동할 예정이고,<br>무엇을 담을지 정해지면 이곳에 열립니다.</p><a class="btn" href="/work">← Selectstar로 돌아가기</a></section>
 </main></div></div>`, 'demos');
 }
 

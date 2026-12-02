@@ -68,7 +68,7 @@ test('Resume document uses its isolated styles plus the shared typography', asyn
   assert.equal(document.querySelector('link[rel=icon]').getAttribute('href'), '/mascot/face-icon.png');
   assert.equal(document.querySelectorAll('iframe').length, 0);
   assert.ok(!html.includes('/main.css') && !html.includes('/work.css') && !html.includes('_next'));
-  for (const node of document.querySelectorAll('script[src],link[href]:not([rel=preconnect])')) {
+  for (const node of document.querySelectorAll('script[src],link[href]:not([rel=preconnect]):not([rel=preload])')) {
     const href = (node.getAttribute('src') || node.getAttribute('href')).split('?')[0];
     await fs.access(path.join(project, 'public', href));
   }
@@ -84,7 +84,7 @@ test('Resume mounts original identity, intro, six navigation tabs and profile as
   assert.match(document.body.textContent, /저는 셀렉트스타에서 AI Research Engineer로 근무/);
   for (const label of ['Experience', 'Education', 'Projects', 'Publications', 'Honors & Lecture', 'Patent']) exact(document, 'button.resume-tab', label);
   assert.ok(exact(document, 'button.resume-tab', 'Experience').classList.contains('is-active'));
-  assert.equal(document.querySelector('img.resume-portrait[alt="Kyohoon Jin"]').getAttribute('src'), '/resume/profile.jpg');
+  assert.equal(document.querySelector('img.resume-portrait[alt="Kyohoon Jin"]').getAttribute('src'), '/resume/profile.webp');
   for (const image of document.querySelectorAll('img')) assert.match(image.getAttribute('src'), /^(https:\/\/|\/icons\/|\/mascot\/|\/resume\/)/);
 });
 
@@ -259,7 +259,7 @@ test('Resume portrait stays static and the KakaoTalk QR modal remains interactiv
   assert.equal(portrait.closest('button, a, [role="button"], [tabindex]'), null);
   portrait.click();
   assert.equal(document.querySelector('img.resume-portrait'), portrait);
-  assert.equal(portrait.getAttribute('src'), '/resume/profile.jpg');
+  assert.equal(portrait.getAttribute('src'), '/resume/profile.webp');
   assert.equal(document.querySelector('img[alt="Profile Back"]'), null);
   const kakao = document.querySelector('a[title=KakaoTalk]');
   assert.ok(kakao);

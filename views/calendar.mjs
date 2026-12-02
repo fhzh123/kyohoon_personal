@@ -74,7 +74,7 @@ export function calendarPage(access) {
       <div class="cal-heading">
         <div class="cal-heading-title">
           <h1 id="cal-title" data-cal-title aria-live="polite"></h1>
-          <img class="cal-mascot" src="/mascot/calendar-planner.png" alt="" width="68" height="68" decoding="async">
+          <img class="cal-mascot" src="/mascot/calendar-planner.webp" alt="" width="68" height="68" decoding="async">
         </div>
         <p class="cal-subtitle" data-cal-subtitle></p>
       </div>

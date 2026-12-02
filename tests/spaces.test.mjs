@@ -12,8 +12,8 @@ test('all home destinations and tools use unique illustrations',()=>{
  const poses=links.map(link=>link.dataset.pose);
  assert.ok(poses.every(Boolean),'each destination has a mascot pose');
  assert.equal(new Set(poses).size,links.length,'each destination has a different mascot pose');
- assert.equal(links[0].dataset.pose,'/mascot/today-planner.png');
- assert.equal(links[1].dataset.pose,'/mascot/calendar-planner.png');
+ assert.equal(links[0].dataset.pose,'/mascot/today-planner.webp');
+ assert.equal(links[1].dataset.pose,'/mascot/calendar-planner.webp');
  for(const pose of poses)assert.ok(existsSync(new URL('../public'+pose,import.meta.url)),pose);
  assert.ok(!poses.includes(d.querySelector('[data-default-pose]').getAttribute('src')),'the resting pose differs from every space pose');
  const hub=new JSDOM(workPage({mode:'supabase',role:'editor'})).window.document;

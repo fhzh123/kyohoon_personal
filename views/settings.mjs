@@ -2,7 +2,7 @@ import {shell,privateHeader,publicHeader,footer,escapeHtml,DEFAULT_HOME_TITLE} f
 import {homeMascotOptions} from './gallery.mjs';
 
 const descriptions={home:'홈 화면의 시작 애니메이션과 제목, 마스코트를 바꾸려면 로그인해 주세요.',calendar:'캘린더 순서와 색, 분류, 학회 마감을 설정하려면 로그인해 주세요.',background:'배경 이미지를 바꾸고 움직임 속도를 조절하려면 로그인해 주세요.',llm:'API 키와 모델 설정은 로그인 후 이용할 수 있습니다.'};
-function loginGate(tab){return `<div class="settings-access"><img src="/mascot/login-required.png" width="220" height="220" alt="자물쇠를 들고 로그인 필요 상태를 안내하는 마스코트" loading="lazy"><div><h2>로그인 후 이용할 수 있습니다</h2><p data-access-description>${descriptions[tab]}</p><a class="paper-btn primary" data-access-login href="/login?next=${encodeURIComponent('/settings#'+tab)}">로그인</a></div></div>`;}
+function loginGate(tab){return `<div class="settings-access"><img src="/mascot/login-required.webp" width="220" height="220" alt="자물쇠를 들고 로그인 필요 상태를 안내하는 마스코트" loading="lazy"><div><h2>로그인 후 이용할 수 있습니다</h2><p data-access-description>${descriptions[tab]}</p><a class="paper-btn primary" data-access-login href="/login?next=${encodeURIComponent('/settings#'+tab)}">로그인</a></div></div>`;}
 function ownerOnly(label){return `<div class="settings-access settings-owner-only"><div><h2>사이트 주인만 바꿀 수 있습니다</h2><p>${label} 설정은 이 사이트 주인 계정에서만 바꿀 수 있습니다.</p></div></div>`;}
 const mascotGroups = {basic:'인사와 기본', daily:'여행과 일상', work:'일하는 모습', poses:'방향과 포즈'};
 function mascotSettings() {
@@ -13,7 +13,7 @@ function mascotSettings() {
   return `<section class="mascot-settings" aria-labelledby="home-mascot-title" data-mascot-settings>
     <div class="settings-section-title"><h2 id="home-mascot-title">홈 마스코트</h2><p>이 브라우저에서 홈을 열 때 보일 모습을 고르세요.</p></div>
     <div class="mascot-settings-picker">
-      <img class="mascot-settings-preview" src="/mascot/original.png" width="120" height="120" alt="기본 마스코트" data-mascot-preview>
+      <img class="mascot-settings-preview" src="/mascot/original.webp" width="120" height="120" alt="기본 마스코트" data-mascot-preview>
       <div class="mascot-settings-fields">
         <label class="paper-field" for="home-mascot">마스코트 모습</label>
         <select id="home-mascot"><option value="">기본 모습</option>${groups}</select>
