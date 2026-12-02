@@ -15,7 +15,7 @@
  app.addEventListener('change',async e=>{const mode=e.target.dataset.bgFile,file=e.target.files?.[0];if(!mode||!file||busy||!editable)return;
   try{if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>15000000||file.size<12)throw Error('PNG, JPG, WebP 이미지를 15 MB까지 올릴 수 있습니다.');setBusy(true);status('이미지를 업로드하고 있습니다.');const ticket=await api('/api/settings/appearance/upload','POST',{type:file.type,size:file.size});let result;
    if(ticket.local){const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error('이미지를 읽지 못했습니다.'));r.readAsDataURL(file);});result=await api('/api/settings/appearance/file','POST',{type:file.type,base64});}
-   else{const r=await fetch(ticket.uploadUrl,{method:'PUT',credentials:'omit',headers:{'Content-Type':file.type,'x-upsert':'false'},body:file});if(!r.ok)throw Error('이미지 업로드에 실패했습니다. 다시 선택해 주세요.');result=await api('/api/settings/appearance/complete','POST',{path:ticket.path});}
+   else{const r=await fetch(ticket.uploadUrl,{method:'PUT',credentials:'omit',headers:{'Content-Type':file.type,'x-upsert':'false','cache-control':'max-age=31536000'},body:file});if(!r.ok)throw Error('이미지 업로드에 실패했습니다. 다시 선택해 주세요.');result=await api('/api/settings/appearance/complete','POST',{path:ticket.path});}
    draft.config.images[mode]=result.image.path;draft.urls[mode]=result.image.url;preview();render();status('이미지를 미리보고 있습니다. 배경 저장을 누르면 적용됩니다.');
   }catch(error){status(error.message,true);}finally{setBusy(false);e.target.value='';}
  });

@@ -489,7 +489,7 @@ const App = () => {
       <div className="resume-topbar w-full max-w-7xl bg-gray-800 p-4 md:p-5 rounded-lg shadow-lg mb-4 md:mb-5 flex items-center justify-between animate-fadeIn">
         {/* Name and Icon */}
         <span className="text-2xl md:text-3xl font-bold text-sky-400 mr-2 md:mr-3 flex items-center">
-          <img src="/mascot/face.png" alt="마스코트 얼굴" className="resume-face" width="40" height="40" />
+          <img src="/mascot/face-icon.png" alt="마스코트 얼굴" className="resume-face" width="40" height="40" />
           {currentData.header.name}
         </span>
 

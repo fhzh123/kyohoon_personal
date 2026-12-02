@@ -5,7 +5,7 @@ import {markdownHead, markdownEditorMain, markdownTail, markdownGate} from './ma
 import {profileMenu} from './profile-menu.mjs';
 const uiIcon = name => `<img class="ui-icon" src="/icons/ui-${name}.svg" width="18" height="18" alt="" aria-hidden="true">`;
 const themeButton = () => `<a class="theme-toggle theme-toggle--icon space-nav-button" href="/settings" data-global-settings aria-label="설정" title="설정">${uiIcon('settings')}</a>`;
-const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><img src="/mascot/face.png" alt="" width="36" height="36"><span>Kyohoon Jin</span></a>';
+const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><img src="/mascot/face-icon.png" alt="" width="36" height="36"><span>Kyohoon Jin</span></a>';
 const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
 const KH_V = '20261129-3';
@@ -19,7 +19,7 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <meta name="description" content="AI Research Engineer 진교훈의 경력과 연구 기록. Selectstar 연구일지와 업무 도구.">
 <meta name="page-type" content="service"><meta name="site-kind" content="other">
 <meta property="og:title" content="${title} | Kyohoon Jin"><meta property="og:description" content="AI Research Engineer 진교훈의 경력과 연구 기록."><meta property="og:type" content="website"><meta property="og:image" content="/mascot/resume.png"><meta name="twitter:card" content="summary">
-<title>${title} | Kyohoon Jin</title><link rel="icon" href="/mascot/face.png">
+<title>${title} | Kyohoon Jin</title><link rel="icon" href="/mascot/face-icon.png">
 
 <script src="/theme.js?v=20261129-1"></script><script src="/loading.js?v=20261113-1" defer></script>
 
