@@ -2,7 +2,7 @@ import {shell, privateHeader, footer} from './pages.mjs';
 
 // Today: one day on one screen. today.js fills every list from /api/today; until then each list
 // shows a skeleton line so the page keeps its shape while it loads.
-const TODAY_V = '20261130-1';
+const TODAY_V = '20261202-mascots';
 const icon = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLUS = 'M12 5v14M5 12h14';
 const CLOSE = 'M18 6 6 18M6 6l12 12';
@@ -21,7 +21,10 @@ export function todayPage(access) {
 <main id="main" class="td-app" data-td-app aria-busy="true">
   <header class="td-head">
     <div class="td-date">
-      <h1 data-td-title><span class="td-day-num" data-td-daynum></span><span class="td-day-name" data-td-dayname></span></h1>
+      <div class="td-date-title">
+        <h1 data-td-title><span class="td-day-num" data-td-daynum></span><span class="td-day-name" data-td-dayname></span></h1>
+        <img class="td-mascot" src="/mascot/today-planner.png" alt="" width="84" height="84" decoding="async">
+      </div>
       <ol class="td-week" aria-label="이번 주" data-td-week></ol>
     </div>
     <p class="td-clock"><time data-td-clock></time></p>
