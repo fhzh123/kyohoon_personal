@@ -12,6 +12,7 @@ const paths = {
   panel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   external: '<path d="M8 16 16 8M9 8h7v7"/>',
+  users: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17 14.2a5.5 5.5 0 0 1 3.5 4.8"/>',
 };
 export const shellIcon = name => `<svg class="ws-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 
@@ -34,6 +35,8 @@ export const WORK_SECTIONS = [
   {key: 'expenses', label: '품의 사용내역', href: '/work/expenses/', icon: 'wallet', hook: 'tab', items: [
     ['report', '품의 분석'], ['files', '월별 파일', 'file-count'],
   ]},
+  // 아직 공사 중입니다. 구글 스프레드시트와 연동할 예정이며, 무엇을 담을지 정해지면 화면을 채웁니다.
+  {key: 'council', label: '노사협의회', href: '/work/council', icon: 'users'},
 ];
 
 export const sectionOf = key => WORK_SECTIONS.find(section => section.key === key);

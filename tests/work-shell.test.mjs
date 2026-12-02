@@ -15,7 +15,7 @@ test('the Selectstar landing page uses the Paper-style space home without the si
   assert.equal(d.querySelector('.wordmark').getAttribute('href'), '/');
   assert.match(d.querySelector('.wordmark').textContent, /Kyohoon Jin/);
   assert.equal(d.querySelector('.space-hero h1').textContent, 'Selectstar');
-  assert.equal(d.querySelectorAll('.space-cards a.tool-card').length, 4);
+  assert.equal(d.querySelectorAll('.space-cards a.tool-card').length, 5);
   assert.ok(d.querySelector('.hub-header-actions form[action="/api/auth/logout"]'));
 });
 
