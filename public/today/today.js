@@ -76,11 +76,28 @@
   }
 
   // ---------------------------------------------------------------- links
+  // Each link shows the mark of its site instead of the address: Notion, the company (any
+  // address with "selectstar" in it), GitHub, or a globe for everything else.
+  const GLOBE = 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20';
+  function linkSite(url) {
+    let u;
+    try { u = new URL(url); } catch { return {kind: 'web', name: ''}; }
+    const h = u.hostname.toLowerCase();
+    if (u.protocol === 'notion:' || /(^|\.)notion\.(so|site|com)$/.test(h)) return {kind: 'notion', name: 'Notion'};
+    if (h.includes('selectstar')) return {kind: 'selectstar', name: 'Selectstar'};
+    if (/(^|\.)github\.(com|io)$/.test(h) || h === 'githubusercontent.com' || h.endsWith('.githubusercontent.com')) return {kind: 'github', name: 'GitHub'};
+    return {kind: 'web', name: h.replace(/^www\./, '')};
+  }
+  function linkMark(site) {
+    if (site.kind === 'notion') return '<img class="td-link-mark is-brand" src="/icons/notion.svg" width="22" height="22" alt="" aria-hidden="true">';
+    if (site.kind === 'github') return '<img class="td-link-mark is-brand" src="/icons/github.svg" width="22" height="22" alt="" aria-hidden="true">';
+    if (site.kind === 'selectstar') return '<img class="td-link-mark is-brand" src="/icons/selectstar-mark.png" width="22" height="22" alt="" aria-hidden="true">';
+    return `<span class="td-link-mark" aria-hidden="true">${svg(GLOBE, 15, 1.8)}</span>`;
+  }
   function drawLinks() {
-    const host = url => { try { const u = new URL(url); return /notion\.(so|site)$/.test(u.hostname) || u.protocol === 'notion:' ? 'Notion' : u.hostname.replace(/^www\./, ''); } catch { return ''; } };
     const list = data.config.links;
     $('[data-td-links]').innerHTML = list.length
-      ? list.map(l => `<li><a class="td-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(l.title)}</span><small>${esc(host(l.url))}</small>${svg(OUT, 13, 2)}<span class="sr-only">새 창에서 열림</span></a></li>`).join('')
+      ? list.map(l => { const site = linkSite(l.url); return `<li><a class="td-link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"${site.name ? ` title="${esc(site.name)}"` : ''}>${linkMark(site)}<span>${esc(l.title)}</span>${site.name ? `<span class="sr-only">${esc(site.name)},</span>` : ''}${svg(OUT, 13, 2)}<span class="sr-only">새 창에서 열림</span></a></li>`; }).join('')
       : `<li class="td-links-empty">팀장 회의록처럼 매일 여는 페이지를 링크로 모아 둘 수 있습니다.</li>`;
   }
 

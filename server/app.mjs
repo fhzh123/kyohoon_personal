@@ -5,7 +5,7 @@ import { randomBytes, timingSafeEqual, randomUUID, createHash } from 'node:crypt
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import { homePage, loginPage, workPage, demosPage, personalPage, markdownPage, accessDeniedPage, withWorkSiteBar } from '../views/pages.mjs';
+import { homePage, loginPage, workPage, demosPage, councilPage, personalPage, markdownPage, accessDeniedPage, withWorkSiteBar } from '../views/pages.mjs';
 import { previewAllowed, safeRelativePath, safeLoginDestination, validState, isSelectstarReader, canManageHomeSettings, canAccessMarkdown, memberLoginDestination, profileNickname } from './policy.mjs';
 import {demoRoutes} from './work/demos.mjs';
 import {teamResourceRoutes} from './work/team-resources.mjs';
@@ -318,6 +318,12 @@ export function createHandler({localPreview = false, rootDir = root, environment
         // 데모는 로그인 없이 공개합니다 (Resume 프로젝트에서 바로 연결). 로그인한 경우에만 업무 메뉴를 보여 줍니다.
         const access=await authorize(req,res).catch(()=>null);
         return send(res,200,req.method==='HEAD'?'':demosPage(access),'text/html; charset=utf-8');
+      }
+      if (pathname === '/work/council' || pathname === '/work/council/') {
+        if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
+        // 공사 중 화면은 로그인 없이도 보여 줍니다. 로그인한 경우에만 업무 메뉴를 함께 보여 줍니다.
+        const access = await authorize(req,res).catch(()=>null);
+        return send(res,200,req.method==='HEAD'?'':councilPage(access),'text/html; charset=utf-8');
       }
       if (pathname === '/work' || pathname === '/work/') {
         const access = await authorize(req,res);
