@@ -47,7 +47,13 @@ html[data-theme="dark"] .td-shell { --td-over: #ff8a80; --td-soon: #f0b35b; --td
   font-size: .9375rem; font-weight: 600; color: var(--k-ink); text-decoration: none;
   transition: border-color .15s var(--k-ease), transform .15s var(--k-ease);
 }
-.td-link small { font-size: .75rem; font-weight: 500; color: var(--k-graphite); }
+.td-link:has(.td-link-mark) { padding-left: 9px; }
+/* Site mark: brand logos sit on a white tile, like a favicon, so they read in both themes. */
+.td-link-mark {
+  display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px;
+  border-radius: 6px; color: var(--k-graphite);
+}
+img.td-link-mark.is-brand { padding: 2px; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); object-fit: contain; }
 .td-link svg { color: var(--k-graphite); }
 .td-link:hover { border-color: color-mix(in srgb, var(--k-cobalt) 55%, var(--k-line)); transform: translateY(-1px); }
 .td-link:hover svg { color: var(--k-cobalt-text); }
