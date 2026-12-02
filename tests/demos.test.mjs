@@ -24,24 +24,24 @@ async function withServer(run){
  });
 }
 const headers={cookie:'kh_access=fixture'};
-test('demo cards open both local copies and retain both original GPT Sites links',()=>{
+test('demo cards open all local copies and retain both original GPT Sites links',()=>{
  const html=demosPage();
- for(const slug of ['ontology','document-parsing'])assert.ok(html.includes('href="'+prefix+slug+'/"'));
+ for(const slug of ['ontology','document-parsing','ax-k2'])assert.ok(html.includes('href="'+prefix+slug+'/"'));
  assert.equal((html.match(/class="demo-original link"/g)||[]).length,2);
  assert.equal((html.match(/\.chatgpt\.site\//g)||[]).length,2);
- assert.equal((html.match(/<article class="demo-entry">/g)||[]).length,2);
+ assert.equal((html.match(/<article class="demo-entry">/g)||[]).length,3);
 });
 test('all local demo pages, data and images open without signing in, and login destinations stay safe',()=>withServer(async request=>{
  const image=(await readdir(path.join(rootDir,'work/demos/ontology/resources'))).find(x=>x.endsWith('.png'));
- for(const route of ['ontology/','document-parsing/','ontology/outputs/evaluation_results.html','ontology/outputs/hits5_case_analysis.html','ontology/resources/widget-data-00.js','ontology/resources/'+image]){
+ for(const route of ['ontology/','document-parsing/','ax-k2/','ontology/outputs/evaluation_results.html','ontology/outputs/hits5_case_analysis.html','ontology/resources/widget-data-00.js','ontology/resources/'+image]){
   const url=prefix+route;const response=await request(url);assert.equal(response.status,200,url);
  }
- for(const url of [prefix+'ontology/',prefix+'document-parsing/',prefix+'ontology/outputs/hits5_case_analysis.html#case-1'])assert.equal(safeLoginDestination(url),url);
+ for(const url of [prefix+'ontology/',prefix+'document-parsing/',prefix+'ax-k2/',prefix+'ontology/outputs/hits5_case_analysis.html#case-1'])assert.equal(safeLoginDestination(url),url);
  assert.equal(safeLoginDestination('//outside.invalid'),'/');
  assert.equal(safeLoginDestination(prefix+'ontology/resources/widget-data-00.js'),'/');
 }));
 test('authorized demos load nested reports and every local asset, with no oversized response',()=>withServer(async request=>{
- for(const slug of ['ontology','document-parsing']){
+ for(const slug of ['ontology','document-parsing','ax-k2']){
   const url=prefix+slug+'/';const response=await request(url,{headers});assert.equal(response.status,200);assert.equal(response.headers.get('content-encoding'),'gzip');
   const html=await response.text();assert.match(html,/<title>/);assert.ok(!html.includes('data:image/'));
   const refs=[...html.matchAll(/(?:src|href)="([^"#]+)"/g)].map(m=>m[1]).filter(x=>x.startsWith(url)||x.startsWith('outputs/'));
@@ -70,3 +70,20 @@ test('split ontology data reconstructs the original JSON byte for byte',async()=
  await checkSize(path.join(rootDir,'work/demos'));
 });
 
+
+test('the A.X-K2 report follows the saved site appearance: dark, light, or the device setting',async()=>{
+ const html=await readFile(path.join(rootDir,'work/demos/ax-k2/index.html'),'utf8');
+ assert.match(html,/<title>A\.X-K2/);assert.ok(!html.includes('<button'),'no theme buttons inside the demo');
+ const script=html.match(/<script>\s*\/\*[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g,'');
+ const run=(saved,dark)=>{
+  const root={attrs:{},setAttribute(k,v){this.attrs[k]=v;}};
+  vm.runInNewContext(script,{document:{documentElement:root},localStorage:{getItem:()=>saved},matchMedia:()=>({matches:dark})});
+  return root.attrs['data-theme'];
+ };
+ assert.equal(run('dark',false),'dark');assert.equal(run('light',true),'light');
+ assert.equal(run('system',true),'dark');assert.equal(run(null,false),'light');
+ // Storage that throws (private mode) falls back to the device setting.
+ const root={attrs:{},setAttribute(k,v){this.attrs[k]=v;}};
+ vm.runInNewContext(script,{document:{documentElement:root},localStorage:{getItem(){throw new Error('blocked');}},matchMedia:()=>({matches:true})});
+ assert.equal(root.attrs['data-theme'],'dark');
+});

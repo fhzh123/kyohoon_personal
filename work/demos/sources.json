@@ -12,5 +12,12 @@
       "outputs/hits5_case_analysis.html": "5362e651b17859a8ee67a032acd500cd7e6590d04ae8c34b4b045e53e514ada9"
     },
     "files": 51
+  },
+  "ax-k2": {
+    "source_sha256": {
+      "index.html": "a662c79b93a5412ebde5b58e133232042cf2fe90a2629f0a60a3c27fae3c67d8"
+    },
+    "note": "A.X-K2 한국 특화 역량 분석 보고서. 다크모드 파일에 사이트 테마를 따르는 한 줄(script)만 더했습니다. 화이트모드 파일은 data-theme 속성만 다르고 내용이 같습니다.",
+    "files": 1
   }
 }

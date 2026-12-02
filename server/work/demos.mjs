@@ -8,7 +8,7 @@ const formats={'.html':'text/html; charset=utf-8','.js':'text/javascript; charse
 export function demoRoutes({authorize,send,rootDir}) {
   return async (req,res,url) => {
     if(!url.pathname.startsWith('/work/demos/'))return false;
-    const match=/^\/work\/demos\/(ontology|document-parsing)(\/.*)?$/.exec(url.pathname);
+    const match=/^\/work\/demos\/(ontology|document-parsing|ax-k2)(\/.*)?$/.exec(url.pathname);
     if(!match)return false;
     if(!['GET','HEAD'].includes(req.method)){send(res,405,{error:'허용되지 않은 요청입니다.'});return true;}
     // Public: the demos open without signing in. A signed-in visit still refreshes the session.

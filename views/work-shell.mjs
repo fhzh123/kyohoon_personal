@@ -29,6 +29,7 @@ export const WORK_SECTIONS = [
   {key: 'demos', label: '데모', href: '/work/demos', icon: 'layers', items: [
     ['ontology', 'Ontology', '', '/work/demos/ontology/'],
     ['document-parsing', 'Document Parsing', '', '/work/demos/document-parsing/'],
+    ['ax-k2', 'A.X-K2 보고서', '', '/work/demos/ax-k2/'],
   ]},
   {key: 'expenses', label: '품의 사용내역', href: '/work/expenses/', icon: 'wallet', hook: 'tab', items: [
     ['report', '품의 분석'], ['files', '월별 파일', 'file-count'],
