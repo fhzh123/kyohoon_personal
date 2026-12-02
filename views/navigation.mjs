@@ -12,8 +12,8 @@ export function spaceNavigation(section='',className=''){
 // company reader too. Today appears for the owner, and for visitors who have not
 // signed in yet, so they can open it and sign in from there; other members never see it.
 const SITE_SPACES=[
- {id:'today',href:'/today',title:'Today'},
- {id:'calendar',href:'/calendar',title:'Calendar'},
+ {id:'today',href:'/today',title:'Today',pose:'today-planner.png'},
+ {id:'calendar',href:'/calendar',title:'Calendar',pose:'calendar-planner.png'},
  {id:'work',href:'/work',title:'Selectstar',pose:'selectstar-hover.webp'},
  {id:'paper',href:'/paper',title:'Paper',pose:'paper-pose.webp'},
  {id:'resume',href:'/resume',title:'Resume',pose:'resume-hover.webp'},

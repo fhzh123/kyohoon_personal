@@ -208,7 +208,7 @@ export function workPage(access) {
     {kicker:'팀 운영', title:'팀 리소스', image:'team-resources.png', description:'주간 기록으로 팀원별 과업 배분과<br>월별 변화를 봅니다.', meta:subMenu('team'), href:'/work/team-resources', action:'과업 배분 보기'},
     {kicker:'시연', title:'데모', image:'demo.webp', description:'연구 결과를 바로 보여 줄 수 있는<br>데모를 새 창에서 엽니다.', meta:subMenu('demos'), href:'/work/demos', action:'데모 선택하기'},
     {kicker:'예산', title:'품의 사용내역', image:'expenses.webp', description:'월별 카드 내역과 품의별 예산을<br>한눈에 확인합니다.', meta:subMenu('expenses'), href:'/work/expenses/', action:'품의 분석 열기'},
-    {kicker:'협의', title:'노사협의회', image:'personal-build.webp', description:'구글 스프레드시트와 연동할<br>노사협의회 공간입니다.', meta:'<span class="pending-label">공사 중</span>', href:'/work/council', action:'노사협의회 열기'},
+    {kicker:'협의', title:'노사협의회', image:'labor-council.png', description:'구글 스프레드시트와 연동할<br>노사협의회 공간입니다.', meta:'<span class="pending-label">공사 중</span>', href:'/work/council', action:'노사협의회 열기'},
   ];
   const note = `${spaceStatus(access)}${local ? '<p class="space-notice">개발 미리보기입니다. 연구일지 변경은 이 프로젝트 사본에 저장되며 Supabase와 동기화되지 않습니다.</p>' : ''}`;
   return shell('Selectstar', spaceHub({
@@ -272,7 +272,7 @@ export function demosPage(access = null) {
   const demos = [
     {title:'Ontology', image:'ontology.webp', alt:'지식 그래프를 살펴보는 마스코트', text:'문서에서 개념과 관계를 추출하고 지식 구조를 확인합니다.', href:'/work/demos/ontology/', original:'https://selectstar-ai-vertical-research-feasibility.kyohoon-jin.chatgpt.site/'},
     {title:'Document Parsing', image:'parsing.webp', alt:'돋보기로 문서를 살펴보는 마스코트', text:'문서의 레이아웃을 분석하고 텍스트와 표를 추출합니다.', href:'/work/demos/document-parsing/', original:'https://selectstar-ai-vertical-research-feasibility-document-parsing.kyohoon-jin.chatgpt.site/'},
-    {title:'A.X-K2 한국 특화 역량 분석', image:'demo.webp', alt:'연구 결과를 보여 주는 마스코트', text:'A.X-K2의 한국어 특화 역량을 평가 결과로 분석한 보고서입니다. 사이트 화면 모드(라이트, 다크)를 따릅니다.', href:'/work/demos/ax-k2/'},
+    {title:'A.X-K2 한국 특화 역량 분석', image:'ax-report-inspector.png', alt:'돋보기로 모델 성능 평가표를 확인하는 마스코트', text:'A.X-K2의 한국어 특화 역량을 평가 결과로 분석한 보고서입니다. 사이트 화면 모드(라이트, 다크)를 따릅니다.', href:'/work/demos/ax-k2/'},
   ];
   return shell('연구 데모', `
 ${workSiteBar(access, '/work/demos')}<div class="ws-app">${workSidebar('demos')}<div class="ws-main">${workTopbar('demos')}<main id="main" class="ws-content">
@@ -286,7 +286,7 @@ ${workSiteBar(access, '/work/demos')}<div class="ws-app">${workSidebar('demos')}
 export function councilPage(access) {
   return shell('노사협의회', `${SPACE_HUB_CSS}
 ${workSiteBar(access, '/work/council')}<div class="ws-app">${workSidebar('council')}<div class="ws-main">${workTopbar('council')}<main id="main" class="ws-content">
-  <section class="space-construction" aria-labelledby="space-construction-title"><img src="/mascot/personal-coming-one.webp" alt="안전모를 쓰고 블록을 나르는 공사 중 마스코트" width="220" height="220"><p class="space-eyebrow">Selectstar / 협의</p><h1 id="space-construction-title">노사협의회</h1><p>지금 공사 중입니다.<br>구글 스프레드시트와 연동할 예정이고,<br>무엇을 담을지 정해지면 이곳에 열립니다.</p><a class="btn" href="/work">← Selectstar로 돌아가기</a></section>
+  <section class="space-construction" aria-labelledby="space-construction-title"><img src="/mascot/labor-council.png" alt="의견을 분류하고 인터뷰 여부를 확인하는 마스코트" width="220" height="220"><p class="space-eyebrow">Selectstar / 협의</p><h1 id="space-construction-title">노사협의회</h1><p>지금 공사 중입니다.<br>구글 스프레드시트와 연동할 예정이고,<br>무엇을 담을지 정해지면 이곳에 열립니다.</p><a class="btn" href="/work">← Selectstar로 돌아가기</a></section>
 </main></div></div>`, 'demos');
 }
 

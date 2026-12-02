@@ -19,6 +19,8 @@ html[data-theme="dark"] .td-shell { --td-over: #ff8a80; --td-soon: #f0b35b; --td
 /* ---------------------------------------------------------------- head: the date is the headline */
 .td-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
 .td-date { display: flex; align-items: flex-end; gap: 18px 36px; flex-wrap: wrap; min-width: 0; }
+.td-date-title { display: flex; align-items: center; gap: clamp(8px, 2vw, 16px); }
+.td-mascot { display: block; width: clamp(56px, 7vw, 84px); height: auto; flex: none; }
 .td-date h1 { display: flex; align-items: baseline; gap: 14px; line-height: 1; white-space: nowrap; }
 .td-day-num { font-size: clamp(2.5rem, 1.6rem + 2.6vw, 4rem); font-weight: 760; letter-spacing: -.045em; }
 .td-day-name { font-size: clamp(1.25rem, 1rem + .7vw, 1.625rem); font-weight: 600; letter-spacing: -.02em; color: var(--k-cobalt-text); }
