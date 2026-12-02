@@ -43,6 +43,9 @@ body[data-work-shell] .ws-app > .workspace, body[data-work-shell] .ws-main { mar
 .ws-nav-item.is-current > .ws-nav-row .ws-icon { color: var(--ws-accent); }
 .ws-sidebar .ws-nav-toggle { all: unset; box-sizing: border-box; width: 32px; height: 32px; margin-right: 4px; display: grid; place-items: center; border-radius: 6px; color: var(--ws-faint); cursor: pointer; }
 .ws-sidebar .ws-nav-toggle:hover { color: var(--ws-ink); background: color-mix(in srgb, var(--ws-ink) 6%, transparent); }
+/* Fold button on the first sidebar row: quiet until the sidebar is hovered, like Notion. */
+.ws-sidebar .ws-fold[aria-expanded] .ws-icon { width: 17px; height: 17px; transform: none; }
+.ws-sidebar:not(:hover, :focus-within) .ws-fold { opacity: .55; }
 .ws-nav-toggle .ws-icon { width: 15px; height: 15px; transition: transform .18s ease; }
 .ws-nav-toggle[aria-expanded="true"] .ws-icon { transform: rotate(90deg); }
 
@@ -94,6 +97,12 @@ html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces 
   html.ws-side-closed body[data-work-shell] .ws-app .ws-sidebar { display: none; }
   html.ws-side-closed body[data-work-shell] .ws-topbar:not(#ws-side),
   html.ws-side-closed body[data-work-shell] :is(.ws-content, .workspace > .page-content):not(#ws-side) { padding-left: 0; }
+  /* No breadcrumb bar on wide screens: the menu bar and the sidebar already say
+     where you are. It comes back only as the open-sidebar button while folded. */
+  html[data-theme] body[data-work-shell] .ws-topbar:not(#ws-side) { display: none; }
+  html.ws-side-closed[data-theme] body[data-work-shell] .ws-topbar:not(#ws-side) { display: flex; position: static; height: auto; padding: 18px 0 0; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html.ws-side-closed body[data-work-shell] .ws-topbar > :not([data-ws-toggle]) { display: none; }
+  html.ws-side-closed body[data-work-shell] .ws-topbar + :is(.ws-content, .page-content) { padding-top: 14px; }
 }
 
 /* Breadcrumb bar */
@@ -126,6 +135,7 @@ body[data-work-shell] .ws-heading p { margin: 4px 0 0; font-size: 14px; line-hei
   body[data-work-shell] .ws-app { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
   html[data-theme] body[data-work-shell] .ws-topbar:not(#ws-side) { padding-inline: var(--site-gutter, 20px); }
   html[data-theme] body[data-work-shell] :is(.ws-content, .workspace > .page-content):not(#ws-side) { padding-inline: var(--site-gutter, 20px); }
+  .ws-sidebar .ws-fold { display: none; }
   .ws-app .ws-sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(300px, 86vw); height: auto; transform: translateX(-102%); transition: transform .22s ease; z-index: 70; box-shadow: none; }
   body.ws-drawer-open .ws-app .ws-sidebar { transform: none; box-shadow: 0 0 40px #0000004d; }
   .ws-sidebar .ws-drawer-close { all: unset; box-sizing: border-box; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; color: var(--ws-muted); cursor: pointer; }

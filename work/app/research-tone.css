@@ -2762,6 +2762,8 @@ body[data-work-shell]:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { backgroun
 @media (min-width: 901px) {
 html[data-theme] body[data-work-shell] .ws-app .ws-sidebar:not(#ws-side):not(#ws-side2):not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: transparent
 }
+html.ws-side-closed[data-theme] body[data-work-shell] .ws-topbar:not(#ws-side):not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: none; border: 0
+}
 }
 body[data-work-shell] .ws-topbar:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: var(--ws-topbar); border-bottom: 1px solid var(--ws-line)
 }

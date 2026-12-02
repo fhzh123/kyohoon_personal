@@ -53,7 +53,9 @@ function sectionEntry(section, active) {
   const items = section.items || [];
   const subId = `ws-sub-${section.key}`;
   const link = `<a class="ws-nav-link" href="${section.href}"${current ? ' aria-current="page"' : ''}>${shellIcon(section.icon)}<span class="ws-nav-label">${section.label}</span></a>`;
-  if (!items.length) return `<li class="ws-nav-item${current ? ' is-current' : ''}" data-ws-section="${section.key}"><div class="ws-nav-row">${link}</div></li>`;
+  // The first row also holds the fold button (wide screens), where other rows keep their chevron.
+  const fold = section.key === 'home' ? `<button class="ws-nav-toggle ws-fold" type="button" data-ws-toggle aria-controls="ws-sidebar" aria-expanded="true" aria-label="사이드바 닫기" title="사이드바 닫기 (Ctrl+\\)">${shellIcon('panel')}</button>` : '';
+  if (!items.length) return `<li class="ws-nav-item${current ? ' is-current' : ''}" data-ws-section="${section.key}"><div class="ws-nav-row">${link}${fold}</div></li>`;
   const toggle = `<button class="ws-nav-toggle" type="button" aria-expanded="${current}" aria-controls="${subId}" aria-label="${section.label} 하위 메뉴 ${current ? '접기' : '펼치기'}">${shellIcon('chevron')}</button>`;
   const list = `<div class="ws-sub" id="${subId}"${current ? '' : ' hidden'}><div class="ws-sub-list"${section.key === 'research' && current ? ' id="navigation"' : ''}>${items.map(item => subItem(section, item, current)).join('')}</div></div>`;
   return `<li class="ws-nav-item${current ? ' is-current' : ''}" data-ws-section="${section.key}"><div class="ws-nav-row">${link}${toggle}</div>${list}</li>`;
@@ -69,8 +71,10 @@ export function workSidebar(active, {footer = ''} = {}) {
 }
 
 /**
- * Second bar under the site menu bar: the sidebar button (folds the sidebar on
- * wide screens, opens it as a drawer on small ones), the breadcrumb and any page actions. Settings, log in or out and the way home live
+ * Small bar at the top of the page column. On small screens it shows the menu
+ * button (opens the sidebar drawer) and the page name. On wide screens it is
+ * hidden while the sidebar is open (the fold button sits in the sidebar) and
+ * shows only the open-sidebar button while the sidebar is folded. Settings, log in or out and the way home live
  * in the site menu bar above it (views/pages.mjs workSiteBar), as on every other page.
  */
 export function workTopbar(active, {crumb = '', crumbId = '', actions = ''} = {}) {
@@ -87,4 +91,4 @@ export function workTopbar(active, {crumb = '', crumbId = '', actions = ''} = {}
 
 // site-bar.css and auth.css style the site menu bar the server puts above the shell.
 // The inline line applies a folded sidebar before the first paint, so it never flashes open.
-export const WORK_SHELL_ASSETS = '<script>try{if(localStorage.getItem("kyohoon-work-sidebar")==="closed")document.documentElement.classList.add("ws-side-closed")}catch(e){}</script><link rel="stylesheet" href="/work-shell.css?v=20261202-2"><link rel="stylesheet" href="/kh-system.css?v=20261124-1"><link rel="stylesheet" href="/kh-site.css?v=20261124-1"><link rel="stylesheet" href="/auth.css?v=20261113-2"><link rel="stylesheet" href="/site-bar.css?v=20261201-2"><script src="/work-shell.js?v=20261202-2" defer></script>';
+export const WORK_SHELL_ASSETS = '<script>try{if(localStorage.getItem("kyohoon-work-sidebar")==="closed")document.documentElement.classList.add("ws-side-closed")}catch(e){}</script><link rel="stylesheet" href="/work-shell.css?v=20261202-3"><link rel="stylesheet" href="/kh-system.css?v=20261124-1"><link rel="stylesheet" href="/kh-site.css?v=20261124-1"><link rel="stylesheet" href="/auth.css?v=20261113-2"><link rel="stylesheet" href="/site-bar.css?v=20261201-2"><script src="/work-shell.js?v=20261202-3" defer></script>';

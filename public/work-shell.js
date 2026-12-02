@@ -68,20 +68,24 @@
   // the whole frame (remembered, like Notion; Ctrl or Cmd + \ does the same).
   // On narrow screens the sidebar is a drawer and the button opens it.
   const STATE = 'kyohoon-work-sidebar', root = document.documentElement;
-  const scrim = document.querySelector('.ws-scrim'), toggle = document.querySelector('[data-ws-toggle]');
+  const scrim = document.querySelector('.ws-scrim'), toggles = [...document.querySelectorAll('[data-ws-toggle]')];
+  const toggle = document.querySelector('.ws-topbar [data-ws-toggle]'), folder = sidebar.querySelector('.ws-fold');
   const narrow = matchMedia('(max-width: 900px)');
   function label() {
-    if (!toggle) return;
     const open = narrow.matches ? document.body.classList.contains('ws-drawer-open') : !root.classList.contains('ws-side-closed');
     const text = narrow.matches ? (open ? '메뉴 닫기' : '메뉴 열기') : (open ? '사이드바 닫기' : '사이드바 열기');
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', text);
-    toggle.title = narrow.matches ? text : `${text} (Ctrl+\\)`;
+    for (const button of toggles) {
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', text);
+      button.title = narrow.matches ? text : `${text} (Ctrl+\\)`;
+    }
   }
   function fold(closed) {
     root.classList.toggle('ws-side-closed', closed);
     try { localStorage.setItem(STATE, closed ? 'closed' : 'open'); } catch {}
     label();
+    // Keep focus on a visible button: the open button when folded, the fold button when open.
+    if (document.activeElement?.matches('[data-ws-toggle]')) (closed ? toggle : folder)?.focus();
   }
   function openDrawer() {
     document.body.classList.add('ws-drawer-open'); if (scrim) scrim.hidden = false;
@@ -93,7 +97,8 @@
     document.body.classList.remove('ws-drawer-open'); if (scrim) scrim.hidden = true;
     label(); toggle?.focus();
   }
-  toggle?.addEventListener('click', () => {
+  for (const button of toggles) button.addEventListener('click', event => {
+    event.stopPropagation();
     if (narrow.matches) openDrawer();
     else fold(!root.classList.contains('ws-side-closed'));
   });
