@@ -8,8 +8,8 @@ const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><
 const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
 const KH_V = '20261129-3';
-const SITE_BAR_V = '20261201-2';
-const HOME_V = '20261202-plan-1';
+const SITE_BAR_V = '20261202-w1';
+const HOME_V = '20261202-w1';
 export const DEFAULT_HOME_TITLE = '작업실.';
 const KH_PAGES = new Set(['login', 'selectstar', 'personal', 'demos', 'paper', 'settings', 'travel', 'gallery']);
 const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!doctype html>
