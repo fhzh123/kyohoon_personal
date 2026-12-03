@@ -5,6 +5,7 @@ import {expandIcs} from './ics.mjs';
 import {canManageHomeSettings} from '../policy.mjs';
 import {deadlineEvents, deadlineCatalog, cleanDeadlineSettings, DEFAULT_DEADLINE_SETTINGS} from './deadlines.mjs';
 import {anniversaryEvents} from './anniversaries.mjs';
+import {createGoogleSync} from './google.mjs';
 
 // Calendar feeds come from published Outlook calendars (.ics links). Each link is a secret:
 // it stays in the server's environment and is never sent to the browser.
@@ -218,6 +219,9 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
   readDeadlines ??= async () => deadlineData ??= JSON.parse(await readFile(path.join(rootDir, 'server/deadlines/deadlines.json'), 'utf8'));
   const loadDeadlines = () => readDeadlines().catch(error => { if (error.code !== 'ENOENT') console.error('calendar deadlines unreadable', error); return null; });
   const local = localStore(path.join(rootDir, 'private/calendar/state.json'));
+  const google = createGoogleSync({environment, fetcher, clock, authFetch, bearer, rootDir});
+  // Google calls never hold a page or a save for long: past this, the work is left for the next sync.
+  const within = (promise, ms, fallback) => Promise.race([promise.catch(() => fallback), new Promise(resolve => setTimeout(resolve, ms, fallback).unref?.())]);
   async function load(cal, url) {
     const hit = cache.get(cal);
     if (hit && hit.href === url.href && clock() - hit.at < CACHE_MS) return hit;
@@ -264,33 +268,46 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
   async function eventsBetween(access, from, to) {
     const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token, clock});
     const fromIso = new Date(from).toISOString(), toIso = new Date(to).toISOString();
-    const [feed, own, settings, deadlines] = await Promise.all([
+    const [feed, own, settings, deadlines, fromGoogle] = await Promise.all([
       outlook(from, to),
-      store.list(fromIso, toIso).then(rows => ({ready: true, events: rows.map(rowToEvent)}), error => ({ready: false, events: [], message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.'})),
+      store.list(fromIso, toIso).then(rows => ({ready: true, rows, events: rows.map(rowToEvent)}), error => ({ready: false, rows: [], events: [], message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.'})),
       store.settings().catch(() => null),
       loadDeadlines(),
+      within(google.imported(access, from, to), 9000, {connected: true, events: [], error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.'}),
     ]);
     const config = settingsOrDefault(settings?.config);
-    return {store, feed, own, settings, config, deadlines,
-      events: [...feed.events, ...own.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})]};
+    return {store, feed, own, settings, config, deadlines, google: fromGoogle,
+      events: [...feed.events, ...own.events, ...fromGoogle.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})]};
   }
 
   const handler = async (req, res, url) => {
     const p = url.pathname;
-    if (p !== '/api/calendar/events' && p !== '/api/calendar/settings' && !p.startsWith('/api/calendar/entries')) return false;
+    const googleRoute = p === '/api/calendar/google' || p.startsWith('/api/calendar/google/');
+    if (p !== '/api/calendar/events' && p !== '/api/calendar/settings' && !p.startsWith('/api/calendar/entries') && !googleRoute) return false;
     try {
+      // Google sends the owner back here without the site's cookies; this step only bounces the page.
+      if (p === '/api/calendar/google/callback') { await google.handle(req, res, url, null, {}); return true; }
       const access = await authorize(req, res).catch(() => null);
       if (!access) throw fail('로그인 후 일정을 볼 수 있습니다.', 401);
       if (!canManageHomeSettings(access)) throw fail('이 일정은 소유자만 볼 수 있습니다.', 403);
       const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token, clock});
 
+      if (googleRoute) {
+        const rowsFor = async () => { const now = clock(), from = now - 400 * DAY, to = now + 400 * DAY; return {rows: await store.list(new Date(from).toISOString(), new Date(to).toISOString()), from, to}; };
+        await google.handle(req, res, url, access, {send, readBody: body, rowsFor});
+        return true;
+      }
+
       if (p === '/api/calendar/events') {
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
-        const now = clock();
-        const {feed, own, settings, config, deadlines, events, store: used} = await eventsBetween(access, now - 400 * DAY, now + 400 * DAY);
+        const now = clock(), from = now - 400 * DAY, to = now + 400 * DAY;
+        const {feed, own, settings, config, deadlines, events, store: used, google: fromGoogle} = await eventsBetween(access, from, to);
+        // Copy anything Google is missing, at most every ten minutes; the page does not wait long for it.
+        if (own.ready && fromGoogle.connected) await within(google.reconcileSoon(access, own.rows, from, to) || Promise.resolve(), 2500);
         send(res, 200, {
           ...feed,
           events,
+          google: {connected: fromGoogle.connected, ...(fromGoogle.error ? {error: fromGoogle.error} : {})},
           deadlines: deadlines ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule} : null,
           store: own.ready ? {ready: true, tags: used.tags} : {ready: false, message: own.message},
           settings: {config, revision: settings?.revision ?? null},
@@ -323,7 +340,7 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
         const fields = validateEntry(await readJson(req, 12000));
         const stamp = new Date(clock()).toISOString();
         const row = await store.create({id: randomUUID(), ...fields, revision: randomUUID(), created_at: stamp, updated_at: stamp});
-        send(res, 201, {event: rowToEvent(row)});
+        send(res, 201, {event: rowToEvent(row), google: await within(google.afterWrite(access, row), 6000, 'later')});
         return true;
       }
       if (!UUID.test(id)) throw fail('일정을 찾을 수 없습니다.', 404);
@@ -333,13 +350,13 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
         const fields = validateEntry(input);
         const row = await store.update(id, input.expectedRevision, {...fields, revision: randomUUID(), updated_at: new Date(clock()).toISOString()});
         if (!row) throw (await store.exists(id)) ? fail('다른 창에서 이 일정을 바꿨습니다. 새로고침 후 다시 수정해 주세요.', 409) : fail('일정을 찾을 수 없습니다.', 404);
-        send(res, 200, {event: rowToEvent(row)});
+        send(res, 200, {event: rowToEvent(row), google: await within(google.afterWrite(access, row), 6000, 'later')});
         return true;
       }
       if (req.method === 'DELETE') {
         const row = await store.remove(id);
         if (!row) throw fail('일정을 찾을 수 없습니다.', 404);
-        send(res, 200, {deleted: rowToEvent(row)});
+        send(res, 200, {deleted: rowToEvent(row), google: await within(google.afterWrite(access, null, id), 6000, 'later')});
         return true;
       }
       throw fail('허용되지 않은 요청입니다.', 405);

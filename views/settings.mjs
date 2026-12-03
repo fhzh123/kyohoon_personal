@@ -31,7 +31,7 @@ export function settingsPage({authenticated=false,manageHome=false,selectstarOnl
   const loginState=authenticated
     ?'<p class="settings-login-state" data-login-state="in"><span class="settings-login-dot" aria-hidden="true"></span><span data-login-state-text>로그인되어 있습니다</span></p>'
     :`<p class="settings-login-state" data-login-state="out"><span class="settings-login-dot" aria-hidden="true"></span><span data-login-state-text>로그인하지 않았습니다</span><a href="${loginHref('background')}" data-login-state-link>로그인</a></p>`;
-  return shell('설정',`<link rel="stylesheet" href="/paper.css?v=20261120-1"><link rel="stylesheet" href="/settings.css?v=20261129-1"><link rel="stylesheet" href="/home-mascot-settings.css?v=20261128-1"><link rel="stylesheet" href="/personal.css?v=20261116-3">${manageHome ? '<link rel="stylesheet" href="/calendar/calendar-settings.css?v=20261202-1">' : ''}<div class="paper-shell site-frame">
+  return shell('설정',`<link rel="stylesheet" href="/paper.css?v=20261120-1"><link rel="stylesheet" href="/settings.css?v=20261129-1"><link rel="stylesheet" href="/home-mascot-settings.css?v=20261128-1"><link rel="stylesheet" href="/personal.css?v=20261116-3">${manageHome ? '<link rel="stylesheet" href="/calendar/calendar-settings.css?v=20261203-1">' : ''}<div class="paper-shell site-frame">
   ${authenticated?privateHeader('/','',access||(selectstarOnly?{role:'selectstar_reader'}:{isOwner:manageHome})):publicHeader()}
   <main id="main" class="settings-main paper-main"><a class="paper-back" id="settings-return" href="/">← 돌아가기</a>
   <div class="settings-heading"><p class="paper-eyebrow">PREFERENCES</p><h1>설정</h1><p>화면 모드는 이 브라우저에 맞춰 누구나 고를 수 있고, 나머지는 로그인한 뒤 바꿀 수 있습니다.</p>${loginState}</div>
@@ -58,14 +58,15 @@ export function settingsPage({authenticated=false,manageHome=false,selectstarOnl
     </section>
     ${mascotSettings()}` : authenticated ? ownerOnly('홈') : loginGate('home')}</section>
     <section id="calendar" class="settings-panel" hidden>${manageHome ? `
-    <div class="settings-section-title"><h2>캘린더</h2><p>Calendar에서 캘린더가 놓이는 순서와 색, 월간 보기 정렬, Personal 분류, Paper에 넣을 학회 마감을 정합니다.<br>위에 있는 캘린더가 같은 시각의 일정과 종일 일정에서 먼저 보입니다.</p></div>
+    <div class="settings-section-title"><h2>캘린더</h2><p>Calendar에서 캘린더가 놓이는 순서와 색, 월간 보기 정렬, Personal 분류, Paper에 넣을 학회 마감, 구글 캘린더 연동을 정합니다.<br>위에 있는 캘린더가 같은 시각의 일정과 종일 일정에서 먼저 보입니다.</p></div>
     <div class="cal-settings" data-calendar-settings aria-busy="true"><p class="paper-subtle">캘린더 설정을 불러오는 중입니다.</p></div>
+    <section class="cal-settings cal-google" data-google-settings aria-labelledby="cal-google-title" aria-busy="true"><h3 id="cal-google-title">구글 캘린더 연동</h3><p class="paper-subtle">구글 캘린더 연동 상태를 불러오는 중입니다.</p></section>
     ` : authenticated ? ownerOnly('캘린더') : loginGate('calendar')}</section>
     <section id="background" class="settings-panel" hidden><div id="background-controls" class="background-settings" data-authenticated="${authenticated}">${content('background','배경')}</div></section>
     <section id="llm" class="settings-panel" hidden><div id="llm-app" data-authenticated="${authenticated}" aria-busy="${authenticated}">${content('llm','모델')}</div></section>
   </div></div></main>${footer()}</div>
   <template id="settings-login-template">${loginGate('llm')}</template>
   <div id="settings-status" class="paper-toast" role="status" aria-live="polite" hidden></div>
-  ${manageHome ? '<script src="/home-title.js?v=1" defer></script><script src="/calendar/calendar-palette.js?v=20261202-1" defer></script><script src="/calendar/calendar-settings.js?v=20261202-1" defer></script>' : ''}<script src="/settings.js?v=20261129-1" defer></script><script src="/appearance-settings.js?v=20261202-p1" defer></script>`,'settings',{manageHome});
+  ${manageHome ? '<script src="/home-title.js?v=1" defer></script><script src="/calendar/calendar-palette.js?v=20261202-1" defer></script><script src="/calendar/calendar-settings.js?v=20261202-1" defer></script><script src="/calendar/google-settings.js?v=20261203-1" defer></script>' : ''}<script src="/settings.js?v=20261129-1" defer></script><script src="/appearance-settings.js?v=20261202-p1" defer></script>`,'settings',{manageHome});
 }
 

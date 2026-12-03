@@ -435,7 +435,7 @@
     pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}${tagName(e) ? `<span class="cal-pop-tag">${esc(tagName(e))}</span>` : ''}</span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <h2 id="cal-pop-title">${esc(e.title)}</h2>
       <dl><div><dt>날짜</dt><dd>${esc(when)}</dd></div><div><dt>시간</dt><dd>${esc(hours)}</dd></div>${e.place ? `<div><dt>장소</dt><dd>${esc(e.place)}</dd></div>` : ''}${e.note ? `<div><dt>메모</dt><dd>${esc(e.note)}</dd></div>` : ''}</dl>
-      ${e.editable ? `<div class="cal-pop-actions"><button type="button" class="btn btn--secondary" data-pop-edit="${esc(e.id)}">수정</button><button type="button" class="cal-pop-delete" data-pop-delete="${esc(e.id)}">삭제</button></div>` : isAnniversary(e) ? '<p class="cal-pop-source">매년 이날 자동으로 들어가는 기념일이라 여기서 고치거나 지울 수 없습니다.</p>' : e.cal === 'work' && app.dataset.source === 'live' ? '<p class="cal-pop-source">Outlook에서 읽어 온 일정이라 여기서는 고칠 수 없습니다.</p>' : ''}`;
+      ${e.editable ? `<div class="cal-pop-actions"><button type="button" class="btn btn--secondary" data-pop-edit="${esc(e.id)}">수정</button><button type="button" class="cal-pop-delete" data-pop-delete="${esc(e.id)}">삭제</button></div>` : isAnniversary(e) ? '<p class="cal-pop-source">매년 이날 자동으로 들어가는 기념일이라 여기서 고치거나 지울 수 없습니다.</p>' : e.origin === 'google' ? '<p class="cal-pop-source">구글 캘린더에서 읽어 온 일정이라 여기서는 고칠 수 없습니다. 구글 캘린더나 Timeblocks에서 고쳐 주세요.</p>' : e.cal === 'work' && app.dataset.source === 'live' ? '<p class="cal-pop-source">Outlook에서 읽어 온 일정이라 여기서는 고칠 수 없습니다.</p>' : ''}`;
     showPop(button);
   }
   // A conference deadline: the moment in Korea time, the time as the conference wrote it, and links.
@@ -616,6 +616,7 @@
     shownCalendars = sample.calendars.filter(c => c.id === 'holiday' || c.own || data.calendars.includes(c.id));
     const failed = data.errors.map(e => calendars.get(e.cal)?.name).filter(Boolean);
     if (!canEdit) setNote(`${data.store?.message || '일정 저장소에 연결하지 못했습니다.'} Personal과 Paper 일정은 아직 저장할 수 없습니다.`, true);
+    else if (data.google?.error) setNote(`구글 캘린더: ${data.google.error}`, true);
     else if (failed.length) setNote(`${failed.join(', ')} 캘린더를 새로 읽지 못해 마지막으로 받은 일정을 보여 줍니다.`, true);
     else if (data.connected) setNote(`Selectstar는 Outlook에서 ${fTimeOfDay.format(new Date(data.fetchedAt))}에 불러왔습니다.`);
     else setNote('Selectstar Outlook 게시 링크가 아직 등록되지 않았습니다.');

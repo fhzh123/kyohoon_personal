@@ -131,3 +131,13 @@ html[data-theme="dark"] .cal-set-color span { background: var(--sw-dark); }
 }
 .cal-set-tag-name:focus { outline: 2px solid var(--k-cobalt); outline-offset: 1px; border-color: transparent; }
 .cal-set-tag-same { font-size: .8125rem; color: var(--k-graphite); }
+
+/* 구글 캘린더 연동 */
+.cal-google { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--k-line); }
+.cal-google h3 { font-size: 1rem; font-weight: 650; }
+.cal-google > .paper-btn { display: inline-flex; margin-top: 16px; }
+.cal-google-account { margin-top: 16px; font-size: .9375rem; }
+.cal-google-account b { font-weight: 650; overflow-wrap: anywhere; }
+.cal-google-warn { margin-top: 12px; font-size: .875rem; color: var(--cal-holiday-ink); }
+.cal-google .cal-set-actions { margin-top: 20px; flex-wrap: wrap; }
+.cal-google .cal-set-check b { overflow-wrap: anywhere; }
