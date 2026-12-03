@@ -74,7 +74,7 @@ const paperLanding=async access=>{
  const w=new JSDOM(paperPage(access),{url:'https://fixture.invalid/paper',runScripts:'outside-only'}).window;
  w.PAPER_PREVIEW={projects:[],settings:{provider:'openai',models:{openai:'x'},keys:{openai:{configured:false}}},defaults:{}};
  w.scrollTo=()=>{};w.eval(await source('public/paper.js'));await new Promise(r=>setTimeout(r,25));
- const d=w.document,out={status:[...d.querySelectorAll('#paper-app .space-status')].map(n=>n.textContent.trim()),text:d.getElementById('paper-app').textContent,inHero:!!d.querySelector('.paper-welcome > div > .space-status')};w.close();return out;
+ const d=w.document,out={status:[...d.querySelectorAll('#paper-app .space-status')].map(n=>n.textContent.trim()),text:d.getElementById('paper-app').textContent,inHero:!!d.querySelector('.space-hero > div > .space-status')};w.close();return out;
 };
 test('Personal and Paper hubs show the same connection status as Selectstar',async()=>{
  const cases=[[{mode:'supabase',role:'editor'},'연결됨 · 편집 가능'],[{mode:'supabase',role:'reader'},'연결됨 · 읽기 전용'],[{mode:'local',role:'editor'},'로컬 개발 미리보기 · localhost 전용']];

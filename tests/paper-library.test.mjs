@@ -146,7 +146,7 @@ test('the archive shows figure cards, narrows by status, keywords and text, swit
   const d=w.document,settle=()=>new Promise(r=>setTimeout(r,15)),click=async s=>{d.querySelector(s).click();await settle();};
   const titles=()=>[...d.querySelectorAll('.lib-card h2, .lib-td-title strong')].map(n=>n.textContent);
   await settle();
-  assert.equal(d.querySelectorAll('.paper-choice').length,4);
+  assert.equal(d.querySelectorAll('.space-cards .space-card').length,4);
   await click('[data-action=choose-library]');
   assert.equal(w.location.hash,'#library');
   assert.deepEqual(titles(),['Chain of thought','Ontology reasoning','Debate for factuality']);
@@ -173,6 +173,6 @@ test('the archive shows figure cards, narrows by status, keywords and text, swit
   assert.equal(d.querySelector('[data-lib-set-status="reading"]').getAttribute('aria-checked'),'true');
   assert.match(w.PaperLibrary._bibtex(rows[0].data),/^@inproceedings\{/);
   await click('[data-lib=index]');assert.equal(w.location.hash,'#library');assert.equal(titles().length,3);
-  await click('[data-lib=home]');await settle();assert.equal(d.querySelectorAll('.paper-choice').length,4);
+  await click('[data-lib=home]');await settle();assert.equal(d.querySelectorAll('.space-cards .space-card').length,4);
   w.close();
 });

@@ -35,12 +35,15 @@
 
   function renderLanding(){
     window.PaperDeadlines?.leave();view='landing';workspace=null;current=null;query='';filter='all';
-    app.innerHTML='<section class="paper-welcome"><div><p class="paper-eyebrow">논문을 위한 작업 공간</p><h1>Paper</h1><p>리뷰탈, 논문 리뷰, 학회 마감을<br>나누어 관리합니다.</p>'+(document.getElementById('paper-space-status')?.innerHTML||'')+'</div><img src="/mascot/paper.webp" alt="논문과 펜을 든 마스코트" width="210" height="210"></section>'+
-      (preview?'<p class="paper-preview-note">가상 논문으로 구성한 미리보기입니다. 편집 내용은 이 화면에서만 유지됩니다.</p>':'')+
-      '<nav class="paper-choices" aria-label="논문 작업 선택">'+['rebuttal','review'].map(type=>{
-        const count=data.projects.filter(x=>x.data.type===type&&x.data.status==='active').length;
-        return '<button type="button" class="paper-choice" data-action="choose-'+type+'"><img src="/mascot/'+(type==='rebuttal'?'rebuttal.webp':'journal.webp')+'" alt="" width="168" height="168"><span class="paper-choice-role">'+(type==='rebuttal'?'저자로서':'리뷰어로서')+'</span><span class="paper-choice-title">'+workspaceName(type)+'<span aria-hidden="true">→</span></span><span class="paper-choice-description">'+(type==='rebuttal'?'리뷰어별 쟁점을 정리하고<br>근거를 담은 답변을 준비합니다.':'네 항목에 평가 메모를 적고<br>영문 리뷰를 작성합니다.')+'</span><span class="paper-choice-count">진행 중인 논문 '+count+'편</span></button>';
-      }).join('')+'<button type="button" class="paper-choice" data-action="choose-deadlines"><img src="/mascot/deadlines.webp" alt="" width="168" height="168"><span class="paper-choice-role">투고 일정</span><span class="paper-choice-title">AI 컨퍼런스 데드라인<span aria-hidden="true">→</span></span><span class="paper-choice-description">19개 학회의 마감을<br>KST 기준으로 모아 봅니다.</span><span class="paper-choice-count">매주 목요일 오전 9시 갱신</span></button><button type="button" class="paper-choice" data-action="choose-library"><img src="/mascot/paper-archive.webp" alt="" width="168" height="168"><span class="paper-choice-role">읽은 논문</span><span class="paper-choice-title">논문 아카이브<span aria-hidden="true">→</span></span><span class="paper-choice-description">논문을 그림으로 기억하고<br>키워드로 다시 찾습니다.</span><span class="paper-choice-count">그래프 보기 준비 중</span></button></nav>';
+    const tool=(action,image,role,title,description,meta)=>'<button type="button" class="space-card" data-action="'+action+'"><img class="space-card-art" src="/mascot/'+image+'" alt="" width="168" height="168" decoding="async"><span class="space-card-kicker">'+role+'</span><span class="space-card-title"><span class="space-card-name">'+title+'</span><span class="space-card-arrow" aria-hidden="true">→</span></span><span class="space-card-text">'+description+'</span><span class="space-card-meta">'+meta+'</span></button>';
+    const active=type=>data.projects.filter(x=>x.data.type===type&&x.data.status==='active').length;
+    app.innerHTML='<section class="space-hero"><div><h1>Paper</h1><p class="space-lede">리뷰탈, 논문 리뷰, 학회 마감을<br>나누어 관리합니다.</p>'+(document.getElementById('paper-space-status')?.innerHTML||'')+(preview?'<p class="space-notice">가상 논문으로 구성한 미리보기입니다. 편집 내용은 이 화면에서만 유지됩니다.</p>':'')+'</div><img src="/mascot/paper.webp" alt="논문과 펜을 든 마스코트" width="220" height="220"></section>'+
+      '<nav class="space-cards" aria-label="Paper 도구">'+
+      tool('choose-rebuttal','rebuttal.webp','저자로서',workspaceName('rebuttal'),'리뷰어별 쟁점을 정리하고<br>근거를 담은 답변을 준비합니다.','진행 중인 논문 '+active('rebuttal')+'편')+
+      tool('choose-review','journal.webp','리뷰어로서',workspaceName('review'),'네 항목에 평가 메모를 적고<br>영문 리뷰를 작성합니다.','진행 중인 논문 '+active('review')+'편')+
+      tool('choose-deadlines','deadlines.webp','투고 일정','AI 컨퍼런스 데드라인','19개 학회의 마감을<br>KST 기준으로 모아 봅니다.','매주 목요일 오전 9시 갱신')+
+      tool('choose-library','paper-archive.webp','읽은 논문','논문 아카이브','논문을 그림으로 기억하고<br>키워드로 다시 찾습니다.','그래프 보기 준비 중')+
+      '</nav>';
     app.setAttribute('aria-busy','false');
   }
   function renderList(){
