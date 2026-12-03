@@ -34,7 +34,7 @@
     if (!s.configured) return `<p class="paper-subtle">서버에 구글 OAuth 클라이언트(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)가 아직 없습니다. README의 "구글 캘린더 연동" 순서대로 넣으면 이 자리에 연결 버튼이 생깁니다.</p>`;
     if (!s.connected) return `${s.message ? `<p class="cal-google-warn">${esc(s.message)}</p>` : ''}${s.encryptionReady ? '' : '<p class="cal-google-warn">서버에 PAPER_ENCRYPTION_KEY가 없어 연결 정보를 저장할 수 없습니다.</p>'}
       <a class="paper-btn primary" href="/api/calendar/google/connect" data-google-connect>구글 계정 연결</a>`;
-    const push = s.push || {personal: true, paper: true}, imports = new Set(s.imports || []);
+    const push = s.push || {personal: true, paper: false}, imports = new Set(s.imports || []);
     const calendars = s.calendars || [];
     return `<p class="cal-google-account">연결된 계정 <b>${esc(s.account || '구글 계정')}</b></p>
       ${s.message ? `<p class="cal-google-warn">${esc(s.message)}</p>` : ''}
@@ -56,7 +56,7 @@
   }
   function render() {
     root.innerHTML = `<h3 id="cal-google-title">구글 캘린더 연동</h3>
-      <p class="paper-subtle">Personal과 Paper 일정을 구글 계정의 <b>kyohoon.app</b> 캘린더로 보내고, 고른 구글 캘린더의 일정을 Personal에 함께 보여 줍니다. 구글 캘린더를 읽는 Timeblocks 같은 앱에서도 보입니다. 보낸 일정은 이 사이트에서 고쳐 주세요. 구글에서 고치면 다음 동기화 때 사이트 내용으로 돌아갑니다.</p>
+      <p class="paper-subtle">Personal 일정을 구글 계정의 <b>kyohoon.app</b> 캘린더로 보내고(Paper는 켜면 함께), 고른 구글 캘린더의 일정을 Personal에 함께 보여 줍니다. 구글 캘린더를 읽는 Timeblocks 같은 앱에서도 보입니다. 보낸 일정은 이 사이트에서 고쳐 주세요. 구글에서 고치면 다음 동기화 때 사이트 내용으로 돌아갑니다.</p>
       ${body()}
       <p class="paper-subtle" role="status" data-google-status>${esc(notice)}</p>`;
   }
@@ -65,7 +65,7 @@
     push: {personal: !!root.querySelector('[data-google-push="personal"]')?.checked, paper: !!root.querySelector('[data-google-push="paper"]')?.checked},
     imports: [...root.querySelectorAll('[data-google-import]:checked')].map(x => x.dataset.googleImport),
   });
-  const savedDraft = () => ({push: {personal: state.push?.personal !== false, paper: state.push?.paper !== false}, imports: (state.calendars || []).map(c => c.id).filter(id => (state.imports || []).includes(id))});
+  const savedDraft = () => ({push: {personal: state.push?.personal !== false, paper: state.push?.paper === true}, imports: (state.calendars || []).map(c => c.id).filter(id => (state.imports || []).includes(id))});
 
   root.addEventListener('change', () => {
     const save = root.querySelector('[data-google-save]');

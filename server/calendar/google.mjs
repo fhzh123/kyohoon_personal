@@ -34,7 +34,7 @@ const CALLBACK = '/api/calendar/google/callback';
 const IMPORT_CACHE_MS = 5 * 60e3;
 const RECONCILE_EVERY_MS = 10 * 60e3;
 const MAX_IMPORTS = 10;
-const DEFAULT_PUSH = {personal: true, paper: true};
+const DEFAULT_PUSH = {personal: true, paper: false}; // Paper stays on the site unless switched on in Settings
 
 const fail = (message, status = 400, code) => Object.assign(new Error(message), {status, calendarMessage: message, code});
 const instantToDate = value => new Date(value).toLocaleDateString('sv-SE', {timeZone: ZONE});
@@ -294,7 +294,9 @@ export function createGoogleSync({environment = {}, fetcher = fetch, clock = () 
   const secure = environment.VERCEL || environment.NODE_ENV === 'production' ? '; Secure' : '';
   const stateCookie = (value, age) => `${STATE_COOKIE}=${value}; Path=/api/calendar/google; HttpOnly; SameSite=Lax; Max-Age=${age}${secure}`;
   const cookie = (req, name) => String(req.headers.cookie || '').split(';').map(x => x.trim().split(/=(.*)/s)).find(([k]) => k === name)?.[1] || '';
-  const page = (res, status, html, extra = {}) => { res.writeHead(status, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', ...extra}); res.end(html); };
+  // `same-origin`, not `no-referrer`: with no-referrer the browser sends `Origin: null` on the form post and the
+  // site's same-origin check refuses it. The code is taken out of the address before the post, so nothing leaks.
+  const page = (res, status, html, extra = {}) => { res.writeHead(status, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', ...extra}); res.end(html); };
   const back = (res, result, extra = {}) => { res.writeHead(303, {Location: `/settings?google=${result}#calendar`, 'Cache-Control': 'no-store', ...extra}); res.end(''); };
   const htmlEscape = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
