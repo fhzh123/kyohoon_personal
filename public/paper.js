@@ -40,7 +40,7 @@
       '<nav class="paper-choices" aria-label="논문 작업 선택">'+['rebuttal','review'].map(type=>{
         const count=data.projects.filter(x=>x.data.type===type&&x.data.status==='active').length;
         return '<button type="button" class="paper-choice" data-action="choose-'+type+'"><img src="/mascot/'+(type==='rebuttal'?'rebuttal.webp':'journal.webp')+'" alt="" width="168" height="168"><span class="paper-choice-role">'+(type==='rebuttal'?'저자로서':'리뷰어로서')+'</span><span class="paper-choice-title">'+workspaceName(type)+'<span aria-hidden="true">→</span></span><span class="paper-choice-description">'+(type==='rebuttal'?'리뷰어별 쟁점을 정리하고<br>근거를 담은 답변을 준비합니다.':'네 항목에 평가 메모를 적고<br>영문 리뷰를 작성합니다.')+'</span><span class="paper-choice-count">진행 중인 논문 '+count+'편</span></button>';
-      }).join('')+'<button type="button" class="paper-choice" data-action="choose-deadlines"><img src="/mascot/deadlines.webp" alt="" width="168" height="168"><span class="paper-choice-role">투고 일정</span><span class="paper-choice-title">AI 컨퍼런스 데드라인<span aria-hidden="true">→</span></span><span class="paper-choice-description">19개 학회의 마감을<br>KST 기준으로 모아 봅니다.</span><span class="paper-choice-count">매주 목요일 오전 9시 갱신</span></button></nav>';
+      }).join('')+'<button type="button" class="paper-choice" data-action="choose-deadlines"><img src="/mascot/deadlines.webp" alt="" width="168" height="168"><span class="paper-choice-role">투고 일정</span><span class="paper-choice-title">AI 컨퍼런스 데드라인<span aria-hidden="true">→</span></span><span class="paper-choice-description">19개 학회의 마감을<br>KST 기준으로 모아 봅니다.</span><span class="paper-choice-count">매주 목요일 오전 9시 갱신</span></button><button type="button" class="paper-choice" data-action="choose-library"><img src="/mascot/paper-archive.webp" alt="" width="168" height="168"><span class="paper-choice-role">읽은 논문</span><span class="paper-choice-title">논문 아카이브<span aria-hidden="true">→</span></span><span class="paper-choice-description">논문을 그림으로 기억하고<br>키워드로 다시 찾습니다.</span><span class="paper-choice-count">그래프 보기 준비 중</span></button></nav>';
     app.setAttribute('aria-busy','false');
   }
   function renderList(){
@@ -63,6 +63,13 @@
     if(window.PaperDeadlines)window.PaperDeadlines.render(app);
     else{app.innerHTML='<button class="paper-back" data-action="back-paper">← Paper</button><div class="paper-empty"><h2>마감 일정 화면을 불러오지 못했습니다.</h2><p>페이지를 새로고침해 주세요.</p></div>';app.setAttribute('aria-busy','false');}
   }
+  // 논문 아카이브: 화면과 저장은 paper-library.js가 맡습니다.
+  function renderLibrary(paperId=null){
+    window.PaperDeadlines?.leave();view='library';workspace=null;current=null;
+    if(window.PaperLibrary)window.PaperLibrary.render(app,paperId);
+    else{app.innerHTML='<button class="paper-back" data-action="back-paper">← Paper</button><div class="paper-empty"><h2>논문 아카이브 화면을 불러오지 못했습니다.</h2><p>페이지를 새로고침해 주세요.</p></div>';app.setAttribute('aria-busy','false');}
+  }
+  app.addEventListener('paper-library-home',()=>{route('landing');renderLanding();});
   // 작업별 기본 프롬프트는 그 작업 화면에서 고칩니다. 저장은 공통 LLM 설정과 같은 곳에 합니다.
   const promptGroups={rebuttal:[['translate','리뷰 원문 → 한국어 번역'],['rebuttal','대응 메모와 실험 결과 → 영문 리뷰탈']],review:[['review','Summary, Strength, Weakness, ETC 메모와 논문 → 영문 리뷰']]};
   function showPromptDialog(){
@@ -197,6 +204,7 @@
       if(a==='new-rebuttal'||a==='new-review'){newProject(a==='new-review'?'review':'rebuttal');return;}
       if(a==='choose-rebuttal'||a==='choose-review'){workspace=a==='choose-rebuttal'?'rebuttal':'review';query='';filter='all';route('list');renderList();return;}
       if(a==='choose-deadlines'){route('deadlines');renderDeadlines();return;}
+      if(a==='choose-library'){route('library');renderLibrary();return;}
       if(a==='prompts'){showPromptDialog();return;}
       if(a==='reset-prompt'){if(confirm('기본 프롬프트로 되돌릴까요? 저장을 눌러야 적용됩니다.'))$('#paper-prompt-'+n.dataset.prompt).value=data.defaults[n.dataset.prompt];return;}
       if(a==='back-paper'){await save();route('landing');renderLanding();return;}
@@ -225,9 +233,9 @@
     catch(e){notice(e.message||'작업을 완료하지 못했습니다.',true);}
     finally{busy=false;if(button)button.disabled=false;app.setAttribute('aria-busy','false');for(const node of app.querySelectorAll('textarea,input,select'))node.readOnly=false;}
   }
-  function route(kind,projectId=null,replace=false){const hash=kind==='landing'?'':kind==='deadlines'?'#deadlines':kind==='editor'?'#'+workspace+'/'+projectId:'#'+workspace;const url=location.pathname+location.search+hash;if(url!==location.pathname+location.search+location.hash)history[replace?'replaceState':'pushState']({paper:true},'',url);window.AtlasTheme?.refresh();}
-  async function restoreRoute(){const [type,projectId]=location.hash.slice(1).split('/');if(type==='deadlines'){renderDeadlines();return;}if(!['review','rebuttal'].includes(type)){renderLanding();return;}workspace=type;if(projectId&&data.projects.some(p=>p.id===projectId&&p.data.type===type)){await openProject(projectId,true);}else{current=null;renderList();}}
-  window.addEventListener('popstate',async()=>{if(routeBusy)return;routeBusy=true;try{if(busy)throw Error('진행 중인 작업을 마친 뒤 이동해 주세요.');await save();await restoreRoute();}catch(e){if(current){workspace=current.data.type;route('editor',current.id,true);}notice(e.message,true);}finally{routeBusy=false;}});
+  function route(kind,projectId=null,replace=false){const hash=kind==='landing'?'':kind==='deadlines'?'#deadlines':kind==='library'?'#library':kind==='editor'?'#'+workspace+'/'+projectId:'#'+workspace;const url=location.pathname+location.search+hash;if(url!==location.pathname+location.search+location.hash)history[replace?'replaceState':'pushState']({paper:true},'',url);window.AtlasTheme?.refresh();}
+  async function restoreRoute(){const [type,projectId]=location.hash.slice(1).split('/');if(type==='deadlines'){renderDeadlines();return;}if(type==='library'){renderLibrary(projectId||null);return;}if(!['review','rebuttal'].includes(type)){renderLanding();return;}workspace=type;if(projectId&&data.projects.some(p=>p.id===projectId&&p.data.type===type)){await openProject(projectId,true);}else{current=null;renderList();}}
+  window.addEventListener('popstate',async()=>{if(routeBusy)return;routeBusy=true;try{if(busy)throw Error('진행 중인 작업을 마친 뒤 이동해 주세요.');await save();if(view==='library')await window.PaperLibrary?.leave();await restoreRoute();}catch(e){if(current){workspace=current.data.type;route('editor',current.id,true);}notice(e.message,true);}finally{routeBusy=false;}});
   // Header back and settings links save first; the editor always returns to its own contents list.
   document.addEventListener('click',async e=>{const link=e.target.closest('a[href]');if(!link||e.defaultPrevented||!current||e.metaKey||e.ctrlKey||e.shiftKey||e.button)return;const url=new URL(link.href,location.href);if(url.origin!==location.origin||url.pathname==='/api/paper/file')return;if(link.hasAttribute('data-paper-back')){e.preventDefault();if(busy)return;try{await save();route('list');current=null;renderList();}catch(error){notice(error.message,true);}return;}if(link.hasAttribute('data-global-settings')){e.preventDefault();if(!busy)try{await openSettings();}catch(error){notice(error.message,true);}return;}e.preventDefault();if(!busy)try{await save();location.assign(link.href);}catch(error){notice(error.message,true);}});
   document.addEventListener('submit',e=>{if(current&&dirty&&e.target.action?.includes('/api/auth/logout')){e.preventDefault();save().then(()=>e.target.submit()).catch(error=>notice(error.message,true));}});

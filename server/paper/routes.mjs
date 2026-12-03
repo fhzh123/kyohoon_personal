@@ -6,6 +6,7 @@ import {settingsPage} from '../../views/settings.mjs';
 import {canManageHomeSettings,isSelectstarReader} from '../policy.mjs';
 import {PROVIDERS,DEFAULT_PROMPTS,validateProject,validateSettings,publicSettings,uuid,text,fail,decryptKey,buildTask,MAX_PDF_BYTES} from './core.mjs';
 import {generate,listModels} from './providers.mjs';
+import {libraryRoutes} from './library.mjs';
 
 export function paperRoutes({authorize,authFetch,bearer,send,body,rootDir,environment,fetcher}){
   let writes=Promise.resolve();const active=new Set();
@@ -14,6 +15,7 @@ export function paperRoutes({authorize,authFetch,bearer,send,body,rootDir,enviro
   const readLocal=async()=>{try{return JSON.parse(await readFile(localPath,'utf8'));}catch(e){if(e.code==='ENOENT')return {projects:[],settings:null};throw e;}};
   const writeLocal=async data=>{await mkdir(path.dirname(localPath),{recursive:true});await writeFile(localPath+'.tmp',JSON.stringify(data),{mode:0o600});await rename(localPath+'.tmp',localPath);};
   // The weekly workflow rewrites this file; a deploy ships the new copy, so one read per instance is enough.
+  const handleLibrary=libraryRoutes({authFetch,bearer,send,body,rootDir,environment,fetcher});
   let deadlines=null;
   const readDeadlines=async()=>deadlines??=JSON.parse(await readFile(path.join(rootDir,'server/deadlines/deadlines.json'),'utf8'));
   return async(req,res,url)=>{
@@ -34,6 +36,7 @@ export function paperRoutes({authorize,authFetch,bearer,send,body,rootDir,enviro
         if(bytes.length>MAX_PDF_BYTES)throw fail('첨부파일이 너무 큽니다.',413);return {name:project.pdf.name,bytes};};
       // The global endpoint reuses existing encrypted records, so saved keys migrate without decryption or duplication.
       const p=url.pathname.replace(/^\/api\/settings\/llm(?=\/|$)/,'/api/paper/settings').replace('/api/paper/settings/models','/api/paper/models');
+      if(await handleLibrary(req,res,p,access))return true;
       if(p==='/api/paper/settings'&&req.method==='GET'){send(res,200,{settings:publicSettings(await getSettings(),environment),defaults:DEFAULT_PROMPTS,role:access.role,mode:access.mode});return true;}
       if(p==='/api/paper/recent'&&req.method==='GET'){
         let project;

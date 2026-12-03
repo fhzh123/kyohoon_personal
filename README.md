@@ -12,7 +12,7 @@
 | Home | `/` | 날씨와 바로가기, 이어쓰기가 있는 첫 화면. 마스코트가 메뉴에 따라 모습을 바꿉니다. | 모두 |
 | Resume | `/resume` | 경력, 학력, 논문, 프로젝트, 연락처 | 모두 |
 | Selectstar | `/work` | 연구일지, 팀 리소스, 연구 데모, 품의 사용내역 | 등록 계정 (연구 데모는 모두) |
-| Paper | `/paper` | 논문 리뷰와 리뷰탈 작성, AI 학회 마감일 | 등록 계정 |
+| Paper | `/paper` | 논문 리뷰와 리뷰탈 작성, AI 학회 마감일, 논문 아카이브 | 등록 계정 |
 | Personal | `/personal` | 여행 기록, 마스코트 갤러리, 마크다운 에디터 | 모두 (에디터는 주인만) |
 | Calendar | `/calendar` | Outlook 일정과 직접 넣은 일정, 학회 마감, 기념일. 구글 캘린더와 양방향으로 연동합니다. | 주인만 |
 | Today | `/today` | 요일별 할 일 체크, 아침 할 일, 기한 있는 할 일, 자주 가는 링크, 오늘의 Outlook과 Personal 일정, 별표한 학회의 2주 안 마감 | 주인만 |
@@ -29,7 +29,7 @@ server/       요청 처리
   today/        Today API (할 일, 요일 체크, 링크, 학회 별표)
   deadlines/    AI 학회 마감 데이터 (deadlines.json은 매주 자동 갱신)
   markdown/     마크다운 문서 API와 PDF 내보내기
-  paper/        논문 리뷰와 리뷰탈 API, LLM 호출
+  paper/        논문 리뷰와 리뷰탈 API, LLM 호출, 논문 아카이브 (library.mjs)
   work/         Selectstar 도구 (연구 데모, 팀 리소스, 품의 사용내역)
 views/        서버에서 HTML을 만드는 템플릿
 public/       브라우저가 받는 스크립트, 스타일, 이미지, 폰트
@@ -87,7 +87,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 
 1. `schema.sql`
 2. `team-resources.sql`, `card-ledger.sql`
-3. `paper.sql`, `paper-pdf-limit.sql`
+3. `paper.sql`, `paper-pdf-limit.sql`, `paper-library.sql`
 4. `appearance.sql`, `travel.sql`, `markdown.sql`
 5. `selectstar-access.sql`
 6. `calendar.sql`, `calendar-personal-tags.sql`, `calendar-google.sql`
@@ -137,6 +137,7 @@ Calendar의 Personal 일정은 구글 계정에 사이트가 만든 `kyohoon.app
 | Selectstar 공통 메뉴 | [views/work-shell.mjs](views/work-shell.mjs). 고친 뒤 `node scripts/sync-work-shell.mjs`로 정적 화면에도 반영합니다. |
 | 연구일지 | [work/app/](work/app/) |
 | 논문 리뷰와 리뷰탈 | [public/paper.js](public/paper.js), [server/paper/](server/paper/) |
+| 논문 아카이브 | [public/paper-library.js](public/paper-library.js), [public/paper-library.css](public/paper-library.css), [server/paper/library.mjs](server/paper/library.mjs) |
 | 캘린더 | [public/calendar/](public/calendar/), [server/calendar/](server/calendar/) |
 | 설정 화면 | [views/settings.mjs](views/settings.mjs), [public/settings.js](public/settings.js) |
 | 공통 스타일과 테마 | [public/kh-system.css](public/kh-system.css), [public/kh/](public/kh/), [public/theme.js](public/theme.js) |
