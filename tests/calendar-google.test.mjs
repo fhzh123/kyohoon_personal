@@ -38,7 +38,7 @@ test('a sync adds what Google lacks, fixes what changed and removes what is gone
     {id: 'mine', status: 'confirmed', summary: '구글에서 직접 넣은 일정'}, // not the site's: left alone
     {...copy('g5', c), status: 'cancelled'},
   ];
-  const plan = planSync([a, b, c], items);
+  const plan = planSync([a, b, c], items, {personal: true, paper: true});
   assert.deepEqual(plan.insert.map(r => r.id), ['c']);
   assert.deepEqual(plan.update.map(([id, r]) => [id, r.id]), [['g2', 'b']]);
   assert.deepEqual(plan.remove, ['g3', 'g4']);
@@ -143,7 +143,8 @@ test('the owner connects Google, events go to the kyohoon.app calendar and Googl
   const bounce = await call('GET', `/api/calendar/google/callback?code=the-code&state=${st}`);
   assert.equal(bounce.status, 200);
   assert.match(bounce.text, /action="\/api\/calendar\/google\/finish"/);
-  assert.equal(bounce.headers['Referrer-Policy'], 'no-referrer');
+  // no-referrer would make the browser post with `Origin: null`, which the site's same-origin check refuses.
+  assert.equal(bounce.headers['Referrer-Policy'], 'same-origin');
 
   // A wrong state is refused.
   const wrong = await call('POST', '/api/calendar/google/finish', `code=the-code&state=nope`, {cookie: `kh_gstate=${st}`});
@@ -162,16 +163,21 @@ test('the owner connects Google, events go to the kyohoon.app calendar and Googl
   assert.equal(state.connected, true);
   assert.equal(state.account, 'me@gmail.com');
   assert.deepEqual(state.imports, ['me@gmail.com']);
+  // Personal goes to Google from the start; Paper only when switched on.
+  assert.deepEqual(state.push, {personal: true, paper: false});
   // The site's own calendar is never offered for reading back.
   assert.deepEqual(state.calendars.map(c => c.id), ['me@gmail.com']);
 
   // New, changed and deleted events follow right away.
   const paper = await call('POST', '/api/calendar/entries', {cal: 'paper', title: '리뷰 마감', allDay: true, start: '2026-12-01', end: '2026-12-02'});
   assert.equal(paper.body.google, 'ok');
-  assert.deepEqual(google.app().find(e => e.summary === '리뷰 마감').start, {date: '2026-12-01'});
+  assert.equal(google.app().find(e => e.summary === '리뷰 마감'), undefined);
+  const day = await call('POST', '/api/calendar/entries', {cal: 'personal', title: '휴가', allDay: true, start: '2026-12-01', end: '2026-12-02'});
+  assert.deepEqual(google.app().find(e => e.summary === '휴가').start, {date: '2026-12-01'});
+  await call('DELETE', '/api/calendar/entries/' + day.body.event.uid);
   const edited = await call('PATCH', '/api/calendar/entries/' + before.body.event.uid, {cal: 'personal', title: '수영 강습', start: '2026-11-29T07:00:00+09:00', end: '2026-11-29T08:30:00+09:00', expectedRevision: before.body.event.revision});
   assert.equal(edited.body.google, 'ok');
-  assert.deepEqual(google.app().filter(e => e.status !== 'cancelled').map(e => e.summary).sort(), ['리뷰 마감', '수영 강습']);
+  assert.deepEqual(google.app().filter(e => e.status !== 'cancelled').map(e => e.summary), ['수영 강습']);
   await call('DELETE', '/api/calendar/entries/' + paper.body.event.uid);
   assert.deepEqual(google.app().filter(e => e.status !== 'cancelled').map(e => e.summary), ['수영 강습']);
 

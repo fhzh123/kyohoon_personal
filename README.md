@@ -116,7 +116,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 
 ## 구글 캘린더 연동
 
-Calendar의 Personal과 Paper 일정은 구글 계정에 사이트가 만든 `kyohoon.app` 캘린더로 바로 복사됩니다. 저장, 수정, 삭제할 때마다 곧바로 보내고, Calendar를 열 때 10분에 한 번씩 빠진 것이 없는지 다시 맞춥니다. 설정에서 고른 구글 캘린더의 일정은 Personal에 읽기 전용으로 보입니다. 사이트가 보낸 일정에는 표시가 붙어 있어 다시 읽어 오지 않습니다. 모델 호출 없이 [server/calendar/google.mjs](server/calendar/google.mjs)가 Google Calendar API를 직접 부릅니다.
+Calendar의 Personal 일정은 구글 계정에 사이트가 만든 `kyohoon.app` 캘린더로 바로 복사됩니다. Paper는 설정에서 켜야 보냅니다. 저장, 수정, 삭제할 때마다 곧바로 보내고, Calendar를 열 때 10분에 한 번씩 빠진 것이 없는지 다시 맞춥니다. 설정에서 고른 구글 캘린더의 일정은 Personal에 읽기 전용으로 보입니다. 사이트가 보낸 일정에는 표시가 붙어 있어 다시 읽어 오지 않습니다. 모델 호출 없이 [server/calendar/google.mjs](server/calendar/google.mjs)가 Google Calendar API를 직접 부릅니다.
 
 처음 한 번 해야 할 일입니다.
 
