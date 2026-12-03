@@ -14,7 +14,7 @@
 | Selectstar | `/work` | 연구일지, 팀 리소스, 연구 데모, 품의 사용내역 | 등록 계정 (연구 데모는 모두) |
 | Paper | `/paper` | 논문 리뷰와 리뷰탈 작성, AI 학회 마감일 | 등록 계정 |
 | Personal | `/personal` | 여행 기록, 마스코트 갤러리, 마크다운 에디터 | 모두 (에디터는 주인만) |
-| Calendar | `/calendar` | Outlook 일정과 직접 넣은 일정, 학회 마감, 기념일 | 주인만 |
+| Calendar | `/calendar` | Outlook 일정과 직접 넣은 일정, 학회 마감, 기념일. 구글 캘린더와 양방향으로 연동합니다. | 주인만 |
 | Today | `/today` | 요일별 할 일 체크, 아침 할 일, 기한 있는 할 일, 자주 가는 링크, 오늘의 Outlook과 Personal 일정, 별표한 학회의 2주 안 마감 | 주인만 |
 | 설정 | `/settings` | 화면, 홈 설정, 캘린더, 배경, LLM 설정. 배경은 천천히 옆으로 흐르고 속도를 고를 수 있습니다. | 메뉴는 모두 보입니다. 화면 모드는 누구나, 배경과 LLM은 로그인 후, 홈 설정과 캘린더는 주인만 바꿀 수 있습니다. |
 
@@ -79,6 +79,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | 로그인, 데이터베이스, 파일 저장소 |
 | `PAPER_ENCRYPTION_KEY` | 설정에 저장하는 LLM API 키 암호화 (32바이트, base64). 바꾸면 저장된 키를 다시 입력해야 합니다. |
 | `CALENDAR_ICS_WORK`, `CALENDAR_ICS_PAPER`, `CALENDAR_ICS_PERSONAL` | Outlook에서 게시한 캘린더 .ics 주소. 브라우저로는 보내지 않습니다. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 캘린더 연동용 OAuth 클라이언트. 아래 "구글 캘린더 연동"을 보세요. 연결 정보는 `PAPER_ENCRYPTION_KEY`로 암호화해 저장합니다. |
 
 ## Supabase
 
@@ -89,7 +90,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 3. `paper.sql`, `paper-pdf-limit.sql`
 4. `appearance.sql`, `travel.sql`, `markdown.sql`
 5. `selectstar-access.sql`
-6. `calendar.sql`, `calendar-personal-tags.sql`
+6. `calendar.sql`, `calendar-personal-tags.sql`, `calendar-google.sql`
 
 회원가입은 없습니다. Supabase Authentication에서 계정을 직접 만들고 `workspace_members`에 등록해야 로그인할 수 있습니다.
 
@@ -112,6 +113,20 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 학회 공식 페이지에서 직접 확인한 마감은 [server/deadlines/manual.json](server/deadlines/manual.json)에 적습니다. 이 값이 자동 수집 데이터보다 우선합니다. 다루는 학회는 ACL, EMNLP, NAACL, EACL, COLING, COLM, ICLR, ICML, NeurIPS, AAAI, IJCAI, CVPR, ICCV, ECCV, KDD, WSDM, WWW, PAKDD, ECML PKDD입니다.
 
 팀 리소스는 Notion의 주간 업무 기록을 [scripts/team-resources-sync.mjs](scripts/team-resources-sync.mjs)로 SQL로 바꿔 Supabase에 반영합니다.
+
+## 구글 캘린더 연동
+
+Calendar의 Personal과 Paper 일정은 구글 계정에 사이트가 만든 `kyohoon.app` 캘린더로 바로 복사됩니다. 저장, 수정, 삭제할 때마다 곧바로 보내고, Calendar를 열 때 10분에 한 번씩 빠진 것이 없는지 다시 맞춥니다. 설정에서 고른 구글 캘린더의 일정은 Personal에 읽기 전용으로 보입니다. 사이트가 보낸 일정에는 표시가 붙어 있어 다시 읽어 오지 않습니다. 모델 호출 없이 [server/calendar/google.mjs](server/calendar/google.mjs)가 Google Calendar API를 직접 부릅니다.
+
+처음 한 번 해야 할 일입니다.
+
+1. 일정을 받을 구글 계정으로 [Personal mode 설정 페이지](https://console.cloud.google.com/auth/overview/personal)를 열고, 애플리케이션 유형을 **웹 애플리케이션**으로, 승인된 리디렉션 URI를 `https://www.kyohoon.app/api/calendar/google/callback`으로 넣어 클라이언트를 만듭니다. Personal mode는 만든 계정 하나만 쓸 수 있는 대신 앱 검토가 없고 7일마다 연결이 끊기지 않습니다.
+2. 같은 프로젝트에서 [Google Calendar API](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com)를 사용 설정합니다.
+3. Vercel 환경 변수에 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`을 넣고 다시 배포합니다.
+4. Supabase SQL Editor에서 [supabase/calendar-google.sql](supabase/calendar-google.sql)을 실행합니다.
+5. 설정 > 캘린더 > 구글 캘린더 연동에서 **구글 계정 연결**을 누르고, 동의 화면의 권한을 모두 허용합니다.
+
+사이트가 요청하는 권한은 세 가지입니다. 사이트가 만든 캘린더와 그 일정만 관리하기(`calendar.app.created`), 캘린더 목록 보기, 일정 읽기. 다른 캘린더의 일정은 읽기만 합니다.
 
 ## 자주 고치는 곳
 
