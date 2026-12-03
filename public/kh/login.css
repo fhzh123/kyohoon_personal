@@ -267,3 +267,16 @@ html[data-theme] body[data-surface="login"] .contact-done { min-height: 48px; ma
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body[data-surface="login"] .login-card :is(input, .primary-button) { transition: none; }
 }
+
+/* Tall portrait screens (a monitor turned on its side, a tablet held upright): the page
+   no longer stretches the mascot down to the footer. The form and the mascot sit at the top,
+   the mascot only as tall as the form beside it and never wider than its column, and the
+   rest of the screen stays empty above the footer. */
+@media (min-width: 761px) and (orientation: portrait) {
+  html[data-theme] body[data-surface="login"] .login-main { align-self: start; }
+  html[data-theme] body[data-surface="login"] .login-art { container-type: inline-size; }
+  html[data-theme] body[data-surface="login"] .auth-mascot--login {
+    min-height: min(260px, 88cqi);
+    max-height: min(490px, 88cqi);
+  }
+}
