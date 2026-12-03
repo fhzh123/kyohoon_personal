@@ -1,8 +1,8 @@
 /* kh design system: paper page polish. Loaded after /kh-site.css. */
 
 /* Paper sits on the same cool paper as home and the journal. Old --paper-accent (a pale
-   sky blue) becomes the cobalt text tone; headings get weight instead of size; the three
-   workspace choices become one ruled row like the home spaces; labels above headings go. */
+   sky blue) becomes the cobalt text tone; headings get weight instead of size; the landing
+   is the same space hub as Selectstar and Personal; labels above headings go. */
 
 html[data-theme] body[data-surface="paper"] {
   --paper-accent: var(--k-cobalt-text);
@@ -35,49 +35,6 @@ html[data-theme] body[data-surface="paper"] .paper-workspace-welcome { align-ite
 html[data-theme] body[data-surface="paper"] .paper-workspace-welcome h1 { font-size: clamp(2rem, 1.4rem + 2vw, 2.75rem); margin-bottom: 12px; }
 html[data-theme] body[data-surface="paper"] .paper-workspace-welcome img { width: 148px; height: 148px; }
 html[data-theme] body[data-surface="paper"] .paper-preview-note { color: var(--k-graphite); font-size: .875rem; margin: -16px 0 24px; }
-
-/* Three workspaces: one ink rule, three columns split by hairlines, no boxes. */
-html[data-theme] body[data-surface="paper"] .paper-choices {
-  gap: 0;
-  border-top: 2px solid var(--k-ink);
-}
-html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice {
-  min-height: 0;
-  padding: 22px 24px 30px 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  row-gap: 8px;
-  align-content: start;
-  transition: none;
-}
-html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice + .paper-choice { padding-left: 24px; border-left: 1px solid var(--k-line); }
-html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice:hover { background: transparent; }
-html[data-theme] body[data-surface="paper"] .paper-choice-title {
-  grid-row: 1;
-  font-size: clamp(1.375rem, 1.1rem + .7vw, 1.75rem);
-  font-weight: 650;
-  letter-spacing: -.02em;
-  line-height: 1.2;
-  gap: 10px;
-  color: var(--k-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
-  text-decoration-color: transparent;
-  transition: text-decoration-color .22s var(--k-ease), color .22s var(--k-ease);
-}
-html[data-theme] body[data-surface="paper"] .paper-choice-title > span { font-size: .8em; color: var(--k-graphite); transition: translate .22s var(--k-ease); }
-html[data-theme] body[data-surface="paper"] .paper-choice:is(:hover, :focus-visible) .paper-choice-title { color: var(--k-cobalt-text); text-decoration-color: currentColor; }
-html[data-theme] body[data-surface="paper"] .paper-choice:is(:hover, :focus-visible) .paper-choice-title > span { color: currentColor; translate: 3px 0; }
-html[data-theme] body[data-surface="paper"] .paper-choice:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--k-cobalt); border-radius: 4px; }
-html[data-theme] body[data-surface="paper"] .paper-choice-description { grid-row: 2; font-size: 1rem; line-height: 1.5; color: var(--k-graphite); word-break: keep-all; }
-/* The role ("저자로서") moves from above the title to the line under it, with the count. */
-html[data-theme] body[data-surface="paper"] .paper-choice-role { grid-row: 3; margin-top: 10px; font-size: .875rem; font-weight: 550; color: var(--k-graphite); }
-html[data-theme] body[data-surface="paper"] .paper-choice-count { grid-row: 4; margin: 0; font-size: .875rem; font-weight: 550; color: var(--k-ink); }
-html[data-theme] body[data-surface="paper"] .paper-choice-soon .paper-choice-count { color: var(--k-graphite); }
-html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice img { grid-row: 1 / 5; align-self: end; }
 
 /* Buttons: one cobalt primary, sheet secondaries with a hairline, quiet text buttons. */
 html[data-theme] body[data-surface="paper"] :is(.paper-main, .paper-dialog) .paper-btn {
@@ -214,15 +171,6 @@ html[data-theme] body[data-surface="paper"] .paper-toast {
 html[data-theme] body[data-surface="paper"] .paper-toast.error { border-color: #b42318; }
 html[data-theme="dark"] body[data-surface="paper"] .paper-toast.error { border-color: #f0a3a3; }
 
-/* Tablet: the three workspaces stack as rows with the mascot on the right. */
-@media (max-width: 1023px) {
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice { padding: 20px 0 24px; }
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice + .paper-choice { padding-left: 0; border-left: 0; border-top: 1px solid var(--k-line); }
-}
-@media (max-width: 767px) {
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice { grid-template-columns: minmax(0, 1fr) 96px; min-height: 0; }
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice img { width: 96px; height: 120px; }
-}
 @media (max-width: 639px) {
   html[data-theme] body[data-surface="paper"] .paper-welcome { align-items: center; margin-bottom: 24px; }
   html[data-theme] body[data-surface="paper"] .paper-welcome h1 { font-size: 3rem; }
@@ -236,6 +184,165 @@ html[data-theme="dark"] body[data-surface="paper"] .paper-toast.error { border-c
   html[data-theme] body[data-surface="paper"] .paper-dialog { padding: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-theme] body[data-surface="paper"] :is(.paper-btn, .paper-row, .paper-arrow, .paper-choice-title, .paper-choice-title > span) { transition: none; }
+  html[data-theme] body[data-surface="paper"] :is(.paper-btn, .paper-row, .paper-arrow) { transition: none; }
   html[data-theme] body[data-surface="paper"] :is(.paper-main, .paper-dialog) .paper-btn:hover { transform: none; }
+}
+
+/* Paper > 첫 화면. Selectstar, Personal과 같은 공간 첫 화면입니다(kh/selectstar.css와 같은 규칙).
+   큰 제목과 마스코트가 2px 잉크 선 위에 서고, 도구는 줄 목록(작은 마스코트, 이름, 한 문장, 안에 든 것, 화살표)으로 놓입니다.
+   줄이 a가 아니라 button이라 버튼 기본 모양만 걷어 냅니다. */
+html[data-theme] body[data-surface="paper"] .space-cards .space-card { width: 100%; font: inherit; text-align: left; cursor: pointer; appearance: none; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-name { display: block; text-align: left; }
+html[data-theme] body[data-surface="paper"] .paper-main:has(> #paper-app > .space-hero) { padding-top: clamp(24px, 5vh, 56px); }
+@media (max-width: 639px) { html[data-theme] body[data-surface="paper"] .paper-main:has(> #paper-app > .space-hero) { padding-top: 16px; } }
+html[data-theme] body[data-surface="paper"] .space-hero {
+  align-items: flex-end;
+  gap: 32px;
+  min-height: 0;
+  margin: 0;
+  border-bottom: 2px solid var(--k-ink);
+}
+html[data-theme] body[data-surface="paper"] .space-hero > div { padding-bottom: clamp(28px, 4vh, 44px); min-width: 0; }
+html[data-theme] body[data-surface="paper"] .space-eyebrow { display: none; }
+html[data-theme] body[data-surface="paper"] .space-hero h1 {
+  margin: 0;
+  font-size: clamp(3.25rem, 2rem + 4vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.03em;
+  color: var(--k-ink);
+}
+html[data-theme] body[data-surface="paper"] .space-lede {
+  max-width: 28em;
+  margin: clamp(20px, 3vh, 32px) 0 0;
+  font-size: clamp(1.0625rem, 1rem + .25vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--k-ink);
+  word-break: keep-all;
+}
+html[data-theme] body[data-surface="paper"] .space-hero > img {
+  width: clamp(150px, 16vw, 220px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0 clamp(0px, 3vw, 48px) -2px 0;
+  object-fit: contain;
+  object-position: bottom;
+}
+html[data-theme] body[data-surface="paper"] .space-status { margin-top: 20px; gap: 8px; font-size: .875rem; color: var(--k-graphite); }
+html[data-theme] body[data-surface="paper"] .space-status span { width: 7px; height: 7px; }
+/* Notice: a full tinted note instead of a coloured bar down one side. */
+html[data-theme] body[data-surface="paper"] .space-notice {
+  max-width: 34em;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--k-sunk);
+  font-size: .875rem;
+  line-height: 1.6;
+  color: var(--k-graphite);
+  word-break: keep-all;
+}
+
+/* Tools: one ruled list. */
+html[data-theme] body[data-surface="paper"] .space-cards { display: block; gap: 0; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 13rem) minmax(0, 1.25fr) minmax(0, 1fr) 28px;
+  grid-template-rows: auto;
+  align-items: center;
+  column-gap: clamp(16px, 2.4vw, 36px);
+  row-gap: 4px;
+  min-height: 0;
+  margin: 0;
+  padding: 18px 4px 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--k-line);
+  border-radius: 0;
+  background: none;
+  color: var(--k-ink);
+  box-shadow: none;
+}
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-art {
+  grid-column: 1; grid-row: 1;
+  width: 76px; height: 76px;
+  object-fit: contain;
+  transition: translate .25s var(--k-ease);
+}
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-kicker { display: none; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-title { display: contents; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-name {
+  grid-column: 2; grid-row: 1;
+  font-size: clamp(1.25rem, 1.05rem + .5vw, 1.625rem);
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  word-break: keep-all;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  text-decoration-color: transparent;
+  transition: color .2s var(--k-ease), text-decoration-color .2s var(--k-ease);
+}
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-arrow {
+  grid-column: 5; grid-row: 1;
+  justify-self: end;
+  font-size: 1.25rem;
+  color: var(--k-graphite);
+  transition: translate .2s var(--k-ease), color .2s var(--k-ease);
+}
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-text {
+  grid-column: 3; grid-row: 1;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--k-ink);
+}
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-text br { display: inline; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card-meta {
+  grid-column: 4; grid-row: 1;
+  margin: 0;
+  font-size: .875rem;
+  line-height: 1.55;
+  color: var(--k-graphite);
+}
+html[data-theme] body[data-surface="paper"] .space-cards .space-card:hover { background: none; border-color: var(--k-line); }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card:is(:hover, :focus-visible) .space-card-name { color: var(--k-cobalt-text); text-decoration-color: currentColor; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card:is(:hover, :focus-visible) .space-card-arrow { transform: none; translate: 4px 0; color: var(--k-cobalt-text); }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card:hover .space-card-art { transform: none; translate: 0 -3px; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card:focus-visible { outline: 2px solid var(--k-cobalt); outline-offset: -2px; border-radius: 4px; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card.is-pending { border-style: solid; background: none; }
+html[data-theme] body[data-surface="paper"] .space-cards .space-card.is-pending .space-card-name { color: var(--k-graphite); }
+
+/* Tablet: the meta drops under the sentence. */
+@media (max-width: 1023px) {
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card { grid-template-columns: 68px minmax(0, 10rem) minmax(0, 1fr) 24px; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-art { grid-row: 1 / 3; width: 68px; height: 68px; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-name { grid-row: 1 / 3; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-text { grid-row: 1; align-self: end; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-meta { grid-column: 3; grid-row: 2; align-self: start; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-arrow { grid-column: 4; grid-row: 1 / 3; }
+}
+
+/* Phone: mascot left, then name, sentence and meta stacked. */
+@media (max-width: 639px) {
+  html[data-theme] body[data-surface="paper"] .space-hero { gap: 8px; }
+  html[data-theme] body[data-surface="paper"] .space-hero > div { padding-bottom: 22px; }
+  html[data-theme] body[data-surface="paper"] .space-hero h1 { font-size: 2.75rem; }
+  html[data-theme] body[data-surface="paper"] .space-lede { margin-top: 14px; font-size: 1rem; }
+  html[data-theme] body[data-surface="paper"] .space-hero > img { width: 104px; margin-right: 0; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card {
+    grid-template-columns: 56px minmax(0, 1fr) 20px;
+    align-items: start;
+    column-gap: 14px;
+    padding: 16px 0;
+  }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-art { grid-row: 1 / 4; align-self: start; width: 56px; height: 56px; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-name { grid-column: 2; grid-row: 1; font-size: 1.25rem; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-text { grid-column: 2; grid-row: 2; align-self: start; font-size: .9375rem; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-meta { grid-column: 2; grid-row: 3; font-size: .8125rem; }
+  html[data-theme] body[data-surface="paper"] .space-cards .space-card-arrow { grid-column: 3; grid-row: 1; align-self: center; font-size: 1.125rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] body[data-surface="paper"] .space-cards :is(.space-card-art, .space-card-arrow, .space-card-name) { transition: none; }
 }

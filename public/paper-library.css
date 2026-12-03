@@ -4,22 +4,6 @@ html[data-theme] body[data-surface="paper"] .lib{--lib-plate:#fff;--lib-plate-li
 html[data-theme="dark"] body[data-surface="paper"] .lib{--lib-plate:#fff;--lib-plate-line:#2e3a4d}
 html[data-theme="dark"] body[data-surface="paper"] .lib-plate:not(.is-empty),html[data-theme="dark"] body[data-surface="paper"] :is(.lib-candidate img,.lib-zoom img,.lib-drop.has-figure){filter:brightness(.95)}
 
-/* 첫 화면: 작업 네 개. 넓은 화면은 한 줄, 그보다 좁으면 두 줄 두 칸. */
-@media (min-width:1024px){
-  html[data-theme] body[data-surface="paper"] .paper-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice+.paper-choice{padding-left:0;border-left:0}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice:nth-child(2n){padding-left:24px;border-left:1px solid var(--k-line)}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice:nth-child(n+3){border-top:1px solid var(--k-line)}
-}
-@media (min-width:1200px){
-  html[data-theme] body[data-surface="paper"] .paper-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice:nth-child(n+2){padding-left:22px;border-left:1px solid var(--k-line)}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice:nth-child(n+3){border-top:0}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice{grid-template-columns:minmax(0,1fr) 88px;padding-right:16px}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice img{width:88px;height:128px}
-  html[data-theme] body[data-surface="paper"] .paper-choices .paper-choice-title{font-size:clamp(1.25rem,.9rem + .6vw,1.5rem)}
-}
-
 /* 머리 */
 html[data-theme] body[data-surface="paper"] .lib-welcome{margin-bottom:28px}
 html[data-theme] body[data-surface="paper"] .lib-welcome img{width:148px;height:148px}
