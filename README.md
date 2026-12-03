@@ -80,6 +80,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 | `PAPER_ENCRYPTION_KEY` | 설정에 저장하는 LLM API 키 암호화 (32바이트, base64). 바꾸면 저장된 키를 다시 입력해야 합니다. |
 | `CALENDAR_ICS_WORK`, `CALENDAR_ICS_PAPER`, `CALENDAR_ICS_PERSONAL` | Outlook에서 게시한 캘린더 .ics 주소. 브라우저로는 보내지 않습니다. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 캘린더 연동용 OAuth 클라이언트. 아래 "구글 캘린더 연동"을 보세요. 연결 정보는 `PAPER_ENCRYPTION_KEY`로 암호화해 저장합니다. |
+| `KMA_SERVICE_KEY` | 홈 화면 날씨. 공공데이터포털의 기상청_단기예보 조회서비스 일반 인증키 (Encoding, Decoding 어느 쪽이든). 없으면 날씨 줄에 "불러오지 못했어요"가 뜹니다. |
 
 ## Supabase
 

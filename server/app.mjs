@@ -13,7 +13,7 @@ import { expenseRoutes } from './work/expenses.mjs';
 import { paperRoutes } from './paper/routes.mjs';
 import { appearanceRoutes } from './appearance-routes.mjs';
 import {travelRoutes} from './travel-routes.mjs';
-import {loadHomeWeather,fetchSeoulForecast} from './home-weather.mjs';
+import {homeWeather,fetchSeoulForecast} from './home-weather.mjs';
 import {nextPersonalPlan,planMessage,planShortMessage} from './home-plan.mjs';
 import {markdownRoutes} from './markdown/routes.mjs';
 import {travelPage} from '../views/travel.mjs';
@@ -186,11 +186,13 @@ export function createHandler({localPreview = false, rootDir = root, environment
   const handleAppearance=appearanceRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment});
   const handleCalendar=calendarRoutes({authorize,send,environment,fetcher,clock,authFetch,bearer,body,rootDir});
   const handleToday=todayRoutes({authorize,send,body,authFetch,bearer,clock,rootDir,calendar:handleCalendar});
-  // The home plan reads hourly codes the public weather answer leaves out; keep one copy for 10 minutes.
+  // One KMA answer for 10 minutes serves both the public weather line and the owner's plan line
+  // (the plan reads hourly conditions the public answer leaves out).
   let forecastCache=null;
   const seoulForecast=async()=>{
-    if(forecastCache&&clock()-forecastCache.at<600_000)return forecastCache.data;
-    const data=await fetchSeoulForecast(fetcher);
+    const today=new Date(clock()).toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+    if(forecastCache&&clock()-forecastCache.at<600_000&&forecastCache.data.daily?.time?.[0]===today)return forecastCache.data;
+    const data=await fetchSeoulForecast(fetcher,environment,clock());
     forecastCache={at:clock(),data};
     return data;
   };
@@ -220,7 +222,8 @@ export function createHandler({localPreview = false, rootDir = root, environment
       }
       if (pathname === '/api/home-weather') {
         if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
-        const forecast = await loadHomeWeather(fetcher, clock()).catch(() => null);
+        const now = clock();
+        const forecast = await seoulForecast().then(data => homeWeather(data, now)).catch(() => null);
         if (!forecast) return send(res,503,{error:'날씨를 불러올 수 없습니다.'});
         return send(res,200,req.method === 'HEAD' ? '' : forecast,'application/json; charset=utf-8',{
           'Cache-Control':'public, max-age=120',

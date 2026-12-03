@@ -9,7 +9,6 @@
 
   const weatherLine = document.querySelector('[data-desk-weather]');
   const forecastBubble = document.querySelector('[data-desk-forecast]');
-  const weatherSource = document.querySelector('[data-desk-weather-source]');
   const tomorrowLine = document.querySelector('[data-desk-weather-tomorrow]');
   let forecastDismissed = false;
   // A line about the owner's own appointment wins over the weather line once it arrives.
@@ -19,14 +18,13 @@
     forecastBubble.hidden = true;
   }
 
-  const showWeather = (line, message, hasData = false) => {
+  const showWeather = (line, message) => {
     weatherLine.textContent = line;
     weatherLine.hidden = false;
     if (!forecastDismissed && !planShown) {
       forecastBubble.textContent = message;
       forecastBubble.hidden = false;
     }
-    weatherSource.hidden = !hasData;
   };
   // Tomorrow sits right after today's line: "내일 흐림 -2°~5°".
   const showTomorrow = tomorrow => {
@@ -48,7 +46,7 @@
       const line = weather.condition && Number.isFinite(weather.temperature)
         ? weather.city + ' · ' + weather.condition + ' ' + weather.temperature + '°'
         : '서울 현재 날씨를 확인할 수 없어요';
-      showWeather(line, weather.message || '내일 날씨를 아직 못 가져왔어요.', true);
+      showWeather(line, weather.message || '내일 날씨를 아직 못 가져왔어요.');
       showTomorrow(weather.tomorrow);
     })
     .catch(() => showWeather('서울 날씨를 불러오지 못했어요', '내일 예보를 아직 못 가져왔어요.'));

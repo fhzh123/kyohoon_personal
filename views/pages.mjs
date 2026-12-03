@@ -78,7 +78,7 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
     <div class="desk-intro">
-      <div class="desk-day"><time class="desk-date" data-desk-date></time><span class="desk-weather" data-desk-weather hidden></span><span class="desk-weather desk-weather-tomorrow" data-desk-weather-tomorrow hidden></span><a class="desk-weather-source" href="https://open-meteo.com/" title="Weather data by Open-Meteo.com" data-desk-weather-source hidden>Open-Meteo</a></div>
+      <div class="desk-day"><time class="desk-date" data-desk-date></time><span class="desk-weather" data-desk-weather hidden></span><span class="desk-weather desk-weather-tomorrow" data-desk-weather-tomorrow hidden></span></div>
       <h1 id="intro-title"${manageHome ? ` data-default-home-title="${DEFAULT_HOME_TITLE}"` : ''}><span data-home-title-text>${DEFAULT_HOME_TITLE.slice(0,-1)}</span><span class="desk-title-period" data-home-title-period>.</span></h1>
     </div>
     <div class="desk-work">
@@ -105,7 +105,7 @@ export const homePage = ({authenticated = false, selectstarOnly = false, markdow
       </div>
     </section>
   </main>
-  <footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>
+  <footer class="site-footer"><span class="desk-credit">날씨 정보 출처: <a href="https://www.data.go.kr/data/15084084/openapi.do" rel="noopener" target="_blank">기상청</a> (공공누리 제1유형)</span><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>
   ${manageHome ? `<dialog class="desk-dialog" data-desk-dialog aria-labelledby="desk-dialog-heading">
     <form method="dialog">
       <h2 id="desk-dialog-heading">바로가기 편집</h2>

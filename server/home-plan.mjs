@@ -1,7 +1,5 @@
-import {CONDITIONS} from './home-weather.mjs';
-
 // The home mascot's line for the owner: the next Personal appointment today or tomorrow, with a
-// weather warning when rain, snow or a thunderstorm is forecast around it. Rules: docs/mascot-speech-bubble.md.
+// weather warning when rain or snow is forecast around it. Rules: docs/mascot-speech-bubble.md.
 
 const HOUR = 36e5;
 const DAY = 864e5;
@@ -12,7 +10,7 @@ const LEAD_HOURS = 1;
 const MAX_HOURS = 6;
 const TITLE_MAX = 20;
 // Worst first: the line names only the worst one.
-const SEVERE = ['뇌우', '눈', '비'];
+const SEVERE = ['눈', '비'];
 
 const kstDay = instant => new Date(instant + KST).toISOString().slice(0, 10);
 const kstHourKey = instant => new Date(instant + KST).toISOString().slice(0, 13);
@@ -51,14 +49,14 @@ export function nextPersonalPlan(events, now) {
   return null;
 }
 
-/** The worst weather (뇌우, 눈 or 비) forecast around the plan, or null. Uses hourly codes, else the day's code. */
+/** The worst weather (눈 or 비) forecast around the plan, or null. Uses the hourly forecast, else the day's. */
 export function planWeather(plan, data, now) {
   const daily = data?.daily;
   // An answer for another day (a stale cache) says nothing about this plan.
   if (!plan || daily?.time?.[0] !== kstDay(now)) return null;
   const worst = labels => SEVERE.find(label => labels.includes(label)) || null;
   if (plan.startMs) {
-    const hourly = new Map((data.hourly?.time || []).map((time, i) => [String(time).slice(0, 13), CONDITIONS.get(data.hourly.weather_code?.[i])]));
+    const hourly = new Map((data.hourly?.time || []).map((time, i) => [String(time).slice(0, 13), data.hourly.condition?.[i]]));
     const labels = [];
     const until = Math.min(plan.endMs, plan.startMs + MAX_HOURS * HOUR);
     for (let hour = Math.floor((plan.startMs - LEAD_HOURS * HOUR) / HOUR) * HOUR; hour < until; hour += HOUR) {
@@ -68,27 +66,25 @@ export function planWeather(plan, data, now) {
     if (labels.length) return worst(labels);
   }
   const index = daily.time.indexOf(plan.date);
-  return index < 0 ? null : worst([CONDITIONS.get(daily.weather_code?.[index])]);
+  return index < 0 ? null : worst([daily.condition?.[index]]);
 }
 
 /** How many degrees tomorrow's daytime high drops from today's, when it drops by 7 or more. */
 function coldDrop(plan, data, now) {
   const daily = data?.daily;
   if (plan.day !== 'tomorrow' || daily?.time?.[0] !== kstDay(now) || daily.time[1] !== plan.date) return null;
-  const [todayHigh, tomorrowHigh] = daily.temperature_2m_max || [];
+  const [todayHigh, tomorrowHigh] = daily.high || [];
   if (!Number.isFinite(todayHigh) || !Number.isFinite(tomorrowHigh)) return null;
   const change = Math.round(tomorrowHigh - todayHigh);
   return change <= -7 ? -change : null;
 }
 
 const ADVICE = {
-  '뇌우': '천둥 번개 예보가 있어요. 우산 챙기세요!',
   '눈': '눈 예보가 있어요. 길 미끄러우니 조심하세요!',
   '비': '비 예보가 있어요. 우산 챙기세요!',
 };
 
 const SHORT_ADVICE = {
-  '뇌우': '천둥 번개 예보! 우산 챙겨요.',
   '눈': '눈 예보! 길 조심해요.',
   '비': '비 예보! 우산 챙겨요.',
 };
@@ -109,7 +105,7 @@ export function planShortMessage(plan, data, now) {
   return plan.time ? `${day} ${plan.time}에 일정이 있어요.` : named ? `${day} '${plan.title}' 일정이 있어요.` : `${day} 일정이 있어요.`;
 }
 
-/** The bubble's line for a plan. `data` is the raw Open-Meteo answer, or null when the weather failed. */
+/** The bubble's line for a plan. `data` is fetchSeoulForecast's answer (server/home-weather.mjs), or null when the weather failed. */
 export function planMessage(plan, data, now) {
   if (!plan) return null;
   const title = plan.title.length > TITLE_MAX ? plan.title.slice(0, TITLE_MAX - 1) + '…' : plan.title;

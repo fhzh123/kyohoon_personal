@@ -389,17 +389,6 @@ html[data-home-motion="on"] .is-poked .home-pose { animation: desk-poke .48s var
 
 .desk-weather-tomorrow { font-weight: 500; }
 
-/* Open-Meteo asks for a credit link next to its data; kept as small and quiet as possible. */
-.desk-weather-source {
-  color: var(--desk-muted);
-  font-size: .6875rem;
-  font-weight: 500;
-  opacity: .6;
-  text-decoration: none;
-}
-.desk-weather-source:hover,
-.desk-weather-source:focus-visible { opacity: 1; text-decoration: underline; }
-
 .desk-forecast {
   position: absolute;
   top: clamp(13px, 3vh, 24px);
@@ -436,7 +425,12 @@ html[data-home-motion="on"] .is-poked .home-pose { animation: desk-poke .48s var
 }
 
 
-.home .site-footer { gap: 12px; }
+.home .site-footer { gap: 6px 16px; flex-wrap: wrap; }
+/* The KMA data is 공공누리 제1유형, which asks for a source credit with a link; it lives here, away from the weather. */
+.desk-credit { font-size: .75rem; opacity: .75; }
+.desk-credit a { color: inherit; text-decoration: none; }
+.desk-credit a:hover,
+.desk-credit a:focus-visible { text-decoration: underline; }
 
 @media (max-width: 580px) {
   .desk-weather { font-size: .8125rem; }
