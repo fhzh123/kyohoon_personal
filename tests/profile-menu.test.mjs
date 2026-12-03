@@ -74,10 +74,13 @@ test('signed-in headers put the profile button between settings and log out; vis
   assert.equal(card(settingsPage()).querySelector('[data-profile-menu]'), null);
 });
 
-test('the login screen only says that a login is needed', () => {
+test('the login screen says a login is needed, where it leads, and what is open without one', () => {
   const d = card(loginPage({configured:true, preview:false}));
   assert.equal(d.querySelector('#login-title').textContent, '로그인이필요합니다.');
   assert.doesNotMatch(d.querySelector('.login-art').textContent, /연구일지|나의 공간/);
+  assert.deepEqual([...d.querySelectorAll('.login-public a')].map(a => a.getAttribute('href')), ['/resume', '/personal']);
+  assert.match(card(loginPage({configured:true, preview:false, next:'/paper#rebuttal'})).querySelector('.login-lede').textContent, /^Paper는 /);
+  assert.match(card(loginPage({configured:true, preview:false, next:'/personal/markdown'})).querySelector('.login-lede').textContent, /^마크다운 에디터는 /);
 });
 
 test('the server passes the signed-in email and nickname to the card', async () => {
