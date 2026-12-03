@@ -448,3 +448,9 @@ html[data-home-motion="on"] .is-poked .home-pose { animation: desk-poke .48s var
     font-size: .75rem;
   }
 }
+
+/* Tall portrait screens: the mascot panel ends where 이어쓰기 ends instead of running
+   down to the footer, and the space below stays empty. */
+@media (min-width: 581px) and (orientation: portrait) {
+  .home-main { grid-template-rows: auto auto; }
+}

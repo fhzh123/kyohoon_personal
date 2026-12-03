@@ -65,6 +65,9 @@ html[data-theme] body[data-surface="login"] .auth-mascot--login img {
   aspect-ratio: 1920 / 819;
   translate: -25% 0;
   object-fit: fill;
+  /* The file holds two poses side by side; only the left one belongs here, even when the
+     stage is wider than that pose. */
+  clip-path: inset(0 50% 0 0);
 }
 
 /* Right half: one sheet, one hairline. */
@@ -266,4 +269,53 @@ html[data-theme] body[data-surface="login"] .contact-done { min-height: 48px; ma
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-theme] body[data-surface="login"] .login-card :is(input, .primary-button) { transition: none; }
+}
+
+/* Tall portrait screens (a monitor turned on its side, a tablet held upright): the page
+   no longer stretches the mascot down to the footer. The form and the mascot sit at the top,
+   the mascot only as tall as the form beside it and never wider than its column, and the
+   rest of the screen stays empty above the footer. */
+@media (min-width: 761px) and (orientation: portrait) {
+  html[data-theme] body[data-surface="login"] .login-main { align-self: start; }
+  html[data-theme] body[data-surface="login"] .login-art { container-type: inline-size; }
+  html[data-theme] body[data-surface="login"] .auth-mascot--login {
+    min-height: min(260px, 88cqi);
+    max-height: min(490px, 88cqi);
+  }
+}
+
+/* Under the title: one sentence on what signing in opens, then the places open to everyone. */
+html[data-theme] body[data-surface="login"] .login-art > p.login-lede {
+  max-width: 25em;
+  margin: 18px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--k-graphite);
+  word-break: keep-all;
+}
+html[data-theme] body[data-surface="login"] .login-public {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 18px 0 0;
+  font-size: .875rem;
+  color: var(--k-graphite);
+}
+html[data-theme] body[data-surface="login"] .login-public span { margin-right: 2px; }
+html[data-theme] body[data-surface="login"] .login-public a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--k-line);
+  border-radius: 999px;
+  color: var(--k-ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color .18s var(--k-ease), color .18s var(--k-ease);
+}
+html[data-theme] body[data-surface="login"] .login-public a:hover { border-color: var(--k-cobalt); color: var(--k-cobalt-text); }
+@media (max-width: 760px) {
+  html[data-theme] body[data-surface="login"] .login-public { display: none; }
 }

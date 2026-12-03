@@ -8,9 +8,9 @@ const themeButton = () => `<a class="theme-toggle theme-toggle--icon space-nav-b
 const brand = () => '<a class="wordmark" href="/" aria-label="Kyohoon Jin 홈"><img src="/mascot/face-icon.png" alt="" width="36" height="36"><span>Kyohoon Jin</span></a>';
 const footer = () => `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
-const KH_V = '20261204-1';
+const KH_V = '20261204-3';
 const SITE_BAR_V = '20261202-w1';
-const HOME_V = '20261202-w1';
+const HOME_V = '20261204-1';
 export const DEFAULT_HOME_TITLE = '작업실.';
 const KH_PAGES = new Set(['login', 'selectstar', 'personal', 'demos', 'paper', 'settings', 'travel', 'gallery']);
 const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!doctype html>
@@ -122,11 +122,27 @@ export function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
 }
 
+// One sentence under the login title: where the visitor was headed, or what signing in opens.
+const LOGIN_DESTINATIONS = [
+  ['/personal/markdown', '마크다운 에디터는'],
+  ['/work', 'Selectstar는'],
+  ['/paper', 'Paper는'],
+  ['/calendar', 'Calendar는'],
+  ['/today', 'Today는'],
+  ['/settings', '설정은'],
+];
+function loginLede(next = '/') {
+  const path = String(next || '/');
+  const hit = LOGIN_DESTINATIONS.find(([prefix]) => path === prefix || path.startsWith(prefix + '/') || path.startsWith(prefix + '?') || path.startsWith(prefix + '#'));
+  if (hit) return `${hit[1]} 등록된 계정으로 로그인해야 열려요. 로그인하면 보던 곳으로 바로 이어서 보내 드릴게요.`;
+  return '등록된 계정으로 로그인하면 홈의 바로가기와 이어쓰기를 바로 쓸 수 있어요.';
+}
+
 export function loginPage({configured, preview, message = '', next = '/'}) {
   return shell('로그인', `
 <div class="login-shell"><header class="site-header">${brand()}<div class="header-actions">${spaceNavigation()}${themeButton()}</div></header>
 <main id="main" class="login-main hero" data-enter aria-labelledby="login-title">
-  <div class="login-art hero-text"><p class="login-eyebrow">Kyohoon Jin</p><h1 id="login-title">로그인이<br>필요합니다.</h1><div class="auth-mascot auth-mascot--login"><img src="/mascot/login-mascots.webp" alt="키 카드를 들고 안내하는 마스코트" width="1920" height="819"></div></div>
+  <div class="login-art hero-text"><p class="login-eyebrow">Kyohoon Jin</p><h1 id="login-title">로그인이<br>필요합니다.</h1><p class="login-lede">${loginLede(next)}</p><p class="login-public"><span>로그인 없이 볼 수 있는 곳</span><a href="/resume">Resume</a><a href="/personal">Personal</a></p><div class="auth-mascot auth-mascot--login"><img src="/mascot/login-mascots.webp" alt="키 카드를 들고 안내하는 마스코트" width="1920" height="819"></div></div>
   <section class="login-card" aria-labelledby="form-title"><div class="login-card-heading"><span class="login-symbol" aria-hidden="true">${uiIcon('log-in')}</span><h2 id="form-title">로그인</h2><p class="muted">이메일과 비밀번호를 입력해 주세요.</p></div>
   ${message ? `<p class="notice error" role="alert">${escapeHtml(message)}</p>` : ''}
   ${!configured ? '<p class="notice" role="status">지금은 로그인을 이용할 수 없습니다. 관리자에게 문의해 주세요.</p>' : ''}
