@@ -224,7 +224,7 @@ export function workPage(access) {
     {kicker:'팀 운영', title:'팀 리소스', image:'team-resources.webp', description:'주간 기록으로 팀원별 과업 배분과<br>월별 변화를 봅니다.', meta:subMenu('team'), href:'/work/team-resources', action:'과업 배분 보기'},
     {kicker:'시연', title:'데모', image:'demo.webp', description:'연구 결과를 바로 보여 줄 수 있는<br>데모를 새 창에서 엽니다.', meta:subMenu('demos'), href:'/work/demos', action:'데모 선택하기'},
     {kicker:'예산', title:'품의 사용내역', image:'expenses.webp', description:'월별 카드 내역과 품의별 예산을<br>한눈에 확인합니다.', meta:subMenu('expenses'), href:'/work/expenses/', action:'품의 분석 열기'},
-    {kicker:'협의', title:'노사협의회', image:'labor-council.webp', description:'구글 스프레드시트와 연동할<br>노사협의회 공간입니다.', meta:'<span class="pending-label">공사 중</span>', href:'/work/council', action:'노사협의회 열기'},
+    {kicker:'협의', title:'노사협의회', image:'labor-council.webp', description:'설문 응답을 주제별로 묶고<br>인터뷰할 의견을 고릅니다.', meta:'<span>주인 계정만 열람</span>', href:'/work/council', action:'설문 대시보드 열기'},
   ];
   const note = `${spaceStatus(access)}${local ? '<p class="space-notice">개발 미리보기입니다. 연구일지 변경은 이 프로젝트 사본에 저장되며 Supabase와 동기화되지 않습니다.</p>' : ''}`;
   return shell('Selectstar', spaceHub({
@@ -250,8 +250,10 @@ export function personalPage(access) {
 
 // 마크다운 에디터: 폴더와 문서 목록, 편집기와 미리보기, PDF 내보내기.
 // 로그인하지 않은 방문자에게는 로그인 안내만 보여 줍니다.
-export function accessDeniedPage({markdown = false, calendar = false, today = false, selectstarOnly = false, access = null} = {}) {
-  const description = today
+export function accessDeniedPage({markdown = false, calendar = false, today = false, council = false, selectstarOnly = false, access = null} = {}) {
+  const description = council
+    ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
+    : today
     ? 'Today는 사이트 소유자만 열 수 있습니다.'
     : calendar
     ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
@@ -294,15 +296,6 @@ export function demosPage(access = null) {
 ${workSiteBar(access, '/work/demos')}<div class="ws-app">${workSidebar('demos')}<div class="ws-main">${workTopbar('demos')}<main id="main" class="ws-content">
   <div class="ws-heading"><div><h1>연구 데모</h1><p>각 데모는 새 창에서 열립니다.</p></div></div>
   <div class="ws-demos">${demos.map(d => `<article class="demo-entry"><a class="ws-demo" href="${d.href}" target="_blank" rel="noopener noreferrer"><div class="ws-demo-copy"><h2>${d.title}</h2><p>${d.text}</p><span class="tool-action">데모 열기 <span aria-hidden="true">↗</span></span><span class="sr-only">새 창에서 열림</span></div><img src="/mascot/${d.image}" alt="${d.alt}" width="180" height="180" decoding="async"></a>${d.original ? `<a class="demo-original link" href="${d.original}" target="_blank" rel="noopener noreferrer">기존 GPT Sites에서 열기 <span aria-hidden="true">↗</span><span class="sr-only">새 창에서 열림</span></a>` : ''}</article>`).join('')}</div>
-</main></div></div>`, 'demos');
-}
-
-// 노사협의회: 아직 공사 중입니다. 구글 스프레드시트 하나와 연동할 예정이고,
-// 무엇을 보여 줄지 정해지면 이 화면을 채웁니다.
-export function councilPage(access) {
-  return shell('노사협의회', `${SPACE_HUB_CSS}
-${workSiteBar(access, '/work/council')}<div class="ws-app">${workSidebar('council')}<div class="ws-main">${workTopbar('council')}<main id="main" class="ws-content">
-  <section class="space-construction" aria-labelledby="space-construction-title"><img src="/mascot/labor-council.webp" alt="의견을 분류하고 인터뷰 여부를 확인하는 마스코트" width="220" height="220"><p class="space-eyebrow">Selectstar / 협의</p><h1 id="space-construction-title">노사협의회</h1><p>지금 공사 중입니다.<br>구글 스프레드시트와 연동할 예정이고,<br>무엇을 담을지 정해지면 이곳에 열립니다.</p><a class="btn" href="/work">← Selectstar로 돌아가기</a></section>
 </main></div></div>`, 'demos');
 }
 

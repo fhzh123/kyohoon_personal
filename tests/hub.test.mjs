@@ -78,17 +78,18 @@ test('authorized local Work groups demos and provides five illustrated tools', a
   assert.equal((picker.text.match(/rel="noopener noreferrer"/g)||[]).length,8);
   for (const title of titles) assert.ok(text.includes(`<h2>${title}</h2>`));
   for (const button of pending) assert.match(button, /\sdisabled(?:\s|>)/);
-  // 노사협의회만 아직 공사 중입니다.
-  assert.equal((text.match(/공사 중/g) || []).length, 1);
+  // 공사 중인 도구는 없습니다. 노사협의회는 주인만 여는 설문 대시보드입니다.
+  assert.equal((text.match(/공사 중/g) || []).length, 0);
   const council=await request(development,'/work/council',{cookie});
   assert.equal(council.response.status,200);
-  assert.match(council.text,/<h1 id="space-construction-title">노사협의회<\/h1>/);
-  assert.match(council.text,/지금 공사 중입니다/);
+  assert.match(council.text,/<h1>노사협의회 설문<\/h1>/);
   assert.match(council.text,/aria-current="page"><svg[^>]*>[\s\S]*?<\/svg><span class="ws-nav-label">노사협의회/);
   const anonymous=await request(development,'/work/council');
-  assert.equal(anonymous.response.status,200);
-  assert.match(anonymous.text,/지금 공사 중입니다/);
-  assert.match(anonymous.text,/href="\/login\?next=%2Fwork%2Fcouncil"/);
+  assert.equal(anonymous.response.status,303);
+  assert.equal(anonymous.response.headers.get('location'),'/login?next=%2Fwork%2Fcouncil');
+  const data=await request(development,'/api/council');
+  assert.equal(data.response.status,401);
+  assert.doesNotMatch(data.text,/@/);
   const document = new JSDOM(text).window.document;
   // The home page's menu bar stays on Selectstar, with Selectstar marked as the current space.
   assert.ok(document.querySelector('.site-bar .wordmark[href="/"]'));

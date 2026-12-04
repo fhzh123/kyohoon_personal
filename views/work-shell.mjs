@@ -35,8 +35,10 @@ export const WORK_SECTIONS = [
   {key: 'expenses', label: '품의 사용내역', href: '/work/expenses/', icon: 'wallet', hook: 'tab', items: [
     ['report', '품의 분석'], ['files', '월별 파일', 'file-count'],
   ]},
-  // 아직 공사 중입니다. 구글 스프레드시트와 연동할 예정이며, 무엇을 담을지 정해지면 화면을 채웁니다.
-  {key: 'council', label: '노사협의회', href: '/work/council', icon: 'users'},
+  // 설문 응답 대시보드. 사이트 주인만 열립니다 (server/work/council.mjs).
+  {key: 'council', label: '노사협의회', href: '/work/council', icon: 'users', hook: 'tab', items: [
+    ['overview', '한눈에 보기'], ['opinions', '주제별 의견', 'opinion-count'], ['interviews', '인터뷰 후보', 'interview-count'],
+  ]},
 ];
 
 export const sectionOf = key => WORK_SECTIONS.find(section => section.key === key);

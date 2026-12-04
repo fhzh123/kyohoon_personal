@@ -5,11 +5,12 @@ import { randomBytes, timingSafeEqual, randomUUID, createHash } from 'node:crypt
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
-import { homePage, loginPage, workPage, demosPage, councilPage, personalPage, markdownPage, accessDeniedPage, withWorkSiteBar } from '../views/pages.mjs';
+import { homePage, loginPage, workPage, demosPage, personalPage, markdownPage, accessDeniedPage, withWorkSiteBar } from '../views/pages.mjs';
 import { previewAllowed, safeRelativePath, safeLoginDestination, validState, isSelectstarReader, canManageHomeSettings, canAccessMarkdown, memberLoginDestination, profileNickname } from './policy.mjs';
 import {demoRoutes} from './work/demos.mjs';
 import {teamResourceRoutes} from './work/team-resources.mjs';
 import { expenseRoutes } from './work/expenses.mjs';
+import {councilRoutes} from './work/council.mjs';
 import { paperRoutes } from './paper/routes.mjs';
 import { appearanceRoutes } from './appearance-routes.mjs';
 import {travelRoutes} from './travel-routes.mjs';
@@ -25,7 +26,7 @@ import {todayPage} from '../views/today.mjs';
 import {IDLE_MS,SESSION_COOKIE_AGE,sealIdle,readIdle} from './idle-session.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.ttf':'font/ttf','.json':'application/json; charset=utf-8','.pdf':'application/pdf'};
+const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.ico':'image/x-icon','.ttf':'font/ttf','.json':'application/json; charset=utf-8','.webmanifest':'application/manifest+json','.pdf':'application/pdf'};
 const cookieNames = ['kh_access', 'kh_refresh', 'kh_local', 'kh_idle'];
 const securityHeaders = {
   'X-Content-Type-Options':'nosniff',
@@ -181,6 +182,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
   }
   const handleDemos=demoRoutes({authorize,send,rootDir});
   const handleTeamResources=teamResourceRoutes({authorize,authFetch,bearer,redirect,rootDir,send});
+  const handleCouncil=councilRoutes({authorize,authFetch,bearer,send,body,redirect,rootDir,environment,fetcher});
   const handleExpenses=expenseRoutes({authorize,authFetch,bearer,send,body,serveFile,rootDir});
   const handlePaper=paperRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment,fetcher});
   const handleAppearance=appearanceRoutes({authorize:authorizeOutsideSelectstar,authFetch,bearer,send,body,rootDir,environment});
@@ -334,12 +336,7 @@ export function createHandler({localPreview = false, rootDir = root, environment
         const access=await authorize(req,res).catch(()=>null);
         return send(res,200,req.method==='HEAD'?'':demosPage(access),'text/html; charset=utf-8');
       }
-      if (pathname === '/work/council' || pathname === '/work/council/') {
-        if (!['GET','HEAD'].includes(req.method)) return send(res,405,{error:'허용되지 않은 요청입니다.'});
-        // 공사 중 화면은 로그인 없이도 보여 줍니다. 로그인한 경우에만 업무 메뉴를 함께 보여 줍니다.
-        const access = await authorize(req,res).catch(()=>null);
-        return send(res,200,req.method==='HEAD'?'':councilPage(access),'text/html; charset=utf-8');
-      }
+      if (await handleCouncil(req,res,requestUrl)) return;
       if (pathname === '/work' || pathname === '/work/') {
         const access = await authorize(req,res);
         if (access) return send(res,200,workPage(access),'text/html; charset=utf-8');

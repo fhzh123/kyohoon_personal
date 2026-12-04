@@ -21,6 +21,11 @@ export const STATIC_PAGES = {
     topbar: {crumb: '과업 배분', crumbId: 'crumb'},
     footer: '<div class="ws-foot-mascot"><img src="/mascot/team-resources.webp" alt="" width="44" height="44"><p>주간 기록은 매주 목요일 오전 7시에 갱신합니다.</p></div><button type="button" data-action="method">집계 기준 보기</button>',
   },
+  'views/council.html': {
+    section: 'council',
+    topbar: {crumb: '한눈에 보기', crumbId: 'council-crumb'},
+    footer: '<div class="ws-foot-mascot"><img src="/mascot/labor-council.webp" alt="" width="44" height="44"><p>응답 원문은 주인 계정에서만 보입니다.</p></div><button type="button" data-action="notify" id="notify-open">새 응답 알림 설정</button>',
+  },
   'work/expenses/index.html': {
     section: 'expenses',
     topbar: {crumb: '품의 분석', crumbId: 'ws-crumb'},
