@@ -1,8 +1,9 @@
-import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {MARKDOWN_THEME_KEYS} from '../../views/markdown-themes.mjs';
 import {canAccessMarkdown} from '../policy.mjs';
+import {IMAGE_BUCKET, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_PDF_IMAGE_BYTES, newImagePath, parseImagePath, imageLink, imagePathsIn, sniffImage} from './images.mjs';
 // The PDF stack (Chromium, sanitizer) loads only when a PDF is requested, so a
 // problem there can never stop the rest of the site from starting.
 const loadPdf = () => import('./pdf.mjs');
@@ -30,6 +31,8 @@ const conflict = document => fail('다른 곳에서 먼저 수정되었습니다
 
 export function markdownRoutes({authorize, authFetch, bearer, send, body, rootDir, environment = {}, renderPdf = streamMarkdownPdf}) {
   const statePath = path.join(rootDir, 'private/markdown/state.json');
+  const imageDir = path.join(rootDir, 'private/markdown/images');
+  const imageFile = image => path.join(imageDir, image.documentId, image.file);
   let queue = Promise.resolve();
   const read = async () => {
     try { return JSON.parse(await readFile(statePath, 'utf8')); }
@@ -79,7 +82,112 @@ export function markdownRoutes({authorize, authFetch, bearer, send, body, rootDi
         if (!document) throw fail('문서를 찾을 수 없습니다.', 404);
         return document;
       };
+      const storage = (route, options = {}) => authFetch('/storage/v1/' + route, {...options, headers:{...bearer(access.token), ...options.headers}});
+      const documentExists = async documentId => {
+        if (local) { if (!(await read()).documents[documentId]) throw fail('문서를 찾을 수 없습니다.', 404); }
+        else await getDocument(documentId);
+      };
+      // Image bytes for the PDF renderer, which has no login and cannot follow site links.
+      const loadImage = async image => {
+        if (local) return readFile(imageFile(image));
+        const response = await storage('object/authenticated/' + IMAGE_BUCKET + '/' + image.path);
+        if (!response.ok) throw new Error('image ' + response.status);
+        return Buffer.from(await response.arrayBuffer());
+      };
+      const pdfImages = async content => {
+        const images = new Map();
+        let total = 0;
+        for (const image of imagePathsIn(content).map(parseImagePath).filter(Boolean).slice(0, 60)) {
+          try {
+            const bytes = await loadImage(image), type = sniffImage(bytes);
+            if (!type || bytes.length > MAX_IMAGE_BYTES || total + bytes.length > MAX_PDF_IMAGE_BYTES) continue;
+            total += bytes.length;
+            images.set(imageLink(image.path), 'data:' + type + ';base64,' + bytes.toString('base64'));
+          } catch {}
+        }
+        return images;
+      };
+      // Best effort: a document that is gone takes its images with it.
+      const removeImages = async documentIds => {
+        for (const documentId of documentIds) {
+          try {
+            if (local) { await rm(path.join(imageDir, documentId), {recursive:true, force:true}); continue; }
+            for (let round = 0; round < 20; round++) {
+              const listed = await storage('object/list/' + IMAGE_BUCKET, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prefix:documentId, limit:1000, offset:0})});
+              const names = listed.ok ? (await listed.json()).map(item => item?.name).filter(name => typeof name === 'string' && parseImagePath(documentId + '/' + name)) : [];
+              if (!names.length) break;
+              const removed = await storage('object/' + IMAGE_BUCKET, {method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({prefixes:names.map(name => documentId + '/' + name)})});
+              if (!removed.ok || names.length < 1000) break;
+            }
+          } catch {}
+        }
+      };
+      const storageProblem = async response => {
+        const details = await response.json().catch(() => ({}));
+        if (/bucket not found/i.test(String(details.message || details.error || ''))) return fail('이미지 저장소가 아직 준비되지 않았습니다. supabase/markdown-images.sql을 먼저 실행해 주세요.', 503);
+        if (response.status === 401) return fail('로그인이 필요합니다.', 401);
+        if (response.status === 403) return fail('이미지를 올릴 권한이 없습니다.', 403);
+        return fail('이미지 저장소에 연결하지 못했습니다.', 503);
+      };
       let result;
+      if (pathname === '/api/markdown/images/upload') {
+        // Step 1: the server picks the file name and hands out a one-time upload address.
+        if (req.method !== 'POST') throw fail('허용하지 않는 요청입니다.', 405);
+        const input = await inputOf(req);
+        const documentId = uuid(input.documentId);
+        if (!IMAGE_TYPES[input.type]) throw fail('PNG, JPG, GIF, WebP 이미지만 넣을 수 있습니다.', 415);
+        if (!Number.isInteger(input.size) || input.size < 12) throw fail('이미지를 읽지 못했습니다.');
+        if (input.size > MAX_IMAGE_BYTES) throw fail('이미지는 10MB까지 넣을 수 있습니다.', 413);
+        await documentExists(documentId);
+        const file = newImagePath(documentId, input.type);
+        if (local) { send(res, 200, {local:true, path:file, url:imageLink(file)}); return true; }
+        const response = await storage('object/upload/sign/' + IMAGE_BUCKET + '/' + file, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+        if (!response.ok) throw await storageProblem(response);
+        const signed = await response.json();
+        if (typeof signed.url !== 'string' || !signed.url.startsWith('/object/upload/sign/' + IMAGE_BUCKET + '/' + file + '?') || !environment.SUPABASE_URL) throw fail('이미지 업로드를 준비하지 못했습니다.', 503);
+        send(res, 200, {path:file, url:imageLink(file), uploadUrl:environment.SUPABASE_URL.replace(/\/$/, '') + '/storage/v1' + signed.url});
+        return true;
+      }
+      if (pathname === '/api/markdown/images') {
+        // Local preview only: the browser sends the bytes here instead of to Supabase.
+        if (req.method !== 'POST' || !local) throw fail('허용하지 않는 요청입니다.', 405);
+        const input = JSON.parse(await body(req, Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 4096));
+        const image = parseImagePath(input?.path);
+        if (!image) throw fail('이미지 경로가 올바르지 않습니다.');
+        await documentExists(image.documentId);
+        if (typeof input.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(input.base64)) throw fail('이미지를 읽지 못했습니다.');
+        const bytes = Buffer.from(input.base64, 'base64');
+        if (bytes.length > MAX_IMAGE_BYTES) throw fail('이미지는 10MB까지 넣을 수 있습니다.', 413);
+        if (sniffImage(bytes) !== image.type) throw fail('PNG, JPG, GIF, WebP 이미지만 넣을 수 있습니다.', 415);
+        await mkdir(path.dirname(imageFile(image)), {recursive:true});
+        await writeFile(imageFile(image), bytes, {mode:0o600, flag:'wx'});
+        send(res, 200, {path:image.path, url:imageLink(image.path)});
+        return true;
+      }
+      if (pathname.startsWith('/api/markdown/images/')) {
+        if (!['GET', 'HEAD'].includes(req.method)) throw fail('허용하지 않는 요청입니다.', 405);
+        let image = null;
+        try { image = parseImagePath(decodeURIComponent(pathname.slice('/api/markdown/images/'.length))); } catch {}
+        if (!image) throw fail('이미지를 찾을 수 없습니다.', 404);
+        if (local) {
+          const bytes = await readFile(imageFile(image)).catch(() => { throw fail('이미지를 찾을 수 없습니다.', 404); });
+          const type = sniffImage(bytes);
+          if (!type) throw fail('이미지를 찾을 수 없습니다.', 404);
+          send(res, 200, req.method === 'HEAD' ? '' : bytes, type, {'Cache-Control':'private, max-age=31536000, immutable', 'Content-Security-Policy':"default-src 'none'; sandbox"});
+          return true;
+        }
+        // The bytes come straight from Supabase through a private address that
+        // lasts five minutes, so large images never pass through this function.
+        const response = await storage('object/sign/' + IMAGE_BUCKET + '/' + image.path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({expiresIn:300})});
+        if (!response.ok) {
+          if (response.status === 400 || response.status === 404) throw fail('이미지를 찾을 수 없습니다.', 404);
+          throw await storageProblem(response);
+        }
+        const signed = await response.json(), relative = signed.signedURL || signed.signedUrl;
+        if (typeof relative !== 'string' || !relative.startsWith('/object/sign/' + IMAGE_BUCKET + '/' + image.path + '?') || !environment.SUPABASE_URL) throw fail('이미지를 불러오지 못했습니다.', 503);
+        send(res, 302, '', 'text/plain; charset=utf-8', {Location:environment.SUPABASE_URL.replace(/\/$/, '') + '/storage/v1' + relative, 'Cache-Control':'private, max-age=240'});
+        return true;
+      }
       const pdfMatch = pathname.match(/^\/api\/markdown\/documents\/([^/]+)\/pdf$/);
       if (pdfMatch) {
         if (req.method !== 'GET') throw fail('허용하지 않는 요청입니다.', 405);
@@ -91,7 +199,8 @@ export function markdownRoutes({authorize, authFetch, bearer, send, body, rootDi
         const theme = requestedTheme ?? document.theme;
         if (!THEMES.includes(theme)) throw fail('테마를 확인해 주세요.');
         let pdf;
-        try { pdf = await renderPdf({title:document.title, content:document.content, theme}); }
+        const images = await pdfImages(document.content);
+        try { pdf = await renderPdf({title:document.title, content:document.content, theme, ...(images.size ? {images} : {})}); }
         catch { throw fail('PDF를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.', 503); }
         await send(res, 200, pdf, 'application/pdf', {'Content-Disposition':(await loadPdf()).pdfDisposition(document.title), 'Cache-Control':'no-store'});
         return true;
@@ -168,7 +277,10 @@ export function markdownRoutes({authorize, authFetch, bearer, send, body, rootDi
           const saved = local ? await serialize(persist) : await persist();
           result = isFolder ? folderOut(saved) : documentOut(saved);
         } else if (id && req.method === 'DELETE') {
+          let gone = [id];
           const remove = async () => {
+            if (local && isFolder) gone = Object.values((await read()).documents).filter(document => document.folder_id === id).map(document => document.id);
+            if (!local && isFolder) gone = (await rows('documents', 'folder_id=eq.' + id + '&select=id')).map(document => document.id);
             if (local) {
               const state = await read();
               if (!state[resource][id]) throw fail(isFolder ? '폴더를 찾을 수 없습니다.' : '문서를 찾을 수 없습니다.', 404);
@@ -180,6 +292,7 @@ export function markdownRoutes({authorize, authFetch, bearer, send, body, rootDi
             }
           };
           if (local) await serialize(remove); else await remove();
+          await removeImages(gone);
           result = {ok:true};
         } else throw fail('허용되지 않은 요청입니다.', 405);
       }

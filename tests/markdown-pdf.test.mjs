@@ -129,3 +129,11 @@ test('Local browser path honors an explicit override', async () => {
   assert.equal(await localChromePath({CHROME_PATH:filename}), filename);
   await assert.rejects(localChromePath({CHROME_PATH:'artifacts/no-such-chrome.exe'}));
 });
+
+test('PDF HTML swaps the editor image links it was given for inline bytes and leaves other images alone', async () => {
+  const link = '/api/markdown/images/22222222-2222-4222-8222-222222222222/20261204-33333333-3333-4333-8333-333333333333.png';
+  const data = 'data:image/png;base64,iVBORw0KGgo=';
+  const html = await buildMarkdownPdfHtml({content:`![붙여넣음](${link})\n\n![외부](https://example.com/a.png)\n\n![모름](/api/markdown/images/other.png)`, images:new Map([[link, data]])});
+  const images = [...new JSDOM(html).window.document.querySelectorAll('img')].map(img => [img.alt, img.getAttribute('src')]);
+  assert.deepEqual(images, [['붙여넣음', data], ['외부', 'https://example.com/a.png'], ['모름', '/api/markdown/images/other.png']]);
+});

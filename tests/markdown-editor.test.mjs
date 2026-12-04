@@ -211,7 +211,7 @@ async function editorFixture({role = 'editor', handler, narrow = false, stored =
   w.matchMedia = q => ({matches: narrow && /max-width/.test(q), addEventListener() {}});
   const requests = [];
   const fetch = async (url, init = {}) => {
-    const body = init.body ? JSON.parse(init.body) : null;
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : init.body ?? null;
     requests.push({url, method: init.method || 'GET', body});
     const custom = handler && await handler(url, init.method || 'GET', body, {doc, signal:init.signal, setDoc: d => { doc = d; }});
     if (custom) return custom;
@@ -556,5 +556,93 @@ test('the phone drawer makes the rest of the page inert and Escape closes it', a
     assert.equal(root.dataset.sidebar, 'closed');
     assert.equal(header.inert, false);
     assert.equal(d.querySelector('[data-action=toggle-sidebar]').getAttribute('aria-expanded'), 'false');
+  } finally { w.close(); }
+});
+
+// A paste event as the browser sends it for a copied picture (Win+Shift+S, "이미지 복사").
+function pasteEvent(w, files, text = '') {
+  const event = new w.Event('paste', {bubbles: true, cancelable: true});
+  event.clipboardData = {files, items: [], getData: type => (type === 'text/plain' ? text : '')};
+  return event;
+}
+const pngFile = (w, name = 'image.png') => new w.File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4, 5, 6, 7, 8])], name, {type: 'image/png'});
+const LINK = '/api/markdown/images/22222222-2222-4222-8222-222222222222/20261204-44444444-4444-4444-8444-444444444444.png';
+
+test('pasting a copied image uploads it and puts a Markdown image link where the caret was', async () => {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const {w, d, requests, until, getDoc} = await editorFixture({handler: async (url, method, body) => {
+    if (url.endsWith('/images/upload')) return Response.json({path: LINK.slice(21), url: LINK, uploadUrl: 'https://project.supabase.co/storage/v1/object/upload/sign/markdown-images/x?token=t'});
+    if (url.startsWith('https://project.supabase.co/')) { await gate; return new Response('{}'); }
+  }});
+  try {
+    const ta = d.querySelector('#md-source');
+    ta.focus();
+    ta.setSelectionRange(4, 4);
+    const event = pasteEvent(w, [pngFile(w)]);
+    ta.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true);
+    await until(() => ta.value.includes('[이미지 올리는 중'));
+    assert.match(ta.value, /^# 제목\[이미지 올리는 중 \d+…\]\n\n본문$/);
+    // The owner keeps typing at the end while the upload runs.
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    release();
+    await until(() => ta.value.includes(LINK));
+    assert.equal(ta.value, `# 제목![이미지](${LINK})\n\n본문`);
+    assert.equal(ta.selectionStart, ta.value.length, 'the caret stays where the owner left it');
+    const ticket = requests.find(r => r.url.endsWith('/images/upload'));
+    assert.deepEqual(ticket.body, {documentId: getDoc().id, type: 'image/png', size: 12});
+    const put = requests.find(r => r.url.startsWith('https://project.supabase.co/'));
+    assert.equal(put.method, 'PUT');
+    await until(() => getDoc().content.includes(LINK));
+    await until(() => d.querySelector(`[data-preview] img[src="${LINK}"]`));
+  } finally { w.close(); }
+});
+
+test('a copy that carries text pastes as text; a failed upload removes its marker and says why', async () => {
+  const {w, d, requests, until} = await editorFixture({handler: async url => {
+    if (url.endsWith('/images/upload')) return Response.json({error: '이미지 저장소가 아직 준비되지 않았습니다. supabase/markdown-images.sql을 먼저 실행해 주세요.'}, {status: 503});
+  }});
+  try {
+    const ta = d.querySelector('#md-source');
+    ta.focus();
+    const spreadsheet = pasteEvent(w, [pngFile(w)], 'A1\tB1');
+    ta.dispatchEvent(spreadsheet);
+    assert.equal(spreadsheet.defaultPrevented, false, 'Excel and Word copies keep their text');
+    assert.equal(requests.some(r => r.url.endsWith('/images/upload')), false);
+
+    const pdf = pasteEvent(w, [new w.File(['%PDF'], 'a.pdf', {type: 'application/pdf'})]);
+    ta.dispatchEvent(pdf);
+    assert.equal(pdf.defaultPrevented, true);
+    assert.match(d.querySelector('[data-save-text]').textContent, /PNG, JPG, GIF, WebP/);
+
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    ta.dispatchEvent(pasteEvent(w, [pngFile(w, '스크린샷.png')]));
+    await until(() => /markdown-images\.sql/.test(d.querySelector('[data-save-text]').textContent));
+    assert.equal(ta.value, '# 제목\n\n본문');
+  } finally { w.close(); }
+});
+
+test('dropping image files uploads each one, named after the file', async () => {
+  let n = 0;
+  const {w, d, root, until} = await editorFixture({handler: async (url, method, body) => {
+    if (url.endsWith('/images/upload')) { const link = LINK.replace('44444444-4444-4444-8444-444444444444', `44444444-4444-4444-8444-44444444444${++n}`); return Response.json({local: true, path: link.slice(21), url: link}); }
+    if (url.endsWith('/images') && method === 'POST') { assert.match(body.base64, /^iVBORw/); return Response.json({}); }
+  }});
+  try {
+    const ta = d.querySelector('#md-source');
+    const over = new w.Event('dragover', {bubbles: true, cancelable: true});
+    over.dataTransfer = {types: ['Files'], dropEffect: 'none'};
+    ta.dispatchEvent(over);
+    assert.equal(over.defaultPrevented, true);
+    assert.equal(root.hasAttribute('data-dropping'), true);
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    const drop = new w.Event('drop', {bubbles: true, cancelable: true});
+    drop.dataTransfer = {types: ['Files'], files: [pngFile(w, '실험 [결과].png'), pngFile(w, 'b.png')]};
+    ta.dispatchEvent(drop);
+    assert.equal(drop.defaultPrevented, true);
+    assert.equal(root.hasAttribute('data-dropping'), false);
+    await until(() => (ta.value.match(/!\[/g) || []).length === 2);
+    assert.match(ta.value, /본문!\[실험  결과\]\(\/api\/markdown\/images\/[^)]+\)\n!\[b\]\(\/api\/markdown\/images\/[^)]+\)$/);
   } finally { w.close(); }
 });

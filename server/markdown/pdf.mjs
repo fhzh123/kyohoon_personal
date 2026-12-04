@@ -31,7 +31,9 @@ function assets() {
   ]).then(([css, font, emoji]) => ({css, font:font.toString('base64'), emoji:emoji.toString('base64')})).catch(error => { assetsPromise = undefined; throw error; });
 }
 
-export async function buildMarkdownPdfHtml({title = '', content = '', theme = DEFAULT_MARKDOWN_THEME}) {
+// images: site image links (/api/markdown/images/...) mapped to data: URLs.
+// The renderer has no login, so the route fetches those bytes beforehand.
+export async function buildMarkdownPdfHtml({title = '', content = '', theme = DEFAULT_MARKDOWN_THEME, images}) {
   if (!MARKDOWN_THEME_KEYS.includes(theme)) throw new Error('Unknown Markdown theme');
   const {css, font, emoji} = await assets();
   // Match the preview's safe formatting subset. In particular, user CSS and
@@ -45,7 +47,10 @@ export async function buildMarkdownPdfHtml({title = '', content = '', theme = DE
     },
     allowedSchemes:['http', 'https', 'mailto'], allowedSchemesByTag:{img:['http', 'https', 'data']},
     allowProtocolRelative:false,
-    transformTags:{input:(_tag, attrs) => ({tagName:'input', attribs:{...attrs, disabled:''}})},
+    transformTags:{
+      input:(_tag, attrs) => ({tagName:'input', attribs:{...attrs, disabled:''}}),
+      img:(_tag, attrs) => ({tagName:'img', attribs:images?.has(attrs.src) ? {...attrs, src:images.get(attrs.src)} : attrs}),
+    },
     exclusiveFilter:frame => frame.tag === 'input' && frame.attribs.type !== 'checkbox',
   });
   // These names cover all Korean fallbacks in markdown-themes.css. A single

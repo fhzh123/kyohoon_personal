@@ -223,6 +223,7 @@ html[data-theme="dark"] { --md-ok: #6cc79a; --md-warn: #e0b06a; --md-bad: #f08a9
 .md-source:focus, .md-source:focus-visible { outline: none; }
 .md-pane--editor:focus-within { box-shadow: inset 2px 0 0 var(--action); }
 .md-app[data-view="split"] .md-pane--editor:focus-within, .md-app[data-view="edit"] .md-pane--editor:focus-within { box-shadow: inset 0 2px 0 var(--action); }
+.md-app[data-dropping] .md-pane--editor { background: color-mix(in srgb, var(--action) 7%, transparent); box-shadow: inset 0 0 0 2px var(--action); }
 .md-source::placeholder { color: color-mix(in srgb, var(--muted) 70%, transparent); }
 .md-pane--preview { padding: 24px; background: color-mix(in srgb, var(--surface-alt) 55%, transparent); }
 .md-app[data-view="split"] .md-pane--preview { padding: 24px 0 24px 24px; }
