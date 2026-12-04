@@ -11,7 +11,7 @@ import {createHandler} from '../server/app.mjs';
 
 const privateDir = fileURLToPath(new URL('../private/', import.meta.url));
 const editor = {mode:'local', role:'editor', userId:'localhost', token:''};
-async function fixture(t, {access = editor, authFetch, rootDir, renderPdf} = {}) {
+async function fixture(t, {access = editor, authFetch, rootDir, renderPdf, environment = {}} = {}) {
   if (!rootDir) {
     await mkdir(privateDir, {recursive:true});
     rootDir = await mkdtemp(path.join(privateDir, 'markdown-test-'));
@@ -23,7 +23,7 @@ async function fixture(t, {access = editor, authFetch, rootDir, renderPdf} = {})
   }
   const limits = [];
   const handler = markdownRoutes({
-    rootDir, environment:{}, authorize:async () => access, renderPdf,
+    rootDir, environment, authorize:async () => access, renderPdf,
     authFetch:authFetch || (() => { throw Error('No network in local mode'); }),
     bearer:token => ({Authorization:'Bearer ' + token}),
     body:async (req, max) => {
@@ -259,12 +259,43 @@ test('Markdown serializes local concurrent writes and returns the full latest do
   assert.equal((await h.call('/api/markdown/tree')).value.documents.length, 9);
 });
 
+// A tiny stand-in for Supabase Storage: upload signing, signed reads, list and delete.
+function storageResponse(objects, url, options) {
+  const bucket = '/storage/v1/object/';
+  const route = url.slice(bucket.length);
+  if (route.startsWith('upload/sign/')) {
+    const key = route.slice('upload/sign/'.length);
+    if (!key.startsWith('markdown-images/')) return Response.json({message:'Bucket not found'}, {status:400});
+    return Response.json({url:'/object/upload/sign/' + key + '?token=upload-token'});
+  }
+  if (route.startsWith('sign/')) {
+    const key = route.slice('sign/'.length);
+    if (!objects.has(key)) return Response.json({statusCode:'404', message:'Object not found'}, {status:400});
+    return Response.json({signedURL:'/object/sign/' + key + '?token=read-' + JSON.parse(options.body).expiresIn});
+  }
+  if (route.startsWith('authenticated/')) {
+    const key = route.slice('authenticated/'.length);
+    return objects.has(key) ? new Response(objects.get(key)) : Response.json({message:'Object not found'}, {status:400});
+  }
+  if (route.startsWith('list/')) {
+    const bucketName = route.slice('list/'.length), {prefix} = JSON.parse(options.body);
+    return Response.json([...objects.keys()].filter(key => key.startsWith(bucketName + '/' + prefix + '/')).map(key => ({name:key.slice(bucketName.length + prefix.length + 2)})));
+  }
+  if (options.method === 'DELETE') {
+    const bucketName = route;
+    for (const key of JSON.parse(options.body).prefixes) objects.delete(bucketName + '/' + key);
+    return Response.json([]);
+  }
+  return Response.json({message:'unexpected'}, {status:500});
+}
+
 function remoteStore() {
-  const calls = [], folders = new Map(), documents = new Map();
+  const calls = [], folders = new Map(), documents = new Map(), objects = new Map();
   let beforePatch, failure;
-  const authFetch = async (url, options) => {
+  const authFetch = async (url, options = {}) => {
     calls.push({url, ...options});
     if (failure) return Response.json(failure.body, {status:failure.status});
+    if (url.startsWith('/storage/v1/')) return storageResponse(objects, url, options);
     const parsed = new URL(url, 'https://supabase.invalid');
     const params = parsed.searchParams, table = parsed.pathname.endsWith('folders') ? folders : documents;
     const id = params.get('id')?.slice(3), method = options.method;
@@ -286,7 +317,7 @@ function remoteStore() {
     } else rows = id ? (table.has(id) ? [table.get(id)] : []) : [...table.values()];
     return Response.json(rows.map(row => Object.fromEntries(params.get('select').split(',').map(key => [key, row[key]]))));
   };
-  return {calls, folders, documents, authFetch, onPatch:callback => { beforePatch = callback; }, fail:value => { failure = value; }};
+  return {calls, folders, documents, objects, authFetch, onPatch:callback => { beforePatch = callback; }, fail:value => { failure = value; }};
 }
 
 test('Markdown Supabase CRUD sends user bearer tokens, selected fields and revision predicates', async t => {
@@ -328,6 +359,7 @@ test('Markdown Supabase CRUD sends user bearer tokens, selected fields and revis
   assert.equal((await h.call(folderUrl(folder), 'DELETE')).status, 404);
   for (const call of store.calls) {
     assert.equal(call.headers.Authorization, 'Bearer user-token');
+    if (call.url.startsWith('/storage/')) continue;
     assert.equal(call.headers.Prefer, 'return=representation');
     assert.equal(call.headers['Content-Type'], 'application/json');
   }
@@ -432,4 +464,102 @@ test('Markdown migration enables private member RLS, editor mutations, FK indexe
     }
   }
   assert.match(sql, /create index markdown_documents_folder_id_idx/);
+});
+
+const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(24, 1)]);
+const IMAGE_LINK = /^\/api\/markdown\/images\/[a-f0-9-]{36}\/\d{8}-[a-f0-9-]{36}\.png$/;
+
+test('Markdown images: local upload stores bytes per document, serves them to the owner and leaves with the document', async t => {
+  const pdfCalls = [];
+  const h = await fixture(t, {renderPdf:async document => { pdfCalls.push(document); return Buffer.from('%PDF'); }});
+  const {folder, document} = await seed(h);
+  const ticket = await h.call('/api/markdown/images/upload', 'POST', {documentId:document.id, type:'image/png', size:PNG.length});
+  assert.equal(ticket.status, 200);
+  assert.equal(ticket.value.local, true);
+  assert.match(ticket.value.url, IMAGE_LINK);
+  assert.ok(ticket.value.path.startsWith(document.id + '/'));
+  // Bytes that are not what the name says are refused.
+  assert.equal((await h.call('/api/markdown/images', 'POST', {path:ticket.value.path, base64:Buffer.from('<svg onload=alert(1)>      ').toString('base64')})).status, 415);
+  const stored = await h.call('/api/markdown/images', 'POST', {path:ticket.value.path, base64:PNG.toString('base64')});
+  assert.equal(stored.status, 200);
+  const served = await h.call(ticket.value.url);
+  assert.equal(served.status, 200);
+  assert.equal(served.contentType, 'image/png');
+  assert.deepEqual(served.value, PNG);
+  assert.match(served.headers['Content-Security-Policy'], /sandbox/);
+  // The PDF renderer gets the bytes inline, since it cannot log in.
+  const saved = (await h.call(docUrl(document), 'PATCH', {revision:document.revision, content:`![그림](${ticket.value.url})`})).value;
+  assert.equal((await h.call(docUrl(document) + '/pdf')).status, 200);
+  assert.equal(pdfCalls[0].images.get(ticket.value.url), 'data:image/png;base64,' + PNG.toString('base64'));
+  assert.equal(saved.content.includes(ticket.value.url), true);
+  // Deleting the document removes its image folder.
+  assert.equal((await h.call(folderUrl(folder), 'DELETE')).status, 200);
+  assert.equal((await h.call(ticket.value.url)).status, 404);
+  await assert.rejects(readdir(path.join(h.rootDir, 'private/markdown/images', document.id)), {code:'ENOENT'});
+});
+
+test('Markdown images validate type, size, document and path, and stay behind the owner check', async t => {
+  const h = await fixture(t);
+  const {document} = await seed(h);
+  const upload = input => h.call('/api/markdown/images/upload', 'POST', {documentId:document.id, type:'image/png', size:100, ...input});
+  assert.equal((await upload({type:'image/svg+xml'})).status, 415);
+  assert.equal((await upload({size:10_000_001})).status, 413);
+  assert.equal((await upload({size:'100'})).status, 400);
+  assert.equal((await upload({documentId:randomUUID()})).status, 404);
+  assert.equal((await h.call('/api/markdown/images/upload')).status, 405);
+  for (const bad of ['../state.json', document.id + '/../../state.json', document.id + '/x.png', document.id + '%2F..%2Fstate.json']) {
+    assert.equal((await h.call('/api/markdown/images/' + bad)).status, 404, bad);
+  }
+  assert.equal((await h.call('/api/markdown/images', 'POST', {path:'../x.png', base64:'AAAA'})).status, 400);
+  h.setAccess({mode:'supabase', role:'editor', isOwner:false, userId:randomUUID(), token:'t'});
+  assert.equal((await upload({})).status, 403);
+  h.setAccess(null);
+  assert.equal((await upload({})).status, 401);
+});
+
+test('Markdown images on Supabase: signed upload, short-lived signed read, inline PDF bytes and cleanup', async t => {
+  const store = remoteStore(), pdfCalls = [];
+  const h = await fixture(t, {access:{mode:'supabase', role:'editor', isOwner:true, userId:randomUUID(), token:'user-token'}, authFetch:store.authFetch,
+    renderPdf:async document => { pdfCalls.push(document); return Buffer.from('%PDF'); }});
+  // The route reads SUPABASE_URL from the environment the app passes in.
+  const {document} = await seed(h);
+  const ticket = await h.call('/api/markdown/images/upload', 'POST', {documentId:document.id, type:'image/png', size:PNG.length});
+  assert.equal(ticket.status, 503, 'no SUPABASE_URL in this fixture');
+  const env = await fixture(t, {access:{mode:'supabase', role:'editor', isOwner:true, userId:randomUUID(), token:'user-token'}, authFetch:store.authFetch,
+    renderPdf:async document => { pdfCalls.push(document); return Buffer.from('%PDF'); }, environment:{SUPABASE_URL:'https://project.supabase.co/'}});
+  const ok = await env.call('/api/markdown/images/upload', 'POST', {documentId:document.id, type:'image/png', size:PNG.length});
+  assert.equal(ok.status, 200);
+  assert.equal(ok.value.uploadUrl, 'https://project.supabase.co/storage/v1/object/upload/sign/markdown-images/' + ok.value.path + '?token=upload-token');
+  assert.match(ok.value.url, IMAGE_LINK);
+  // The browser uploads straight to Supabase; simulate that.
+  store.objects.set('markdown-images/' + ok.value.path, PNG);
+  const read = await env.call(ok.value.url);
+  assert.equal(read.status, 302);
+  assert.equal(read.headers.Location, 'https://project.supabase.co/storage/v1/object/sign/markdown-images/' + ok.value.path + '?token=read-300');
+  assert.equal(read.headers['Cache-Control'], 'private, max-age=240');
+  assert.equal((await env.call('/api/markdown/images/' + document.id + '/20261204-' + randomUUID() + '.png')).status, 404);
+  const saved = (await env.call(docUrl(document), 'PATCH', {revision:document.revision, content:`![a](${ok.value.url}) ![a](${ok.value.url})`})).value;
+  assert.equal((await env.call(docUrl(document) + '/pdf')).status, 200);
+  assert.equal(pdfCalls.at(-1).images.size, 1);
+  assert.ok(saved);
+  assert.equal((await env.call(docUrl(document), 'DELETE')).status, 200);
+  assert.equal(store.objects.size, 0);
+});
+
+test('Markdown images tell the owner when the storage bucket is missing', async t => {
+  const store = remoteStore();
+  const authFetch = async (url, options) => url.includes('/upload/sign/') ? Response.json({statusCode:'404', error:'Bucket not found', message:'Bucket not found'}, {status:400}) : store.authFetch(url, options);
+  const h = await fixture(t, {access:{mode:'supabase', role:'editor', isOwner:true, userId:randomUUID(), token:'user-token'}, authFetch, environment:{SUPABASE_URL:'https://project.supabase.co'}});
+  const {document} = await seed(h);
+  const response = await h.call('/api/markdown/images/upload', 'POST', {documentId:document.id, type:'image/png', size:PNG.length});
+  assert.equal(response.status, 503);
+  assert.match(response.value.error, /markdown-images\.sql/);
+});
+
+test('Markdown images SQL keeps the bucket private and mirrors the document rules', async () => {
+  const sql = await readFile(new URL('../supabase/markdown-images.sql', import.meta.url), 'utf8');
+  assert.match(sql, /values\('markdown-images','markdown-images',false,10000000/);
+  assert.doesNotMatch(sql, /to anon|to public/i);
+  for (const action of ['select', 'insert', 'delete']) assert.match(sql, new RegExp(`for ${action} to authenticated`));
+  assert.match(sql, /markdown_documents/);
 });

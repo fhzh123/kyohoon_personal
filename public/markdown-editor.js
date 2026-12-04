@@ -22,6 +22,10 @@ const SITE_STYLE = '_site';
 const REVOKE_DELAY = 1500;
 // Allow for authorization, document fetch and the server's 90-second render budget.
 const PDF_DOWNLOAD_TIMEOUT = 155000;
+// Pasted or dropped images go to the server's private image store; see server/markdown/images.mjs.
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const MAX_IMAGE_BYTES = 10_000_000;
+const MAX_IMAGE_SIDE = 3200;
 
 import {createMarkdownEngine} from './markdown-renderer.js';
 
@@ -306,6 +310,101 @@ export function mountMarkdownEditor(root, options = {}) {
     if (!fn || !el.source || !state.current) return;
     const ta = el.source;
     applyEdit(fn(ta.value, ta.selectionStart, ta.selectionEnd));
+  }
+
+  // ---------- images (paste / drop) ----------
+  // The image is uploaded first; a short marker holds its place in the text
+  // and becomes ![이름](/api/markdown/images/...) once the upload finishes.
+  let uploadCount = 0;
+  const fileItems = data => {
+    const files = [...(data?.files || [])];
+    if (files.length) return files;
+    return [...(data?.items || [])].filter(item => item.kind === 'file').map(item => item.getAsFile()).filter(Boolean);
+  };
+  const altOf = file => {
+    const name = String(file.name || '').replace(/\.[^.]+$/, '').replace(/[\[\]\\\n\r]/g, ' ').trim();
+    return !name || /^image$/i.test(name) ? '이미지' : name.slice(0, 80);
+  };
+  async function fitImage(file) {
+    if (file.size <= MAX_IMAGE_BYTES) return file;
+    if (file.type === 'image/gif') throw new Error('GIF는 10MB까지 넣을 수 있습니다.');
+    // Large photos and screenshots are re-encoded rather than refused.
+    const url = win.URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => { const i = new win.Image(); i.onload = () => resolve(i); i.onerror = () => reject(new Error('이미지를 읽지 못했습니다.')); i.src = url; });
+      const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = doc.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.9, 0.8, 0.65]) {
+        const out = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+        if (out && out.type === 'image/webp' && out.size <= MAX_IMAGE_BYTES) return out;
+      }
+      throw new Error('이미지가 너무 커서 넣지 못했습니다. 10MB 이하로 줄여 주세요.');
+    } finally { win.URL.revokeObjectURL(url); }
+  }
+  async function uploadImage(documentId, blob) {
+    const ticket = await api('/images/upload', {method: 'POST', body: JSON.stringify({documentId, type: blob.type, size: blob.size})});
+    if (ticket.local) {
+      const base64 = await new Promise((resolve, reject) => { const r = new win.FileReader(); r.onload = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = () => reject(new Error('이미지를 읽지 못했습니다.')); r.readAsDataURL(blob); });
+      await api('/images', {method: 'POST', body: JSON.stringify({path: ticket.path, base64})});
+      return ticket.url;
+    }
+    const response = await fetcher(ticket.uploadUrl, {method: 'PUT', credentials: 'omit', headers: {'Content-Type': blob.type, 'x-upsert': 'false'}, body: blob});
+    if (!response.ok) throw new Error('이미지를 올리지 못했습니다. 연결을 확인하고 다시 시도해 주세요.');
+    return ticket.url;
+  }
+  function insertAtCaret(text) {
+    const ta = el.source, from = ta.selectionStart, to = ta.selectionEnd, end = from + text.length;
+    applyEdit({from, to, insert: text, selStart: end, selEnd: end});
+  }
+  // Swap a marker without moving the caret the owner may have moved since.
+  function replaceMarker(token, replacement) {
+    const ta = el.source;
+    let at = ta.value.indexOf(token), length = token.length;
+    if (at < 0) return false;
+    if (!replacement && ta.value[at + length] === '\n') length += 1;
+    const end = at + length, delta = replacement.length - length;
+    const shift = p => (p >= end ? p + delta : p > at ? at + replacement.length : p);
+    const start = ta.selectionStart, stop = ta.selectionEnd, focused = doc.activeElement === ta;
+    let done = false;
+    if (focused) {
+      ta.setSelectionRange(at, end);
+      try { done = doc.execCommand?.('insertText', false, replacement) === true; } catch {}
+      if (done && ta.value.slice(at, at + replacement.length) !== replacement) done = false;
+    }
+    if (!done) { ta.setRangeText(replacement, at, end); ta.dispatchEvent(new win.Event('input', {bubbles: true})); }
+    ta.setSelectionRange(shift(start), shift(stop));
+    return true;
+  }
+  // The owner opened another document mid-upload: fix the marker in the saved copy.
+  async function replaceSavedMarker(documentId, token, replacement) {
+    try {
+      const latest = await api(`/documents/${documentId}`);
+      if (!latest.content.includes(token)) return;
+      const content = latest.content.replace(replacement ? token : new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\n?'), replacement);
+      await api(`/documents/${documentId}`, {method: 'PATCH', body: JSON.stringify({content, revision: latest.revision})});
+    } catch {}
+  }
+  async function addImages(files) {
+    if (!editor || !state.current || !el.source || state.conflict) return;
+    const images = files.filter(file => IMAGE_TYPES.includes(file.type));
+    if (!images.length) { announce('PNG, JPG, GIF, WebP 이미지만 넣을 수 있습니다'); return; }
+    const documentId = state.current.id;
+    const items = images.slice(0, 20).map(file => ({file, token: `[이미지 올리는 중 ${++uploadCount}…]`}));
+    insertAtCaret(items.map(item => item.token).join('\n'));
+    const errors = [];
+    await Promise.all(items.map(async item => {
+      let replacement = '';
+      try { replacement = `![${altOf(item.file)}](${await uploadImage(documentId, await fitImage(item.file))})`; }
+      catch (error) { errors.push(error.message || '이미지를 올리지 못했습니다'); }
+      if (state.current?.id === documentId) replaceMarker(item.token, replacement);
+      else await replaceSavedMarker(documentId, item.token, replacement);
+    }));
+    if (errors.length) {
+      await flush();
+      announce(errors[0].replace(/\.$/, ''));
+    }
   }
 
   // ---------- view mode ----------
@@ -674,6 +773,29 @@ export function mountMarkdownEditor(root, options = {}) {
         if (edit) { event.preventDefault(); applyEdit(edit); }
       }
     });
+    // Ctrl+V of a copied image, or a file dragged in, uploads it and inserts the link.
+    // A copy that also carries text (a spreadsheet range, a Word paragraph) pastes as text.
+    el.source.addEventListener('paste', event => {
+      const files = fileItems(event.clipboardData);
+      if (!files.length || (event.clipboardData.getData('text/plain') || '').trim()) return;
+      event.preventDefault();
+      addImages(files);
+    });
+    const hasFiles = event => [...(event.dataTransfer?.types || [])].includes('Files');
+    el.source.addEventListener('dragover', event => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      root.dataset.dropping = '';
+    });
+    el.source.addEventListener('dragleave', () => { delete root.dataset.dropping; });
+    el.source.addEventListener('drop', event => {
+      delete root.dataset.dropping;
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      el.source.focus();
+      addImages(fileItems(event.dataTransfer));
+    });
     // Split view: the preview follows the editor's scroll position.
     const previewPane = root.querySelector('[data-pane=preview]');
     el.source.addEventListener('scroll', () => {
@@ -775,7 +897,7 @@ export function mountMarkdownEditor(root, options = {}) {
     }
   })();
 
-  return {state, ready, flush, setMode, runCommand, openDocument, openExport};
+  return {state, ready, flush, setMode, runCommand, openDocument, openExport, addImages};
 }
 
 if (typeof document !== 'undefined') {

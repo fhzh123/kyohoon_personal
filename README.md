@@ -88,7 +88,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 1. `schema.sql`
 2. `team-resources.sql`, `card-ledger.sql`
 3. `paper.sql`, `paper-pdf-limit.sql`, `paper-library.sql`
-4. `appearance.sql`, `travel.sql`, `markdown.sql`
+4. `appearance.sql`, `travel.sql`, `markdown.sql`, `markdown-images.sql`
 5. `selectstar-access.sql`
 6. `calendar.sql`, `calendar-personal-tags.sql`, `calendar-google.sql`
 
