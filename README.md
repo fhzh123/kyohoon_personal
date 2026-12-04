@@ -77,7 +77,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 | 이름 | 용도 |
 | --- | --- |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | 로그인, 데이터베이스, 파일 저장소 |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | 노사협의회 새 응답 알림(웹 푸시). 만드는 법은 [docs/council-notifications.md](docs/council-notifications.md) |
+| `VAPID_SUBJECT` | (선택) 노사협의회 웹 푸시 연락 주소. 알림 키와 시트 비밀값은 대시보드 버튼이 만들어 Supabase에 둡니다. [docs/council-notifications.md](docs/council-notifications.md) |
 | `COUNCIL_SHEET_URL` | (선택) 노사협의회 대시보드의 시트 원본 링크 |
 | `PAPER_ENCRYPTION_KEY` | 설정에 저장하는 LLM API 키 암호화 (32바이트, base64). 바꾸면 저장된 키를 다시 입력해야 합니다. |
 | `CALENDAR_ICS_WORK`, `CALENDAR_ICS_PAPER`, `CALENDAR_ICS_PERSONAL` | Outlook에서 게시한 캘린더 .ics 주소. 브라우저로는 보내지 않습니다. |

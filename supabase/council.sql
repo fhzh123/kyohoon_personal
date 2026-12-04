@@ -33,11 +33,14 @@ create table if not exists public.council_push_subscriptions (
   created_at timestamptz not null default now()
 );
 
--- 웹훅 비밀값의 해시 하나만 둡니다. 비밀값 자체는 Apps Script와 이 SQL을 실행한 사람만 압니다.
+-- 웹훅 비밀값의 해시와 웹 푸시(VAPID) 키 한 쌍. 대시보드의 "연결 스크립트 만들기" 버튼이
+-- council_prepare로 채웁니다. 비밀값 자체는 저장하지 않고, 이 표는 API로 읽을 수 없습니다.
 create table if not exists public.council_settings (
   id text primary key default 'default' check (id = 'default'),
   webhook_secret_hash text not null
 );
+alter table public.council_settings add column if not exists vapid_public text;
+alter table public.council_settings add column if not exists vapid_private text;
 
 alter table public.council_responses enable row level security;
 alter table public.council_reviews enable row level security;
@@ -93,6 +96,7 @@ begin
     if is_new then inserted := inserted + 1; end if;
   end loop;
   return jsonb_build_object(
+    'vapid', (select jsonb_build_object('publicKey', vapid_public, 'privateKey', vapid_private) from public.council_settings where id = 'default' and vapid_private is not null),
     'inserted', inserted,
     'total', (select count(*) from public.council_responses),
     'subscriptions', coalesce((select jsonb_agg(jsonb_build_object('endpoint', endpoint, 'keys', jsonb_build_object('p256dh', p256dh, 'auth', auth)))
@@ -119,10 +123,43 @@ $$;
 revoke all on function public.council_forget_subscription(text, text) from public;
 grant execute on function public.council_forget_subscription(text, text) to anon, authenticated;
 
+-- 주인이 대시보드에서 부릅니다. 비밀값 해시를 바꾸고, 알림 키는 처음 한 번만 넣습니다
+-- (키를 바꾸면 이미 알림을 켠 기기가 모두 끊기므로).
+create or replace function public.council_prepare(p_hash text, p_vapid_public text, p_vapid_private text)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare result jsonb;
+begin
+  if not public.is_site_owner() then
+    raise exception 'owner only' using errcode = '42501';
+  end if;
+  if p_hash !~ '^[0-9a-f]{64}$' then raise exception 'invalid hash' using errcode = '22023'; end if;
+  insert into public.council_settings as s (id, webhook_secret_hash, vapid_public, vapid_private)
+  values ('default', p_hash, p_vapid_public, p_vapid_private)
+  on conflict (id) do update set webhook_secret_hash = excluded.webhook_secret_hash,
+    vapid_public = coalesce(s.vapid_public, excluded.vapid_public),
+    vapid_private = coalesce(s.vapid_private, excluded.vapid_private);
+  select jsonb_build_object('publicKey', vapid_public) into result from public.council_settings where id = 'default';
+  return result;
+end;
+$$;
+revoke all on function public.council_prepare(text, text, text) from public, anon;
+grant execute on function public.council_prepare(text, text, text) to authenticated;
+
+-- 주인 화면에 연결 여부와 알림 공개 키만 알려 줍니다.
+create or replace function public.council_status()
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_site_owner() then
+    raise exception 'owner only' using errcode = '42501';
+  end if;
+  return coalesce((select jsonb_build_object('prepared', true, 'publicKey', vapid_public) from public.council_settings where id = 'default' and vapid_private is not null), jsonb_build_object('prepared', false, 'publicKey', null));
+end;
+$$;
+revoke all on function public.council_status() from public, anon;
+grant execute on function public.council_status() to authenticated;
+
 commit;
 
--- 비밀값 정하기 (한 번만, SQL Editor에서). 아래 '여기에-긴-비밀값'을 바꾼 뒤 실행하고,
--- 같은 값을 Apps Script의 COUNCIL_SECRET에 넣습니다. 24자 이상이어야 합니다.
--- insert into public.council_settings (id, webhook_secret_hash)
--- values ('default', encode(extensions.digest('여기에-긴-비밀값', 'sha256'), 'hex'))
--- on conflict (id) do update set webhook_secret_hash = excluded.webhook_secret_hash;
+-- 비밀값과 알림 키는 대시보드의 "새 응답 알림 설정" 창에서 버튼으로 만듭니다. 여기서 따로 넣을 것은 없습니다.

@@ -166,3 +166,42 @@ test('reviews save topic, interview state and note, and reject unknown values', 
   assert.deepEqual((await call('GET', '/api/council')).value.reviews, {'abc123def456:q1-1:0': {topic: 'food', interview: 'need', note: '메모'}});
   assert.equal((await call('PUT', '/api/council/review', {body: JSON.stringify({opinionId: 'abc123def456:q1-1:0', topic: 'nope'})})).status, 400);
 });
+
+test('the setup button makes a sheet script whose secret and push keys work without any env', async () => {
+  const {call, sent} = await harness({role: 'editor', mode: 'local'});
+  assert.equal((await call('GET', '/api/council')).value.push.prepared, false);
+  const made = await call('POST', '/api/council/prepare', {headers: {host: 'www.kyohoon.app', 'x-forwarded-proto': 'https'}});
+  assert.equal(made.status, 200);
+  const secret = made.value.script.match(/const COUNCIL_SECRET = '([^']+)'/)[1];
+  assert.match(secret, /^[A-Za-z0-9_-]{43}$/);
+  assert.match(made.value.script, /const COUNCIL_URL = 'https:\/\/www\.kyohoon\.app\/api\/council\/webhook'/);
+  assert.doesNotMatch(made.value.script, /__COUNCIL_(SECRET|URL)__'/);
+  const publicKey = made.value.push.publicKey;
+  assert.equal(Buffer.from(publicKey, 'base64url').length, 65);
+  const status = (await call('GET', '/api/council')).value.push;
+  assert.deepEqual([status.prepared, status.publicKey], [true, publicKey]);
+
+  const {receiver, auth} = browser();
+  const subscription = {endpoint: 'https://push.example.com/abc123', keys: {p256dh: receiver.getPublicKey().toString('base64url'), auth: auth.toString('base64url')}};
+  assert.equal((await call('POST', '/api/council/push', {body: JSON.stringify({subscription})})).status, 200);
+  const rows = [{submittedAt: '2026-11-03T01:00:00.000Z', email: 'b@example.com', values: {'3-1. 고충': '문장'}}];
+  const hook = await call('POST', '/api/council/webhook', {body: JSON.stringify({rows}), headers: {'x-council-secret': secret}});
+  assert.deepEqual(hook.value, {ok: true, inserted: 1, total: 1, notified: 1});
+  assert.match(sent[0].options.headers.Authorization, new RegExp(`k=${publicKey}$`));
+
+  // 다시 만들면 예전 비밀값은 끊기고, 알림 키는 그대로라 켜 둔 기기는 유지됩니다.
+  const remade = await call('POST', '/api/council/prepare', {headers: {host: 'localhost:3000'}});
+  assert.equal(remade.value.push.publicKey, publicKey);
+  assert.match(remade.value.script, /'http:\/\/localhost:3000\/api\/council\/webhook'/);
+  assert.equal((await call('POST', '/api/council/webhook', {body: JSON.stringify({rows}), headers: {'x-council-secret': secret}})).status, 401);
+  assert.equal((await call('POST', '/api/council/prepare', {headers: {host: 'evil.example/x'}})).status, 400);
+});
+
+test('the setup button is owner only', async () => {
+  for (const access of [null, {role: 'editor', mode: 'supabase', isOwner: false, token: 't'}]) {
+    const {call} = await harness(access);
+    const made = await call('POST', '/api/council/prepare', {headers: {host: 'www.kyohoon.app'}});
+    assert.equal(made.status, access ? 403 : 401);
+    assert.equal(made.value.script, undefined);
+  }
+});

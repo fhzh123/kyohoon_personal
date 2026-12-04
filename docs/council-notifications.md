@@ -13,35 +13,28 @@
 
 ## 1. Supabase 테이블 만들기 (한 번)
 
-Supabase 대시보드의 SQL Editor에서 [`supabase/council.sql`](../supabase/council.sql)을 실행합니다. 마지막 주석에 있는 비밀값 설정 문장도 비밀값을 바꿔서 한 번 실행합니다. 비밀값은 24자 이상 아무 글자나 됩니다. 아래 명령으로 만들 수 있습니다.
+Supabase 대시보드의 SQL Editor에서 [`supabase/council.sql`](../supabase/council.sql)을 실행합니다. 이미 실행했다면 다시 실행해도 괜찮습니다.
 
-```sh
-node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
-```
+## 2. 시트와 연결하기 (한 번)
 
-## 2. 알림 키 만들기 (한 번)
+비밀값과 알림 키는 사람이 만들 필요가 없습니다. Vercel 환경 변수도 건드리지 않습니다.
 
-웹 푸시는 VAPID라는 키 한 쌍으로 "이 알림은 이 사이트가 보낸 것"임을 증명합니다. 저장소 폴더에서 아래 명령을 실행하면 키가 나옵니다.
+1. 대시보드 왼쪽 아래 "새 응답 알림 설정"을 누르고 "연결 스크립트 만들기"를 누릅니다. 사이트가 비밀값과 알림 키(VAPID)를 새로 만들어 Supabase에 넣고, 비밀값이 채워진 스크립트를 화면에 보여 줍니다. Supabase에는 비밀값의 해시만 남습니다.
+2. "스크립트 복사"를 누릅니다. 이 스크립트는 창을 닫으면 다시 볼 수 없습니다.
+3. 응답 시트에서 확장 프로그램 > Apps Script를 열고, 원래 있던 내용을 모두 지운 뒤 붙여 넣고 저장합니다.
+4. 함수 목록에서 `setup`을 골라 실행합니다. 권한 확인 창에서 허용하면, 폼 제출 트리거가 만들어지고 지금까지의 응답이 한 번에 올라갑니다. "확인되지 않은 앱" 경고가 나오면 고급, 이동을 누릅니다.
 
-```sh
-node -e "import('./server/work/web-push.mjs').then(m => console.log(m.generateVapidKeys()))"
-```
+스크립트를 잃어버렸으면 같은 창에서 "연결 스크립트 새로 만들기"를 두 번 누르면 됩니다. 예전 스크립트는 그 순간부터 동작하지 않으니 시트에 새 스크립트를 다시 붙여야 합니다. 알림 키는 처음 만든 것을 계속 쓰므로 이미 알림을 켠 기기는 그대로 유지됩니다.
 
-Vercel 프로젝트의 Settings > Environment Variables에 세 개를 넣고 다시 배포합니다.
+원본 스크립트는 [`server/work/council-apps-script.gs`](../server/work/council-apps-script.gs)에 있지만 비밀값이 비어 있어서 그대로 붙이면 동작하지 않습니다.
+
+## 3. 환경 변수 (선택)
 
 | 이름 | 값 |
 | --- | --- |
-| `VAPID_PUBLIC_KEY` | 위에서 나온 publicKey |
-| `VAPID_PRIVATE_KEY` | 위에서 나온 privateKey. 다른 곳에 올리지 않습니다. |
-| `VAPID_SUBJECT` | `mailto:`로 시작하는 내 메일 주소. 푸시 서버가 문제가 있을 때 연락하는 곳입니다. |
-| `COUNCIL_SHEET_URL` | (선택) 대시보드 오른쪽 위 "시트 원본" 링크 |
-
-## 3. 시트에 스크립트 붙이기 (한 번)
-
-1. 응답 시트에서 확장 프로그램 > Apps Script를 엽니다.
-2. [`docs/council-apps-script.gs`](council-apps-script.gs) 내용을 붙여 넣고 저장합니다.
-3. 프로젝트 설정(톱니바퀴) > 스크립트 속성에 `COUNCIL_SECRET`을 추가합니다. 값은 1단계의 비밀값입니다.
-4. 함수 목록에서 `setup`을 골라 실행합니다. 권한 확인 창에서 허용하면, 폼 제출 트리거가 만들어지고 지금까지의 응답이 한 번에 올라갑니다.
+| `COUNCIL_SHEET_URL` | 대시보드 오른쪽 위 "시트 원본" 링크 |
+| `VAPID_SUBJECT` | 푸시 서버가 문제가 있을 때 연락하는 주소. 비워 두면 `https://www.kyohoon.app` |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | 보통은 비워 둡니다. 두 값이 모두 있을 때만 버튼으로 만든 키 대신 이 키를 씁니다. |
 
 ## 4. 기기마다 알림 켜기
 

@@ -1,20 +1,22 @@
 /**
  * 노사협의회 설문 시트 → 사이트 연결 스크립트
  *
- * 붙이는 곳: 응답이 쌓이는 구글 시트에서 확장 프로그램 > Apps Script.
- * 이 파일 내용을 통째로 붙여 넣고 저장합니다.
+ * 대시보드의 "새 응답 알림 설정" 창에서 만든 스크립트에는 비밀값과 사이트 주소가 채워져 있습니다.
+ * (저장소의 원본은 비어 있어서 그대로 붙이면 동작하지 않습니다.)
  *
- * 처음 한 번만:
- *   1. 왼쪽 톱니바퀴(프로젝트 설정) > 스크립트 속성 > 속성 추가
- *      이름: COUNCIL_SECRET   값: supabase/council.sql 마지막에 넣은 비밀값과 같은 글자
- *   2. 위쪽 함수 목록에서 setup을 고르고 실행을 누릅니다. 권한 확인 창이 뜨면 허용합니다.
+ * 붙이는 법 (한 번만):
+ *   1. 응답이 쌓이는 구글 시트에서 확장 프로그램 > Apps Script를 엽니다.
+ *   2. 원래 있던 내용을 모두 지우고 이 내용을 붙여 넣은 뒤 저장합니다.
+ *   3. 위쪽 함수 목록에서 setup을 고르고 실행을 누릅니다. 권한 확인 창이 뜨면 허용합니다.
  *      setup은 "폼 제출 시" 트리거를 만들고, 지금까지의 응답을 한 번에 보냅니다.
  *
  * 그 뒤에는 할 일이 없습니다. 폼에 응답이 들어오면 그 순간 이 스크립트가 사이트를 한 번 부릅니다.
  * 사이트가 시트를 몇 초마다 들여다보는 방식이 아니므로 낭비가 없습니다.
+ * 이 스크립트에는 비밀값이 들어 있으니 시트 편집 권한은 필요한 사람에게만 주세요.
  */
 
-const COUNCIL_URL = 'https://www.kyohoon.app/api/council/webhook';
+const COUNCIL_SECRET = '__COUNCIL_SECRET__';
+const COUNCIL_URL = '__COUNCIL_URL__';
 const RESPONSE_SHEET = 'Form Responses 1';
 
 function setup() {
@@ -84,7 +86,6 @@ function send_(rows) {
 }
 
 function secret_() {
-  const secret = PropertiesService.getScriptProperties().getProperty('COUNCIL_SECRET');
-  if (!secret || secret.length < 24) throw new Error('프로젝트 설정 > 스크립트 속성에 COUNCIL_SECRET(24자 이상)을 먼저 넣어 주세요.');
-  return secret;
+  if (COUNCIL_SECRET === '__COUNCIL_' + 'SECRET__') throw new Error('대시보드의 새 응답 알림 설정 창에서 스크립트를 다시 받아 붙여 넣어 주세요.');
+  return COUNCIL_SECRET;
 }

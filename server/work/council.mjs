@@ -2,16 +2,17 @@
 // 응답은 구글 시트의 Apps Script가 /api/council/webhook으로 보내 주고, 새 응답이면 등록한 기기에 알림을 보냅니다.
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import path from 'node:path';
-import {createHash, timingSafeEqual} from 'node:crypto';
+import {createHash, randomBytes, timingSafeEqual} from 'node:crypto';
 import {withWorkSiteBar, accessDeniedPage} from '../../views/pages.mjs';
 import {canViewCouncil, isSelectstarReader} from '../policy.mjs';
-import {sendPush} from './web-push.mjs';
+import {generateVapidKeys, sendPush} from './web-push.mjs';
 import {sheetRowsToRaw} from '../../public/council/analysis.js';
 
 const PAGE = '/work/council';
 const TOPICS = new Set(['vision', 'people', 'work', 'food', 'welfare', 'office', 'council', 'other']);
 const INTERVIEW = new Set(['candidate', 'need', 'none', 'done']);
 const html = 'text/html; charset=utf-8';
+const sha256 = text => createHash('sha256').update(String(text)).digest('hex');
 
 export const responseId = (submittedAt, email) => createHash('sha256').update(`${submittedAt}|${String(email || '').toLowerCase()}`).digest('hex').slice(0, 24);
 
@@ -36,8 +37,11 @@ export function councilRoutes({authorize, authFetch, bearer, send, body, redirec
   let writes = Promise.resolve();
   const queue = fn => { const op = writes.then(fn); writes = op.catch(() => {}); return op; };
   const supabase = Boolean(environment.SUPABASE_URL && environment.SUPABASE_ANON_KEY);
-  const vapid = environment.VAPID_PUBLIC_KEY && environment.VAPID_PRIVATE_KEY
-    ? {publicKey: environment.VAPID_PUBLIC_KEY, privateKey: environment.VAPID_PRIVATE_KEY, subject: environment.VAPID_SUBJECT || 'mailto:owner@kyohoon.app'} : null;
+  const subject = environment.VAPID_SUBJECT || 'https://www.kyohoon.app';
+  // 알림 키는 대시보드의 "연결 스크립트 만들기" 버튼이 만들어 저장합니다. 환경 변수에 한 쌍이 모두 있으면 그쪽을 씁니다.
+  const envVapid = environment.VAPID_PUBLIC_KEY && environment.VAPID_PRIVATE_KEY
+    ? {publicKey: environment.VAPID_PUBLIC_KEY, privateKey: environment.VAPID_PRIVATE_KEY, subject} : null;
+  const vapidOf = stored => envVapid || (stored?.publicKey && stored?.privateKey ? {publicKey: stored.publicKey, privateKey: stored.privateKey, subject} : null);
 
   async function loadLocal() {
     const sheet = await readJson('sheet.json', null);
@@ -54,17 +58,20 @@ export function councilRoutes({authorize, authFetch, bearer, send, body, redirec
       if (!result.ok) throw Object.assign(new Error('ingest'), {status: 503});
       return result.json();
     }
-    // 로컬 개발용: Supabase 없이 .env.local의 COUNCIL_WEBHOOK_SECRET과 비교합니다.
-    const expected = Buffer.from(environment.COUNCIL_WEBHOOK_SECRET || '');
-    const given = Buffer.from(String(secret || ''));
-    if (expected.length < 24 || expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+    // 로컬 개발용: 버튼으로 만든 private/council/settings.json, 또는 .env.local의 COUNCIL_WEBHOOK_SECRET과 비교합니다.
+    const settings = await readJson('settings.json', {});
+    const given = String(secret || '');
+    const same = (a, b) => a.length === b.length && timingSafeEqual(a, b);
+    const byEnv = (environment.COUNCIL_WEBHOOK_SECRET || '').length >= 24 && same(Buffer.from(environment.COUNCIL_WEBHOOK_SECRET), Buffer.from(given));
+    const byButton = /^[0-9a-f]{64}$/.test(settings.secretHash || '') && given.length >= 24 && same(Buffer.from(settings.secretHash), Buffer.from(sha256(given)));
+    if (!byEnv && !byButton) return null;
     return queue(async () => {
       const saved = await readJson('responses.json', []);
       const known = new Set((await loadLocal()).responses.map(r => r.id));
       const inserted = rows.filter(r => !known.has(r.id)).length;
       const byId = new Map([...saved, ...rows].map(r => [r.id, r]));
       await writeJson('responses.json', [...byId.values()]);
-      return {inserted, total: known.size + inserted, subscriptions: await readJson('subscriptions.json', [])};
+      return {inserted, total: known.size + inserted, subscriptions: await readJson('subscriptions.json', []), vapid: settings.vapid || null};
     });
   }
 
@@ -77,6 +84,7 @@ export function councilRoutes({authorize, authFetch, bearer, send, body, redirec
       const result = await ingest(req.headers['x-council-secret'], rows);
       if (!result) { send(res, 401, {error: '비밀값이 맞지 않습니다.'}); return true; }
       let notified = 0;
+      const vapid = vapidOf(result.vapid);
       if (result.inserted > 0 && vapid && result.subscriptions?.length) {
         const message = {title: '노사협의회 설문', body: result.inserted === 1 ? `새 응답이 들어왔습니다. 지금까지 ${result.total}건입니다.` : `새 응답 ${result.inserted}건이 들어왔습니다. 지금까지 ${result.total}건입니다.`, url: PAGE};
         const pushed = await sendPush(result.subscriptions, message, vapid, fetcher);
@@ -116,21 +124,52 @@ export function councilRoutes({authorize, authFetch, bearer, send, body, redirec
     };
 
     if (pathname === '/api/council' && req.method === 'GET') {
-      let responses, reviews, devices;
+      let responses, reviews, devices, status;
       if (access.mode === 'local') {
         const data = await loadLocal();
+        const settings = await readJson('settings.json', {});
         ({responses, reviews} = data); devices = data.subscriptions.length;
+        status = {prepared: Boolean(settings.secretHash), publicKey: settings.vapid?.publicKey || null};
       } else {
-        const [r, v, s] = await Promise.all([
+        const [r, v, s, st] = await Promise.all([
           upstream('/rest/v1/council_responses?select=id,submitted_at,email,answers&order=submitted_at.asc'),
           upstream('/rest/v1/council_reviews?select=opinion_id,topic,interview,note'),
           upstream('/rest/v1/council_push_subscriptions?select=endpoint'),
+          upstream('/rest/v1/rpc/council_status', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}),
         ]);
         responses = (await r.json()).map(row => ({id: row.id, submittedAt: row.submitted_at, email: row.email, values: row.answers}));
         reviews = Object.fromEntries((await v.json()).map(row => [row.opinion_id, {topic: row.topic, interview: row.interview, note: row.note}]));
         devices = (await s.json()).length;
+        status = await st.json();
       }
-      send(res, 200, {responses, reviews, push: {publicKey: vapid?.publicKey || null, devices}, sheetUrl: environment.COUNCIL_SHEET_URL || null});
+      const publicKey = envVapid?.publicKey || status?.publicKey || null;
+      send(res, 200, {responses, reviews, push: {publicKey, devices, prepared: Boolean(status?.prepared || envVapid)}, sheetUrl: environment.COUNCIL_SHEET_URL || null});
+      return true;
+    }
+
+    // 연결 스크립트 만들기: 새 비밀값을 만들어 해시만 저장하고, 알림 키가 없으면 함께 만듭니다.
+    // 비밀값은 이 응답으로 주인 화면에 한 번만 나가고, 서버에는 남지 않습니다.
+    if (pathname === '/api/council/prepare' && req.method === 'POST') {
+      const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+      if (!/^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(host)) { send(res, 400, {error: '사이트 주소를 알 수 없습니다.'}); return true; }
+      const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim() === 'http' || /^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https';
+      const secret = randomBytes(32).toString('base64url');
+      const keys = generateVapidKeys();
+      let publicKey;
+      if (access.mode === 'local') {
+        publicKey = await queue(async () => {
+          const settings = await readJson('settings.json', {});
+          const vapid = settings.vapid || keys;
+          await writeJson('settings.json', {secretHash: sha256(secret), vapid});
+          return vapid.publicKey;
+        });
+      } else {
+        const result = await upstream('/rest/v1/rpc/council_prepare', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({p_hash: sha256(secret), p_vapid_public: keys.publicKey, p_vapid_private: keys.privateKey})});
+        publicKey = (await result.json())?.publicKey;
+      }
+      const template = await readFile(new URL('./council-apps-script.gs', import.meta.url), 'utf8');
+      const script = template.replace("'__COUNCIL_SECRET__'", `'${secret}'`).replace("'__COUNCIL_URL__'", `'${proto}://${host}/api/council/webhook'`);
+      send(res, 200, {script, push: {publicKey: envVapid?.publicKey || publicKey || null, prepared: true}});
       return true;
     }
 

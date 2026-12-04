@@ -186,7 +186,13 @@ body[data-surface="council"] .ws-heading-meta a { color: var(--k-cobalt-text); }
 .cc-dialog-body > p { margin: 0 0 14px; }
 .cc-callout { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--cc-candidate) 12%, var(--k-sheet)); }
 .cc-ok { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.cc-steps { margin: 18px 0 0; padding: 16px 0 0 1.3em; border-top: 1px solid var(--k-line); display: grid; gap: 10px; }
+.cc-notify-step { padding: 16px 0 0; margin: 16px 0 0; border-top: 1px solid var(--k-line); }
+.cc-notify-step h3 { margin: 0 0 8px; font-size: .9375rem; }
+.cc-notify-step > p { margin: 0 0 12px; }
+.cc-script-label { display: block; font-size: .8125rem; font-weight: 600; margin-bottom: 6px; }
+.cc-script { box-sizing: border-box; width: 100%; resize: vertical; padding: 10px 12px; border: 1px solid var(--k-line); border-radius: 10px; background: var(--k-sunk); color: var(--k-ink); font: .75rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cc-script-actions { margin: 8px 0 0; }
+.cc-steps { margin: 14px 0 10px; padding: 0 0 0 1.3em; display: grid; gap: 10px; }
 .cc-steps strong { display: block; font-size: .8125rem; }
 .cc-steps span { display: block; font-size: .8125rem; color: var(--k-graphite); }
 .cc-tip { position: fixed; z-index: 50; pointer-events: none; padding: 6px 9px; border-radius: 7px; background: var(--k-ink); color: var(--k-sheet); font-size: .75rem; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px color-mix(in srgb, #000 18%, transparent); }

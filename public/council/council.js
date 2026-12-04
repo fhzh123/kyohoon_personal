@@ -338,23 +338,72 @@ async function renderNotify() {
   const body = $('#notify-body');
   const subscription = await currentSubscription().catch(() => null);
   const devices = state.push?.devices ?? 0;
+  const prepared = Boolean(state.push?.prepared);
   let action;
-  if (!state.push?.publicKey) action = '<p class="cc-callout">서버에 알림 키가 아직 없습니다. 아래 세 단계 중 첫 단계를 마치면 이 버튼이 켜집니다.</p><button type="button" class="cc-button" disabled>이 기기에서 알림 받기</button>';
+  if (!state.push?.publicKey) action = '<p class="cc-callout">먼저 1단계에서 연결 스크립트를 만들면 이 버튼을 쓸 수 있습니다.</p><button type="button" class="cc-button" disabled>이 기기에서 알림 받기</button>';
   else if (isIOS() && !standalone()) action = '<p class="cc-callout">아이폰과 아이패드는 이 페이지를 홈 화면에 추가한 뒤, 홈 화면 아이콘으로 열어야 알림을 받을 수 있습니다. Safari 아래쪽의 공유 버튼에서 "홈 화면에 추가"를 누르세요.</p>';
   else if (!pushSupported()) action = '<p class="cc-callout">이 브라우저는 웹 알림을 지원하지 않습니다. 크롬, 엣지, 사파리 최신 버전에서 열어 주세요.</p>';
   else if (Notification.permission === 'denied') action = '<p class="cc-callout">이 브라우저에서 알림이 막혀 있습니다. 주소창 왼쪽의 사이트 설정에서 알림을 허용으로 바꾼 뒤 다시 열어 주세요.</p>';
   else action = subscription
     ? '<p class="cc-ok"><i class="cc-dot cc-dot--done" aria-hidden="true"></i>이 기기는 알림을 받고 있습니다.</p><button type="button" class="cc-button cc-button--quiet" data-action="unsubscribe">이 기기 알림 끄기</button>'
     : '<button type="button" class="cc-button" data-action="subscribe">이 기기에서 알림 받기</button>';
+  const script = state.script
+    ? `<label class="cc-script-label" for="notify-script">연결 스크립트</label>
+       <textarea id="notify-script" class="cc-script" readonly rows="6" spellcheck="false">${esc(state.script)}</textarea>
+       <div class="cc-script-actions"><button type="button" class="cc-button" data-action="copy-script">스크립트 복사</button></div>
+       <ol class="cc-steps">
+         <li><strong>설문 응답 시트 열기</strong><span>${state.sheetUrl ? `<a href="${esc(state.sheetUrl)}" target="_blank" rel="noopener">구글 시트</a>를 열고` : '구글 시트를 열고'} 위쪽 메뉴의 확장 프로그램, Apps Script를 누릅니다.</span></li>
+         <li><strong>붙여 넣고 저장</strong><span>원래 있던 글을 모두 지우고 복사한 스크립트를 붙여 넣은 뒤 저장(디스크 아이콘)을 누릅니다.</span></li>
+         <li><strong>setup 실행</strong><span>위쪽 함수 목록에서 setup을 고르고 실행을 누릅니다. 권한 확인 창이 뜨면 본인 계정을 고르고 허용합니다. "확인되지 않은 앱" 경고가 나오면 고급, 이동을 누르면 됩니다.</span></li>
+       </ol>
+       <p class="cc-muted">이 스크립트는 이 창을 닫으면 다시 볼 수 없습니다. 잃어버리면 새로 만들면 되고, 그때는 시트에도 새 스크립트를 다시 붙여야 합니다.</p>`
+    : `<p>${prepared ? '시트와 이미 연결해 두었습니다. 스크립트를 잃어버렸거나 시트를 바꿨을 때만 새로 만드세요. 새로 만들면 예전 스크립트는 더 이상 동작하지 않습니다.' : '버튼을 누르면 이 사이트 전용 연결 스크립트가 만들어집니다. 그 스크립트를 구글 시트에 한 번 붙여 넣으면 끝입니다.'}</p>
+       <button type="button" class="cc-button${prepared ? ' cc-button--quiet' : ''}" data-action="prepare">${prepared ? '연결 스크립트 새로 만들기' : '연결 스크립트 만들기'}</button>`;
   body.innerHTML = `
     <p>새 응답이 들어오면 휴대폰이나 컴퓨터에 알림이 옵니다. 사이트가 시트를 계속 들여다보는 방식이 아니라, 응답이 들어온 그 순간 시트 쪽에서 사이트를 한 번 불러 주는 방식이라 낭비가 없습니다. 알림에는 응답 내용 없이 "새 응답이 들어왔습니다"와 전체 건수만 나옵니다.</p>
-    ${action}
-    <p class="cc-muted">지금 알림을 받는 기기: ${devices}대</p>
-    <ol class="cc-steps">
-      <li><strong>서버 키 넣기 (한 번)</strong><span>Vercel 환경 변수에 VAPID 키 두 개를 넣습니다. 만드는 명령은 저장소의 docs/council-notifications.md에 있습니다.</span></li>
-      <li><strong>시트에 연결 스크립트 붙이기 (한 번)</strong><span>시트의 확장 프로그램, Apps Script에 docs/council-apps-script.gs를 붙여 넣고 setup 함수를 한 번 실행합니다.</span></li>
-      <li><strong>기기마다 알림 켜기</strong><span>알림을 받을 기기에서 이 창을 열고 위 버튼을 누릅니다. 휴대폰은 홈 화면에 추가한 아이콘으로 열어 주세요.</span></li>
-    </ol>`;
+    <section class="cc-notify-step" aria-labelledby="notify-step-sheet">
+      <h3 id="notify-step-sheet">1. 구글 시트와 연결 (한 번만)</h3>
+      ${script}
+    </section>
+    <section class="cc-notify-step" aria-labelledby="notify-step-device">
+      <h3 id="notify-step-device">2. 기기마다 알림 켜기</h3>
+      <p>알림을 받을 기기에서 이 창을 열고 버튼을 누릅니다. 휴대폰은 홈 화면에 추가한 아이콘으로 열어 주세요.</p>
+      ${action}
+      <p class="cc-muted">지금 알림을 받는 기기: ${devices}대</p>
+    </section>`;
+}
+
+async function prepare() {
+  if (state.push?.prepared && !confirmPrepare()) return;
+  try {
+    const response = await fetch('/api/council/prepare', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: '{}'});
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    state.script = data.script;
+    state.push = {...(state.push || {devices: 0}), ...data.push};
+    toast('연결 스크립트를 만들었습니다.');
+  } catch {
+    toast('스크립트를 만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+  }
+  await renderNotify();
+  $('#notify-script')?.focus();
+}
+
+// 다시 만들면 시트에 붙인 예전 스크립트가 끊기므로 버튼을 한 번 더 누르게 합니다.
+let prepareArmed = 0;
+function confirmPrepare() {
+  if (Date.now() - prepareArmed < 6000) return true;
+  prepareArmed = Date.now();
+  toast('한 번 더 누르면 새로 만듭니다. 예전 스크립트는 끊깁니다.');
+  return false;
+}
+
+async function copyScript() {
+  const area = $('#notify-script');
+  if (!area) return;
+  try { await navigator.clipboard.writeText(area.value); }
+  catch { area.select(); document.execCommand('copy'); }
+  toast('스크립트를 복사했습니다.');
 }
 
 async function subscribe() {
@@ -387,6 +436,9 @@ async function unsubscribe() {
 }
 
 /* ---------- 이벤트 ---------- */
+
+// 비밀값이 든 스크립트는 창을 닫으면 메모리에서도 지웁니다.
+$('#notify')?.addEventListener('close', () => { state.script = null; });
 
 const tip = Object.assign(document.createElement('div'), {className: 'cc-tip', hidden: true});
 tip.setAttribute('role', 'tooltip');
@@ -427,6 +479,8 @@ document.addEventListener('click', async e => {
   if (action === 'clear-word') { state.filter.word = ''; render(); }
   if (action === 'notify' || action === 'open-notify') { await renderNotify(); $('#notify').showModal(); }
   if (action === 'close-notify') $('#notify').close();
+  if (action === 'prepare') await prepare();
+  if (action === 'copy-script') await copyScript();
   if (action === 'subscribe') subscribe();
   if (action === 'unsubscribe') unsubscribe();
 });
