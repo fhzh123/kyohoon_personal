@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | Home | `/` | 날씨와 바로가기, 이어쓰기가 있는 첫 화면. 마스코트가 메뉴에 따라 모습을 바꿉니다. | 모두 |
 | Resume | `/resume` | 경력, 학력, 논문, 프로젝트, 연락처 | 모두 |
-| Selectstar | `/work` | 연구일지, 팀 리소스, 연구 데모, 품의 사용내역 | 등록 계정 (연구 데모는 모두) |
+| Selectstar | `/work` | 연구일지, 팀 리소스, 연구 데모, 품의 사용내역, 노사협의회 설문 대시보드 | 등록 계정 (연구 데모는 모두, 노사협의회는 주인만) |
 | Paper | `/paper` | 논문 리뷰와 리뷰탈 작성, AI 학회 마감일, 논문 아카이브 | 등록 계정 |
 | Personal | `/personal` | 여행 기록, 마스코트 갤러리, 마크다운 에디터 | 모두 (에디터는 주인만) |
 | Calendar | `/calendar` | Outlook 일정과 직접 넣은 일정, 학회 마감, 기념일. 구글 캘린더와 양방향으로 연동합니다. | 주인만 |
@@ -30,7 +30,7 @@ server/       요청 처리
   deadlines/    AI 학회 마감 데이터 (deadlines.json은 매주 자동 갱신)
   markdown/     마크다운 문서 API와 PDF 내보내기
   paper/        논문 리뷰와 리뷰탈 API, LLM 호출, 논문 아카이브 (library.mjs)
-  work/         Selectstar 도구 (연구 데모, 팀 리소스, 품의 사용내역)
+  work/         Selectstar 도구 (연구 데모, 팀 리소스, 품의 사용내역, 노사협의회 설문과 웹 푸시)
 views/        서버에서 HTML을 만드는 템플릿
 public/       브라우저가 받는 스크립트, 스타일, 이미지, 폰트
   kh/           화면별 스타일 (공통 토큰은 kh-system.css, kh-site.css)
@@ -77,6 +77,8 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 | 이름 | 용도 |
 | --- | --- |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | 로그인, 데이터베이스, 파일 저장소 |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | 노사협의회 새 응답 알림(웹 푸시). 만드는 법은 [docs/council-notifications.md](docs/council-notifications.md) |
+| `COUNCIL_SHEET_URL` | (선택) 노사협의회 대시보드의 시트 원본 링크 |
 | `PAPER_ENCRYPTION_KEY` | 설정에 저장하는 LLM API 키 암호화 (32바이트, base64). 바꾸면 저장된 키를 다시 입력해야 합니다. |
 | `CALENDAR_ICS_WORK`, `CALENDAR_ICS_PAPER`, `CALENDAR_ICS_PERSONAL` | Outlook에서 게시한 캘린더 .ics 주소. 브라우저로는 보내지 않습니다. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 구글 캘린더 연동용 OAuth 클라이언트. 아래 "구글 캘린더 연동"을 보세요. 연결 정보는 `PAPER_ENCRYPTION_KEY`로 암호화해 저장합니다. |

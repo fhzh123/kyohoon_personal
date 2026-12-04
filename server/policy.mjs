@@ -46,6 +46,12 @@ export function canAccessMarkdown(access) {
   return access?.role === 'editor' && (access.mode === 'local' || access.isOwner === true);
 }
 
+/** 노사협의회 설문 원문은 민감하므로 사이트 주인만 봅니다.
+ * @param {{role:string, mode:string, isOwner?:boolean} | null | undefined} access */
+export function canViewCouncil(access) {
+  return access?.role === 'editor' && (access.mode === 'local' || access.isOwner === true);
+}
+
 /** The grade shown in the profile card: Owner, Editor or Reader.
  * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
 export function memberGrade(access) {
