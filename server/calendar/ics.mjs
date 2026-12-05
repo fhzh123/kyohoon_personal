@@ -55,10 +55,24 @@ function validZone(name) {
   return zoneOk.get(name);
 }
 const formatters = new Map();
+// Asking Intl for an offset is slow, and a feed asks thousands of times. Offsets only change at
+// zone transitions, which fall on a quarter hour in every zone, so one answer per quarter hour is exact.
+const QUARTER = 15 * 60e3;
+const offsets = new Map();
 function zoneOffset(ms, zone) {
-  if (!formatters.has(zone)) formatters.set(zone, new Intl.DateTimeFormat('en-US', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'}));
-  const parts = Object.fromEntries(formatters.get(zone).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
-  return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second) - Math.floor(ms / 1000) * 1000;
+  const slot = Math.floor(ms / QUARTER);
+  let known = offsets.get(zone);
+  if (!known) offsets.set(zone, known = new Map());
+  let out = known.get(slot);
+  if (out === undefined) {
+    if (!formatters.has(zone)) formatters.set(zone, new Intl.DateTimeFormat('en-US', {timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric'}));
+    const at = slot * QUARTER;
+    const parts = Object.fromEntries(formatters.get(zone).formatToParts(new Date(at)).map(p => [p.type, p.value]));
+    out = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second) - at;
+    if (known.size > 200000) known.clear();
+    known.set(slot, out);
+  }
+  return out;
 }
 /** A zone is either an IANA name or a fixed offset in ms. */
 function resolveZone(tzid, vtimezones) {
@@ -187,8 +201,21 @@ const isoDay = ms => new Date(ms).toISOString().slice(0, 10);
  * @param {string} source the .ics text
  * @param {{cal:string, from:number, to:number}} options window as instants (ms)
  */
+// The same feed text is expanded for several windows (Calendar, Today, the home page), so the
+// last few parsed feeds are kept.
+const parsedFeeds = new Map();
+function parsedFeed(source) {
+  let root = parsedFeeds.get(source);
+  if (!root) {
+    root = parseIcs(source);
+    if (parsedFeeds.size >= 6) parsedFeeds.delete(parsedFeeds.keys().next().value);
+    parsedFeeds.set(source, root);
+  }
+  return root;
+}
+
 export function expandIcs(source, {cal, from, to}) {
-  const root = parseIcs(source);
+  const root = parsedFeed(source);
   const calendar = root.children.find(c => c.type === 'VCALENDAR') || root;
   const vtimezones = new Map(calendar.children.filter(c => c.type === 'VTIMEZONE').map(c => [prop(c, 'TZID')?.value, c]));
   const vevents = calendar.children.filter(c => c.type === 'VEVENT');
@@ -207,12 +234,15 @@ export function expandIcs(source, {cal, from, to}) {
     if (!start) continue;
     const end = parseDateValue(prop(ev, 'DTEND'), vtimezones);
     const length = end ? (end.allDay ? end.wall - start.wall : toInstant(end.wall, end.zone) - toInstant(start.wall, start.zone)) : (parseDuration(prop(ev, 'DURATION')?.value) ?? (start.allDay ? DAY : 0));
+    const isOverride = Boolean(prop(ev, 'RECURRENCE-ID'));
+    const ruleProp = !isOverride && prop(ev, 'RRULE');
+    // A single event far outside the window is dropped before any more work. Wall clock and
+    // instant differ by less than a day, so two days of margin keeps every edge case.
+    if (!ruleProp && (start.wall > to + 2 * DAY || start.wall + Math.max(length, DAY) < from - 2 * DAY)) continue;
     const uid = text(ev, 'UID') || `${cal}-${start.wall}`;
     const title = text(ev, 'SUMMARY') || '(제목 없음)';
     const place = text(ev, 'LOCATION');
     const note = text(ev, 'DESCRIPTION').replace(/\n{3,}/g, '\n\n').slice(0, 400);
-    const isOverride = Boolean(prop(ev, 'RECURRENCE-ID'));
-    const ruleProp = !isOverride && prop(ev, 'RRULE');
     const skip = new Set(overrides.get(uid) || []);
     for (const ex of props(ev, 'EXDATE')) {
       for (const v of ex.value.split(',')) {
@@ -224,6 +254,7 @@ export function expandIcs(source, {cal, from, to}) {
     const windowEndWall = to + 2 * DAY;
     const starts = ruleProp ? occurrences(start.wall, parseRule(ruleProp.value), windowEndWall) : [start.wall];
     for (const wall of starts) {
+      if (wall + Math.max(length, DAY) < from - 2 * DAY) continue; // an occurrence long before the window
       const key = start.allDay ? wall : toInstant(wall, start.zone);
       if (ruleProp && skip.has(key)) continue;
       if (start.allDay) {

@@ -2,7 +2,7 @@ import {shell, privateHeader, footer} from './pages.mjs';
 
 // Today: one day on one screen. today.js fills every list from /api/today; until then each list
 // shows a skeleton line so the page keeps its shape while it loads.
-const TODAY_V = '20261202-mascots';
+const TODAY_V = '20261205-fast';
 const icon = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLUS = 'M12 5v14M5 12h14';
 const CLOSE = 'M18 6 6 18M6 6l12 12';

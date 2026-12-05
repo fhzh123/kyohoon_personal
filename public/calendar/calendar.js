@@ -589,16 +589,24 @@
     render({keepScroll: true});
   }
 
-  async function loadEvents() {
+  // Two steps: `?fast=1` answers with what the server has on hand, so the month fills at once.
+  // When Outlook or Google was still being fetched (`refreshing`), a second request waits for it.
+  // A newer request always wins, so a slow first answer never replaces a fresher one.
+  let loadTurn = 0;
+  async function loadEvents({fast = true} = {}) {
+    const turn = ++loadTurn;
     let data;
     try {
-      const response = await fetch('/api/calendar/events', {credentials: 'same-origin', headers: {accept: 'application/json'}});
+      const response = await fetch('/api/calendar/events' + (fast ? '?fast=1' : ''), {credentials: 'same-origin', headers: {accept: 'application/json'}});
+      if (turn !== loadTurn) return;
       if (!response.ok) {
         if (!live) showSample('예시 일정입니다. 로그인하면 실제 일정이 보입니다.');
         return;
       }
       data = await response.json();
+      if (turn !== loadTurn) return;
     } catch {
+      if (turn !== loadTurn) return;
       if (live) setNote('일정을 새로 불러오지 못했습니다. 잠시 뒤 다시 시도합니다.', true);
       else showSample('일정을 불러오지 못해 예시 일정을 보여 줍니다.', true);
       return;
@@ -616,11 +624,13 @@
     shownCalendars = sample.calendars.filter(c => c.id === 'holiday' || c.own || data.calendars.includes(c.id));
     const failed = data.errors.map(e => calendars.get(e.cal)?.name).filter(Boolean);
     if (!canEdit) setNote(`${data.store?.message || '일정 저장소에 연결하지 못했습니다.'} Personal과 Paper 일정은 아직 저장할 수 없습니다.`, true);
+    else if (data.refreshing) setNote('Outlook과 구글 캘린더의 새 일정을 확인하고 있습니다.');
     else if (data.google?.error) setNote(`구글 캘린더: ${data.google.error}`, true);
     else if (failed.length) setNote(`${failed.join(', ')} 캘린더를 새로 읽지 못해 마지막으로 받은 일정을 보여 줍니다.`, true);
     else if (data.connected) setNote(`Selectstar는 Outlook에서 ${fTimeOfDay.format(new Date(data.fetchedAt))}에 불러왔습니다.`);
     else setNote('Selectstar Outlook 게시 링크가 아직 등록되지 않았습니다.');
     refreshView();
+    if (data.refreshing && fast) loadEvents({fast: false});
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && live && Date.now() - lastLoad > 60e3) loadEvents(); });
   setInterval(() => { if (!document.hidden && live) loadEvents(); }, 5 * 60e3);

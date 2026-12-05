@@ -6,6 +6,7 @@ import {canManageHomeSettings} from '../policy.mjs';
 import {deadlineEvents, deadlineCatalog, cleanDeadlineSettings, DEFAULT_DEADLINE_SETTINGS} from './deadlines.mjs';
 import {anniversaryEvents} from './anniversaries.mjs';
 import {createGoogleSync} from './google.mjs';
+import {inBackground} from '../background.mjs';
 
 // Calendar feeds come from published Outlook calendars (.ics links). Each link is a secret:
 // it stays in the server's environment and is never sent to the browser.
@@ -30,6 +31,8 @@ export const MONTH_SORTS = ['calendar', 'time'];
 export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, personalTags: DEFAULT_PERSONAL_TAGS, deadlines: DEFAULT_DEADLINE_SETTINGS, monthSort: 'calendar'};
 
 const CACHE_MS = 5 * 60e3;
+// An older copy is still shown at once while a new one is fetched, up to this age.
+const STALE_MS = 12 * 3600e3;
 const MAX_BYTES = 8 * 1024 * 1024;
 const DAY = 864e5;
 const ZONE = 'Asia/Seoul'; // all-day dates are kept as Korea-time midnights
@@ -222,30 +225,50 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
   const google = createGoogleSync({environment, fetcher, clock, authFetch, bearer, rootDir});
   // Google calls never hold a page or a save for long: past this, the work is left for the next sync.
   const within = (promise, ms, fallback) => Promise.race([promise.catch(() => fallback), new Promise(resolve => setTimeout(resolve, ms, fallback).unref?.())]);
-  async function load(cal, url) {
-    const hit = cache.get(cal);
-    if (hit && hit.href === url.href && clock() - hit.at < CACHE_MS) return hit;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
-    try {
-      const response = await fetcher(url.href, {signal: controller.signal, headers: {accept: 'text/calendar'}, redirect: 'follow'});
-      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), {status: response.status});
-      const text = await response.text();
-      if (text.length > MAX_BYTES) throw new Error('too large');
-      if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('not a calendar');
-      const entry = {href: url.href, at: clock(), text};
-      cache.set(cal, entry);
-      return entry;
-    } finally { clearTimeout(timer); }
+  // One fetch per feed at a time: a page that asks while a fetch is running waits for that one.
+  const fetching = new Map();
+  function fetchFeed(cal, url) {
+    const running = fetching.get(cal);
+    if (running?.href === url.href) return running.promise;
+    const promise = (async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        const response = await fetcher(url.href, {signal: controller.signal, headers: {accept: 'text/calendar'}, redirect: 'follow'});
+        if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), {status: response.status});
+        const text = await response.text();
+        if (text.length > MAX_BYTES) throw new Error('too large');
+        if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('not a calendar');
+        const entry = {href: url.href, at: clock(), text};
+        cache.set(cal, entry);
+        return entry;
+      } finally { clearTimeout(timer); }
+    })();
+    fetching.set(cal, {href: url.href, promise});
+    promise.finally(() => { if (fetching.get(cal)?.promise === promise) fetching.delete(cal); }).catch(() => {});
+    return promise;
   }
-  async function outlook(from, to) {
-    const feeds = CALENDAR_FEEDS.map(([cal, key]) => [cal, feedUrl(environment[key])]).filter(([, u]) => u);
-    if (!feeds.length) return {connected: false, calendars: [], fetchedAt: null, events: [], errors: []};
+  /**
+   * The feed's text. A copy younger than five minutes is used as it is. Otherwise `wait` fetches a
+   * new one (as before). Without `wait`, an older copy (up to twelve hours) or nothing is used right
+   * away, a new copy is fetched in the background, and the answer says `refreshing` so the page
+   * asks again with `wait`.
+   */
+  async function load(cal, url, wait) {
+    const hit = cache.get(cal)?.href === url.href ? cache.get(cal) : null;
+    if (hit && clock() - hit.at < CACHE_MS) return hit;
+    if (wait) return fetchFeed(cal, url);
+    inBackground(fetchFeed(cal, url));
+    return hit && clock() - hit.at < STALE_MS ? {...hit, refreshing: true} : {at: null, text: '', refreshing: true};
+  }
+  async function outlook(from, to, {wait = true, cals} = {}) {
+    const feeds = CALENDAR_FEEDS.filter(([cal]) => !cals || cals.includes(cal)).map(([cal, key]) => [cal, feedUrl(environment[key])]).filter(([, u]) => u);
+    if (!feeds.length) return {connected: CALENDAR_FEEDS.some(([, key]) => feedUrl(environment[key])), calendars: [], fetchedAt: null, events: [], errors: []};
     const now = clock();
     const results = await Promise.all(feeds.map(async ([cal, u]) => {
       try {
-        const {text, at} = await load(cal, u);
-        return {cal, at, events: expandIcs(text, {cal, from, to})};
+        const {text, at, refreshing} = await load(cal, u, wait);
+        return {cal, at, refreshing, events: text ? expandIcs(text, {cal, from, to}) : []};
       } catch (error) {
         const stale = cache.get(cal);
         const reason = error.status ? `Outlook이 ${error.status} 응답을 보냈습니다.` : error.name === 'AbortError' ? 'Outlook 응답이 늦어 중단했습니다.' : '게시 링크를 읽지 못했습니다.';
@@ -258,6 +281,7 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
       fetchedAt: Math.min(...results.map(r => r.at ?? now)),
       events: results.flatMap(r => r.events),
       errors: results.filter(r => r.error).map(r => ({cal: r.cal, message: r.error})),
+      ...(results.some(r => r.refreshing) ? {refreshing: true} : {}),
     };
   }
   const readJson = async (req, max) => {
@@ -265,18 +289,20 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
   };
 
   // Every event overlapping from..to (milliseconds), for the Calendar and for Today.
-  async function eventsBetween(access, from, to) {
+  // `wait: false` answers with what is already on hand and fetches Outlook and Google behind it;
+  // `cals` limits which Outlook feeds are read (Today needs no Paper feed).
+  async function eventsBetween(access, from, to, {wait = true, cals} = {}) {
     const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token, clock});
     const fromIso = new Date(from).toISOString(), toIso = new Date(to).toISOString();
     const [feed, own, settings, deadlines, fromGoogle] = await Promise.all([
-      outlook(from, to),
+      outlook(from, to, {wait, cals}),
       store.list(fromIso, toIso).then(rows => ({ready: true, rows, events: rows.map(rowToEvent)}), error => ({ready: false, rows: [], events: [], message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.'})),
       store.settings().catch(() => null),
       loadDeadlines(),
-      within(google.imported(access, from, to), 9000, {connected: true, events: [], error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.'}),
+      within(google.imported(access, from, to, {wait}), 9000, {connected: true, events: [], error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.'}),
     ]);
     const config = settingsOrDefault(settings?.config);
-    return {store, feed, own, settings, config, deadlines, google: fromGoogle,
+    return {store, feed, own, settings, config, deadlines, google: fromGoogle, refreshing: Boolean(feed.refreshing || fromGoogle.refreshing),
       events: [...feed.events, ...own.events, ...fromGoogle.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})]};
   }
 
@@ -300,12 +326,19 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
 
       if (p === '/api/calendar/events') {
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
-        const now = clock(), from = now - 400 * DAY, to = now + 400 * DAY;
-        const {feed, own, settings, config, deadlines, events, store: used, google: fromGoogle} = await eventsBetween(access, from, to);
-        // Copy anything Google is missing, at most every ten minutes; the page does not wait long for it.
-        if (own.ready && fromGoogle.connected) await within(google.reconcileSoon(access, own.rows, from, to) || Promise.resolve(), 2500);
+        // Whole days, so the cached Google answer and the expanded feeds serve every load that day.
+        const today = Date.parse(new Date(clock()).toLocaleDateString('sv-SE', {timeZone: ZONE}) + 'T00:00:00+09:00');
+        const from = today - 400 * DAY, to = today + 401 * DAY;
+        // `?fast=1`: the page's first ask. It gets what is on hand now and asks again when `refreshing`.
+        const wait = url.searchParams.get('fast') !== '1';
+        const {feed, own, settings, config, deadlines, events, store: used, google: fromGoogle, refreshing} = await eventsBetween(access, from, to, {wait});
+        // Copy anything Google is missing, at most every ten minutes. Saving an event already updates
+        // Google right away, so this check runs behind the answer instead of holding the page.
+        if (own.ready && fromGoogle.connected) { const sync = google.reconcileSoon(access, own.rows, from, to); if (sync) inBackground(sync); }
+        const {refreshing: _feedRefreshing, ...feedOut} = feed;
         send(res, 200, {
-          ...feed,
+          ...feedOut,
+          ...(refreshing ? {refreshing: true} : {}),
           events,
           google: {connected: fromGoogle.connected, ...(fromGoogle.error ? {error: fromGoogle.error} : {})},
           deadlines: deadlines ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule} : null,

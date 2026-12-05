@@ -247,7 +247,9 @@ export function todayRoutes({authorize, send, body, authFetch, bearer, clock = (
         const [mine, schedule, deadlines] = await Promise.all([
           Promise.all([store.settings(), store.tasks({today, since}), store.checks(today)])
             .then(([settings, tasks, checks]) => ({ready: true, settings, tasks, checks}), error => ({ready: false, message: error.todayMessage || 'Today 저장소에 연결하지 못했습니다.', code: error.code})),
-          calendar ? calendar.eventsBetween(access, start, end).catch(() => null) : null,
+          // Only the Outlook feeds Today shows. `?fast=1` (the page's first ask) does not wait for
+          // Outlook or Google: it shows what the server already has and the page asks again.
+          calendar ? calendar.eventsBetween(access, start, end, {wait: url.searchParams.get('fast') !== '1', cals: ['work', 'personal']}).catch(() => null) : null,
           loadDeadlines(),
         ]);
         const config = configOrDefault(mine.settings?.config);
@@ -261,6 +263,7 @@ export function todayRoutes({authorize, send, body, authFetch, bearer, clock = (
           schedule: schedule ? {
             connected: schedule.feed.connected, errors: schedule.feed.errors, fetchedAt: schedule.feed.fetchedAt,
             colors: schedule.config.colors, personalTags: schedule.config.personalTags, events,
+            ...(schedule.refreshing ? {refreshing: true} : {}),
           } : {connected: false, errors: [], events: [], unavailable: true},
           deadlines: {windowDays: DEADLINE_WINDOW_DAYS, items: starredDeadlines(deadlines, config.stars, now)},
         });
