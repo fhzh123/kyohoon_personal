@@ -182,6 +182,15 @@
   function drawSchedule() {
     const s = data.schedule, now = Date.now();
     window.CalendarPalette?.apply({colors: s.colors, personalTags: s.personalTags});
+    // The first answer may come before Outlook and Google do. With nothing to show yet, the
+    // placeholder stays until the second answer arrives (see load).
+    if (s.refreshing && !s.events.length) {
+      $('[data-td-allday]').hidden = true;
+      $('[data-td-timeline]').innerHTML = '<div class="td-lanes-head"><span data-cal="work">Outlook</span><span data-cal="personal">Personal</span></div><div class="td-skel-block" aria-hidden="true"></div>';
+      $('[data-td-schedule-note]').hidden = true;
+      range = null;
+      return;
+    }
     const allDay = s.events.filter(e => e.allDay), timed = s.events.filter(e => !e.allDay).map(e => ({...e, m: minutes(e)})).filter(e => e.m[1] > e.m[0]);
     const box = $('[data-td-allday]');
     box.hidden = !allDay.length;
@@ -246,11 +255,29 @@
     app.setAttribute('aria-busy', 'false');
   }
 
+  // Two steps: `?fast=1` answers with what the server has on hand (to-dos, links, and the
+  // schedule it already fetched), so the page fills at once. When the schedule was still being
+  // fetched, a second request waits for it and only the schedule is redrawn.
+  let scheduleTurn = 0;
+  async function refreshSchedule() {
+    const turn = ++scheduleTurn;
+    try {
+      const fresh = await api('/api/today');
+      if (turn !== scheduleTurn || !data || fresh.today !== data.today) return;
+      data.schedule = fresh.schedule;
+      drawSchedule();
+    } catch {
+      if (turn !== scheduleTurn || !data) return;
+      data.schedule = {...data.schedule, refreshing: false, unavailable: !data.schedule.events.length};
+      drawSchedule();
+    }
+  }
   async function load() {
     busy = true;
     try {
-      data = await api('/api/today');
+      data = await api('/api/today?fast=1');
       drawAll();
+      if (data.schedule.refreshing) refreshSchedule(); else scheduleTurn++;
     } catch (error) {
       if (!data) {
         app.setAttribute('aria-busy', 'false');

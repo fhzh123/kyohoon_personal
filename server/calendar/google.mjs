@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash, randomBytes, randomUUID} from 'node:crypto';
 import {encryptKey, decryptKey} from '../paper/core.mjs';
+import {inBackground} from '../background.mjs';
 
 // Google Calendar, both ways, with plain HTTP calls and no model in between.
 //
@@ -32,6 +33,7 @@ const ZONE = 'Asia/Seoul';
 const STATE_COOKIE = 'kh_gstate';
 const CALLBACK = '/api/calendar/google/callback';
 const IMPORT_CACHE_MS = 5 * 60e3;
+const IMPORT_STALE_MS = 12 * 3600e3; // an older answer is still shown while a new one is read
 const RECONCILE_EVERY_MS = 10 * 60e3;
 const MAX_IMPORTS = 10;
 const DEFAULT_PUSH = {personal: true, paper: false}; // Paper stays on the site unless switched on in Settings
@@ -137,7 +139,7 @@ export function createGoogleSync({environment = {}, fetcher = fetch, clock = () 
   const local = localConnection(path.join(rootDir, 'private/calendar/google.json'));
   const connections = access => access.mode === 'local' ? local : supabaseConnection({authFetch, bearer, token: access.token});
   const owner = access => access.userId || 'owner';
-  const tokens = new Map(), importCache = new Map();
+  const tokens = new Map(), importCache = new Map(), importing = new Map();
   let lastReconcile = -Infinity, running = null;
 
   async function timed(url, options = {}, ms = 10000) {
@@ -154,12 +156,19 @@ export function createGoogleSync({environment = {}, fetcher = fetch, clock = () 
     }
     return data;
   }
+  const tokenCalls = new Map(); // one refresh at a time per account
   async function accessToken(refresh) {
     const key = hash(refresh), hit = tokens.get(key);
     if (hit && hit.until > clock()) return hit.token;
-    const data = await tokenCall({grant_type: 'refresh_token', refresh_token: refresh});
-    tokens.set(key, {token: data.access_token, until: clock() + Math.max(60, (Number(data.expires_in) || 3600) - 120) * 1000});
-    return data.access_token;
+    if (!tokenCalls.has(key)) {
+      const pending = tokenCall({grant_type: 'refresh_token', refresh_token: refresh}).then(data => {
+        tokens.set(key, {token: data.access_token, until: clock() + Math.max(60, (Number(data.expires_in) || 3600) - 120) * 1000});
+        return data.access_token;
+      });
+      tokenCalls.set(key, pending);
+      pending.finally(() => tokenCalls.delete(key)).catch(() => {});
+    }
+    return tokenCalls.get(key);
   }
   async function api(token, method, p, {query, body} = {}) {
     const url = new URL(API + p);
@@ -260,8 +269,12 @@ export function createGoogleSync({environment = {}, fetcher = fetch, clock = () 
     }
   }
 
-  /** Events of the picked Google calendars overlapping from..to, cached for five minutes. */
-  async function imported(access, from, to) {
+  /**
+   * Events of the picked Google calendars overlapping from..to, cached for five minutes. Without
+   * `wait`, an older answer (or none) is used right away and a new one is read in the background;
+   * the result then says `refreshing`.
+   */
+  async function imported(access, from, to, {wait = true} = {}) {
     const conn = await connection(access).catch(error => ({broken: error.calendarMessage || '구글 연동 정보를 읽지 못했습니다.'}));
     if (!conn) return {connected: false, events: []};
     if (conn.broken) return {connected: true, events: [], error: conn.broken};
@@ -269,24 +282,35 @@ export function createGoogleSync({environment = {}, fetcher = fetch, clock = () 
     if (!ids.length) return {connected: true, events: []};
     // Whole days, so one cached answer serves every load that day.
     const day = 864e5, f = Math.floor(from / day) * day, t = Math.ceil(to / day) * day;
-    let token;
+    const read = (key, id) => {
+      if (!importing.has(key)) {
+        const promise = (async () => {
+          const token = await accessToken(conn.refresh);
+          const items = await listAll(token, id, {...windowQuery(f, t), singleEvents: true, showDeleted: false});
+          const entry = {at: clock(), events: importedEvents(items, id)};
+          importCache.set(key, entry);
+          if (importCache.size > 50) importCache.delete(importCache.keys().next().value);
+          return entry;
+        })();
+        importing.set(key, promise);
+        promise.finally(() => importing.delete(key)).catch(() => {});
+      }
+      return importing.get(key);
+    };
     const results = await Promise.all(ids.map(async id => {
       const key = `${hash(conn.refresh).slice(0, 12)}|${id}|${f}|${t}`, hit = importCache.get(key);
       if (hit && clock() - hit.at < IMPORT_CACHE_MS) return {events: hit.events, at: hit.at};
-      try {
-        token ??= await accessToken(conn.refresh);
-        const items = await listAll(token, id, {...windowQuery(f, t), singleEvents: true, showDeleted: false});
-        const entry = {at: clock(), events: importedEvents(items, id)};
-        importCache.set(key, entry);
-        if (importCache.size > 50) importCache.delete(importCache.keys().next().value);
-        return entry;
-      } catch (error) {
+      if (!wait) {
+        inBackground(read(key, id));
+        return hit && clock() - hit.at < IMPORT_STALE_MS ? {events: hit.events, at: hit.at, refreshing: true} : {events: [], at: null, refreshing: true};
+      }
+      try { return await read(key, id); } catch (error) {
         return {events: hit?.events || [], at: hit?.at ?? null, error: error.calendarMessage || '구글 캘린더를 읽지 못했습니다.'};
       }
     }));
     const error = results.find(r => r.error)?.error;
     const events = results.flatMap(r => r.events).filter(e => Date.parse(e.allDay ? e.end + 'T00:00:00+09:00' : e.end) > from && Date.parse(e.allDay ? e.start + 'T00:00:00+09:00' : e.start) < to);
-    return {connected: true, events, ...(error ? {error} : {})};
+    return {connected: true, events, ...(error ? {error} : {}), ...(results.some(r => r.refreshing) ? {refreshing: true} : {})};
   }
 
   // ---------------------------------------------------------------- settings routes
