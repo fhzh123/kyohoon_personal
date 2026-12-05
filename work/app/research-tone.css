@@ -2429,22 +2429,6 @@ html[data-theme="dark"] .timeline-bar:not(#ws-tone):not(.ws-sidebar *, .ws-topba
 html[data-theme="dark"] .event-chip:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *),
 html[data-theme="dark"] .mini-badge:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {color:color-mix(in srgb,var(--event-color,#8eb5ff) 55%,#f2f6fc)
 }
-.research-loading:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {background:var(--bg,#f4f7fc);color:var(--ink,#24272b)
-}
-.research-loading-card:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {border:1px solid var(--line,#dee3e8);background:var(--surface,#fff);box-shadow:0 20px 80px #00000012
-}
-.loading-eyebrow:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {color:var(--muted,#7c8085)
-}
-.mascot-walker:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {background:url('/mascot/walk.webp') 0 0/512px 128px
-}
-.loading-track-line:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {background:linear-gradient(90deg,transparent,#5e8fe5,transparent)
-}
-.research-loading p:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {color:var(--muted,#7c8085)
-}
-.loading-actions button:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {border:1px solid var(--line,#cad8ef);background:var(--surface,#fff);color:var(--ink,#24272b)
-}
-.loading-actions a:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {color:var(--muted,#7c8085)
-}
 :root:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
@@ -2542,11 +2526,9 @@ textarea:focus-visible:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
 }
 .preview-box:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { border-top: 1px solid var(--line)
 }
-.research-loading:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { background: var(--bg)
+.nav-progress:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *)::before { background: var(--k-cobalt, #2350d8)
 }
-.research-loading p:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { color: var(--muted)
-}
-.loading-actions button:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) { border: 1px solid var(--line); background: var(--surface); color: var(--ink)
+html[data-theme="dark"] .nav-progress:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *)::before { background: var(--k-cobalt-text, #94acff)
 }
 html[data-theme] body[data-surface="research"]:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
   --navy: var(--surface); --navy-soft: var(--surface-alt); --shadow: none;
