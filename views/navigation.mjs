@@ -27,31 +27,33 @@ const SITE_SPACES = [
 
 // Each space's dropdown: the pages its home shows as cards, in the same order, kept to
 // every visitor sees them all; a page that needs an account asks for a sign-in when opened.
+// The emoji sits before the name; it is decoration, so screen readers read only the name.
 const SPACE_MENUS = {
   work: [
-    {id: 'journal', href: '/work/app/index.html', title: '연구일지'},
-    {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스'},
-    {id: 'demos', href: '/work/demos', title: '데모'},
-    {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역'},
-    {id: 'council', href: '/work/council', title: '노사협의회'},
+    {id: 'journal', href: '/work/app/index.html', title: '연구일지', emoji: '📓'},
+    {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스', emoji: '🗂️'},
+    {id: 'demos', href: '/work/demos', title: '데모', emoji: '🧪'},
+    {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역', emoji: '🧾'},
+    {id: 'council', href: '/work/council', title: '노사협의회', emoji: '🤝'},
   ],
   // Paper is one page with hash routes (public/paper.js restoreRoute); names as on its landing cards.
   paper: [
-    {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비'},
-    {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비'},
+    {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비', emoji: '✍️'},
+    {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비', emoji: '🔍'},
     {
       id: 'paper-deadlines',
       href: '/paper#deadlines',
       title: 'AI 컨퍼런스 데드라인',
+      emoji: '⏰',
     },
-    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브'},
+    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브', emoji: '📚'},
   ],
   personal: [
-    {id: 'travel', href: '/personal/travel', title: '여행의 흔적'},
-    {id: 'gallery', href: '/personal/gallery', title: '갤러리'},
-    {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터'},
+    {id: 'travel', href: '/personal/travel', title: '여행의 흔적', emoji: '✈️'},
+    {id: 'gallery', href: '/personal/gallery', title: '갤러리', emoji: '🖼️'},
+    {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터', emoji: '📝'},
     // The home mascot still puts on its Resume pose when this link is pointed at.
-    {id: 'resume', href: '/resume', title: 'Resume', pose: 'resume-hover.webp'},
+    {id: 'resume', href: '/resume', title: '이력서', emoji: '📄', pose: 'resume-hover.webp'},
   ],
 };
 
@@ -92,7 +94,7 @@ export function siteSpaces({
     const links = menu
       .map(
         m =>
-          `<li><a href="${m.href}"${pose(m)}${m.id === current ? ' aria-current="page"' : ''}>${m.title}</a></li>`,
+          `<li><a href="${m.href}"${pose(m)}${m.id === current ? ' aria-current="page"' : ''}><span class="space-menu-emoji" aria-hidden="true">${m.emoji}</span>${m.title}</a></li>`,
       )
       .join('');
     return `<div class="space-item has-menu" data-space="${s.id}">${top}<div class="space-menu"><ul aria-label="${s.title}">${links}</ul></div></div>`;

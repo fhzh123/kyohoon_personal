@@ -476,12 +476,12 @@ export function personalPage(access) {
     },
     {
       kicker: '경력',
-      title: 'Resume',
+      title: '이력서',
       image: 'resume-hover.webp',
       description: '경력과 논문, 프로젝트를<br>한 페이지에 모았습니다.',
       meta: '경력 · 논문 · 프로젝트',
       href: '/resume',
-      action: 'Resume 보기',
+      action: '이력서 보기',
     },
   ];
   return shell(

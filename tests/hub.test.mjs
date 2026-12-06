@@ -152,6 +152,6 @@ test('the home header links Today, Calendar, then the three spaces, each space w
   // Resume moved under Personal and keeps its own pose there.
   assert.match(
     nav,
-    /<li><a href="\/resume" data-pose="\/mascot\/resume-hover\.webp">Resume<\/a><\/li>/,
+    /<li><a href="\/resume" data-pose="\/mascot\/resume-hover\.webp"><span class="space-menu-emoji" aria-hidden="true">📄<\/span>이력서<\/a><\/li>/,
   );
 });
