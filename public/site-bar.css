@@ -72,7 +72,13 @@ html[data-theme] body .site-bar:not(#sb) .home-spaces .space-item > a {
   line-height: 1.25;
   text-decoration: none;
 }
-html[data-theme] body .site-bar:not(#sb) .home-spaces .space-item > a:is(:hover, :focus-visible) {
+/* A space stays in its hover colour while the pointer or keyboard is in its dropdown. */
+html[data-theme]
+  body
+  .site-bar:not(#sb)
+  .home-spaces
+  .space-item:is(:hover, :has(:focus-visible))
+  > a {
   color: var(--bar-blue);
 }
 /* The page you are on: its link in ink with a short rule under it. */
@@ -138,12 +144,6 @@ html[data-theme] body .site-bar:not(#sb) .space-nav-button {
     min-height: 42px;
     display: grid;
     align-items: center;
-  }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> :nth-child(6)) {
-    gap: 8px;
-  }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> :nth-child(6)) .space-item > a {
-    font-size: 0.8125rem;
   }
 }
 

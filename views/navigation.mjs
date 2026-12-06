@@ -36,6 +36,18 @@ const SPACE_MENUS = {
     {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역', signedIn: true},
     {id: 'council', href: '/work/council', title: '노사협의회', can: canViewCouncil},
   ],
+  // Paper is one page with hash routes (public/paper.js restoreRoute); names as on its landing cards.
+  paper: [
+    {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비', signedIn: true},
+    {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비', signedIn: true},
+    {
+      id: 'paper-deadlines',
+      href: '/paper#deadlines',
+      title: 'AI 컨퍼런스 데드라인',
+      signedIn: true,
+    },
+    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브', signedIn: true},
+  ],
   personal: [
     {id: 'travel', href: '/personal/travel', title: '여행의 흔적'},
     {id: 'gallery', href: '/personal/gallery', title: '갤러리'},
@@ -45,12 +57,14 @@ const SPACE_MENUS = {
   ],
 };
 
-// The menu entry for a page: a space id, or the id of a page inside a space.
+// The menu entry for a page: a space id, or the id of a page inside a space. Hash
+// entries (Paper's views) share their space's page, so the space stays current there.
 export function siteMenuId(pathname = '') {
   const path = pathname.replace(/\/(?:index\.html)?$/, '') || '/';
   for (const items of Object.values(SPACE_MENUS))
     for (const item of items)
-      if (path === (item.href.replace(/\/(?:index\.html)?$/, '') || '/')) return item.id;
+      if (!item.href.includes('#') && path === item.href.replace(/\/(?:index\.html)?$/, ''))
+        return item.id;
   return SITE_SPACES.find(s => s.href === path)?.id || '';
 }
 

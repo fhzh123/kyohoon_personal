@@ -217,6 +217,10 @@ const paperLanding = async access => {
       status: [...d.querySelectorAll('#paper-app .space-status')].map(n => n.textContent.trim()),
       text: d.getElementById('paper-app').textContent,
       inHero: !!d.querySelector('.space-hero > div > .space-status'),
+      cards: [...d.querySelectorAll('#paper-app .space-cards .space-card')].map(c => [
+        '/paper#' + c.dataset.action.replace(/^choose-/, ''),
+        c.querySelector('.space-card-name').textContent,
+      ]),
     };
   w.close();
   return out;
@@ -260,17 +264,18 @@ test('space dropdowns list only the pages each visitor can open', () => {
     editor = {role: 'editor', mode: 'supabase'},
     reader = {role: 'selectstar_reader', mode: 'supabase'};
   const work = ['/work/app/index.html', '/work/team-resources', '/work/demos', '/work/expenses/'];
+  const paper = ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'];
   assert.deepEqual(menus(personalPage(owner)), {
     '/today': [],
     '/calendar': [],
     '/work': [...work, '/work/council'],
-    '/paper': [],
+    '/paper': paper,
     '/personal': ['/personal/travel', '/personal/gallery', '/personal/markdown', '/resume'],
   });
   assert.deepEqual(menus(personalPage(editor)), {
     '/calendar': [],
     '/work': work,
-    '/paper': [],
+    '/paper': paper,
     '/personal': ['/personal/travel', '/personal/gallery', '/resume'],
   });
   assert.deepEqual(menus(personalPage(reader)), {
@@ -282,12 +287,12 @@ test('space dropdowns list only the pages each visitor can open', () => {
     '/today': [],
     '/calendar': [],
     '/work': ['/work/demos'],
-    '/paper': [],
+    '/paper': [], // Paper asks for an account first, so none of its views is listed.
     '/personal': ['/personal/travel', '/personal/gallery', '/resume'],
   });
   // A space without pages of its own gets no dropdown at all.
   const d = new JSDOM(personalPage(owner)).window.document;
-  for (const href of ['/today', '/calendar', '/paper'])
+  for (const href of ['/today', '/calendar'])
     assert.equal(d.querySelector(`.space-item > a[href="${href}"]`).nextElementSibling, null);
 });
 test("each dropdown matches its space's home cards for the owner", () => {
@@ -298,6 +303,22 @@ test("each dropdown matches its space's home cards for the owner", () => {
     );
   assert.deepEqual(menus(personalPage(owner))['/personal'], cards(personalPage(owner)));
   assert.deepEqual(menus(workPage(owner))['/work'], cards(workPage(owner)));
+});
+test("Paper's dropdown opens its views by hash, named and ordered as its landing cards", async () => {
+  const owner = {role: 'editor', mode: 'supabase', isOwner: true};
+  const d = new JSDOM(paperPage(owner)).window.document;
+  const links = [...d.querySelectorAll('.has-menu[data-space="paper"] .space-menu a')].map(a => [
+    a.getAttribute('href'),
+    a.textContent,
+  ]);
+  assert.deepEqual(links, (await paperLanding(owner)).cards);
+  // On Paper itself Paper is the current space; the hash views are not pages of their own.
+  assert.equal(siteMenuId('/paper'), 'paper');
+  assert.equal(
+    d.querySelector('.space-item > a[href="/paper"]').getAttribute('aria-current'),
+    'page',
+  );
+  assert.equal(d.querySelector('.space-menu a[aria-current]'), null);
 });
 test('Resume sits under Personal, keeps /resume and marks Personal as the space', () => {
   assert.equal(siteMenuId('/resume'), 'resume');

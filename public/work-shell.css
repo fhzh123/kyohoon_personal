@@ -390,17 +390,6 @@ body[data-work-shell] .ws-site {
 html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces .space-item > a {
   font-size: 15px;
 }
-@media (max-width: 760px) {
-  html[data-theme]
-    body[data-work-shell]
-    .ws-site
-    .site-bar:not(#sb)
-    .home-spaces:has(> :nth-child(6))
-    .space-item
-    > a {
-    font-size: 13px;
-  }
-}
 @media (min-width: 901px) {
   body[data-work-shell] .ws-app {
     min-height: calc(100vh - var(--ws-site-h, 0px));
