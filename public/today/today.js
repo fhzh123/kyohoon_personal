@@ -12,11 +12,7 @@
   const WEEK_NAMES = {mon: '월요일', tue: '화요일', wed: '수요일', thu: '목요일', fri: '금요일'};
   const SHORT = ['일', '월', '화', '수', '목', '금', '토'];
   const $ = (s, root = app) => root.querySelector(s);
-  const esc = s =>
-    String(s ?? '').replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const svg = (d, size = 16, width = 1.9) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const CHECK = 'm5 12.5 4.5 4.5L19 7.5',
@@ -50,26 +46,14 @@
     clockTimer = null;
 
   // ---------------------------------------------------------------- requests
-  async function api(url, method = 'GET', payload) {
-    const response = await fetch(url, {
-      method,
-      credentials: 'same-origin',
-      headers: {
-        accept: 'application/json',
-        ...(payload ? {'Content-Type': 'application/json'} : {}),
-      },
-      body: payload ? JSON.stringify(payload) : undefined,
-    });
-    if (response.status === 401) {
+  async function api(url, method = 'GET', body) {
+    try {
+      return await KH.fetchJson(url, {method, body, error: '저장하지 못했습니다.'});
+    } catch (error) {
+      if (error.status !== 401) throw error;
       location.href = '/login?next=%2Ftoday';
       throw new Error('로그인이 필요합니다.');
     }
-    const json = await response.json().catch(() => ({}));
-    if (!response.ok)
-      throw Object.assign(new Error(json.error || '저장하지 못했습니다.'), {
-        status: response.status,
-      });
-    return json;
   }
   let toastTimer = null;
   function toast(text) {

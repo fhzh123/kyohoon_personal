@@ -11,11 +11,7 @@
     paper: '직접 입력',
     holiday: '대한민국',
   };
-  const esc = value =>
-    String(value).replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const clone = value => JSON.parse(JSON.stringify(value));
   const arrow = d =>
     `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -159,17 +155,12 @@
     if (n) n.textContent = text;
   };
 
-  async function api(method, payload) {
-    const response = await fetch('/api/calendar/settings', {
+  const api = (method, body) =>
+    KH.fetchJson('/api/calendar/settings', {
       method,
-      credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', accept: 'application/json'},
-      body: payload ? JSON.stringify(payload) : undefined,
+      body,
+      error: '캘린더 설정을 처리하지 못했습니다.',
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || '캘린더 설정을 처리하지 못했습니다.');
-    return result;
-  }
 
   root.addEventListener('click', async event => {
     const t = event.target.closest('button');

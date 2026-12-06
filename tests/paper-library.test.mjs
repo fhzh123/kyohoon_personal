@@ -510,6 +510,7 @@ test('the archive shows figure cards, narrows by status, keywords and text, swit
     defaults: {},
   };
   w.PAPER_LIBRARY_PREVIEW = {papers: rows, role: 'editor'};
+  w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper-library.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
   const d = w.document,

@@ -83,6 +83,7 @@ async function creation(withFile, failUpload = false, type = 'review') {
         : Response.json({pdf: {path: 'owner/project/file.pdf', name: 'review.pdf', size: 15}});
     throw Error('unexpected route');
   };
+  w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
   const settle = () => new Promise(r => setTimeout(r, 15));
   await settle();

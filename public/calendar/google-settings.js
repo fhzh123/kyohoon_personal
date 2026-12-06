@@ -5,11 +5,7 @@
   'use strict';
   const root = document.querySelector('[data-google-settings]');
   if (!root) return;
-  const esc = value =>
-    String(value ?? '').replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const RESULTS = {
     connected:
       '구글 캘린더를 연결했습니다. 사이트의 일정을 kyohoon.app 캘린더로 보내기 시작했습니다.',
@@ -40,17 +36,12 @@
     minute: '2-digit',
   });
 
-  async function api(method, path = '', payload) {
-    const response = await fetch('/api/calendar/google' + path, {
+  const api = (method, path = '', body) =>
+    KH.fetchJson('/api/calendar/google' + path, {
       method,
-      credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', accept: 'application/json'},
-      body: payload ? JSON.stringify(payload) : undefined,
+      body,
+      error: '구글 캘린더 연동을 처리하지 못했습니다.',
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || '구글 캘린더 연동을 처리하지 못했습니다.');
-    return result;
-  }
   const lastSync = s =>
     !s?.at
       ? '아직 맞춘 적이 없습니다.'

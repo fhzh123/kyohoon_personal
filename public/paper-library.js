@@ -17,11 +17,7 @@
     ['year', '발표 연도'],
     ['title', '제목'],
   ];
-  const esc = s =>
-    String(s ?? '').replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const norm = s =>
     String(s ?? '')
       .normalize('NFKC')
@@ -108,16 +104,7 @@
         return {deleted: true};
       throw Error('미리보기에서는 주소 불러오기와 그림 저장을 하지 않습니다.');
     }
-    const r = await fetch(path, {
-      method,
-      credentials: 'same-origin',
-      headers: body ? {'Content-Type': 'application/json'} : {},
-      ...(body ? {body: JSON.stringify(body)} : {}),
-    });
-    const value = await r.json().catch(() => ({error: '서버 응답을 확인해 주세요.'}));
-    if (!r.ok)
-      throw Object.assign(Error(value.error || '요청에 실패했습니다.'), {status: r.status});
-    return value;
+    return KH.fetchJson(path, {method, body, error: '요청에 실패했습니다.'});
   }
   const figUrl = p =>
     !p

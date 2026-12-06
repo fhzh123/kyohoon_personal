@@ -48,6 +48,7 @@ test("Paper starts with four choices, keeps each workspace's prompts in it, and 
   w.PAPER_DEADLINES = JSON.parse(
     await readFile(new URL('../server/deadlines/deadlines.json', import.meta.url), 'utf8'),
   );
+  w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper-deadlines.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
   const settle = () => new Promise(r => setTimeout(r, 10)),

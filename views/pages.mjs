@@ -37,7 +37,7 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <meta property="og:title" content="${title} | Kyohoon Jin"><meta property="og:description" content="AI Research Engineer 진교훈의 경력과 연구 기록."><meta property="og:type" content="website"><meta property="og:image" content="/mascot/resume.png"><meta name="twitter:card" content="summary">
 <title>${title} | Kyohoon Jin</title><link rel="icon" href="/mascot/face-icon.png">
 
-<script src="/theme.js"></script><script src="/loading.js" defer></script>
+<script src="/theme.js"></script><script src="/kh-util.js" defer></script><script src="/loading.js" defer></script>
 
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css"><link rel="stylesheet" href="/typography.css">
 <link rel="stylesheet" href="/taste.css"><link rel="stylesheet" href="/assets/taste/motion/motion.css">

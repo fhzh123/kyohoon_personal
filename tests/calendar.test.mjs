@@ -76,6 +76,7 @@ test('calendar renders all four views from the sample schedule', async () => {
   w.matchMedia = () => ({matches: false});
   w.eval(await source('public/calendar/calendar-palette.js'));
   w.eval(await source('public/calendar/calendar-data.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar.js'));
   const d = w.document;
   assert.equal(d.querySelector('[data-cal-title]').textContent, '2026년 11월');
@@ -106,6 +107,7 @@ test('while the events load the page shows a skeleton, never the sample schedule
     });
   w.eval(await source('public/calendar/calendar-palette.js'));
   w.eval(await source('public/calendar/calendar-data.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar.js'));
   const d = w.document;
   try {
@@ -179,6 +181,7 @@ test('signed out on the dev server, the sample appears once the server says so',
   w.fetch = async () => ({ok: false, status: 401, json: async () => ({})});
   w.eval(await source('public/calendar/calendar-palette.js'));
   w.eval(await source('public/calendar/calendar-data.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar.js'));
   await new Promise(r => setTimeout(r, 20));
   const d = w.document;
@@ -233,6 +236,7 @@ test('the editor offers the Personal categories only for Personal', async () => 
   };
   w.eval(await source('public/calendar/calendar-palette.js'));
   w.eval(await source('public/calendar/calendar-data.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar.js'));
   await new Promise(r => setTimeout(r, 20));
   const d = w.document;
@@ -288,6 +292,7 @@ test('settings name the three Personal categories and colour the last two', asyn
     };
   };
   w.eval(await source('public/calendar/calendar-palette.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar-settings.js'));
   await new Promise(r => setTimeout(r, 20));
   const d = w.document;
@@ -360,6 +365,7 @@ test('a month cell stacks Personal, then Selectstar, then Paper unless Settings 
     });
     w.eval(await source('public/calendar/calendar-palette.js'));
     w.eval(await source('public/calendar/calendar-data.js'));
+    w.eval(await source('public/kh-util.js'));
     w.eval(await source('public/calendar/calendar.js'));
     await new Promise(r => setTimeout(r, 20));
     try {
@@ -427,6 +433,7 @@ test('settings switch the month view between calendar order and time order', asy
     };
   };
   w.eval(await source('public/calendar/calendar-palette.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar-settings.js'));
   await new Promise(r => setTimeout(r, 20));
   const d = w.document;

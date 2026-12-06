@@ -70,6 +70,7 @@ test('automatic saves reach the server while typing and another device reads the
     w.confirm = () => {
       throw Error('No discard confirmation should be needed');
     };
+    w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
     w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
     await sleep(25);
     return w;
@@ -129,6 +130,7 @@ test('stale automatic saves stop with a visible conflict and never overwrite the
   Object.defineProperty(w, 'crypto', {value: {randomUUID}});
   w.scrollTo = () => {};
   try {
+    w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
     w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
     await sleep(25);
     const n = w.document.querySelector('[data-field="sections.summary"]');
@@ -205,6 +207,7 @@ test('global settings offers appearance without a login, saves preset and typed 
   };
   try {
     w.eval(await readFile(new URL('../public/theme.js', import.meta.url), 'utf8'));
+    w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
     w.eval(await readFile(new URL('../public/settings.js', import.meta.url), 'utf8'));
     await sleep(25);
     assert.equal(w.document.querySelectorAll('[data-theme-value]').length, 3);

@@ -18,6 +18,7 @@ test('every settings menu shows to visitors, only the screen mode is usable with
     throw Error('anonymous settings must not call private APIs');
   };
   try {
+    w.eval(await source('kh-util.js'));
     w.eval(await source('settings.js'));
     w.eval(await source('appearance-settings.js'));
     await sleep();
@@ -90,6 +91,7 @@ test('authenticated controls survive menu changes and expired sessions use the s
               role: 'editor',
             });
     try {
+      w.eval(await source('kh-util.js'));
       w.eval(await source('settings.js'));
       w.eval(await source('appearance-settings.js'));
       await sleep();

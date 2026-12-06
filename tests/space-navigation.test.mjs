@@ -190,6 +190,7 @@ const paperLanding = async access => {
     defaults: {},
   };
   w.scrollTo = () => {};
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/paper.js'));
   await new Promise(r => setTimeout(r, 25));
   const d = w.document,

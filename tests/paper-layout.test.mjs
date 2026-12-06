@@ -42,6 +42,7 @@ test('Paper removes memo counters and duplicate settings, uses conference identi
     defaults: DEFAULT_PROMPTS,
   };
   try {
+    w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
     w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
     await sleep(20);
     assert.equal(w.document.querySelector('[data-action=settings]'), null);

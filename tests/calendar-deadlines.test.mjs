@@ -297,6 +297,7 @@ test('the calendar draws deadlines like Outlook events, explains them and can hi
   const source = p => readFile(new URL('../' + p, import.meta.url), 'utf8');
   w.eval(await source('public/calendar/calendar-palette.js'));
   w.eval(await source('public/calendar/calendar-data.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar.js'));
   await new Promise(r => setTimeout(r, 20));
   const d = w.document;

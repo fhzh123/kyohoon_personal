@@ -15,11 +15,7 @@
   const DAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
 
   const $ = (sel, root = app) => root.querySelector(sel);
-  const esc = value =>
-    String(value).replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const addMonths = (d, n) => {
@@ -946,20 +942,8 @@
   }
 
   // ---------------------------------------------------------------- saving
-  async function api(url, method, payload) {
-    const response = await fetch(url, {
-      method,
-      credentials: 'same-origin',
-      headers: {'Content-Type': 'application/json', accept: 'application/json'},
-      body: payload ? JSON.stringify(payload) : undefined,
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok)
-      throw Object.assign(new Error(result.error || '일정을 저장하지 못했습니다.'), {
-        status: response.status,
-      });
-    return result;
-  }
+  const api = (url, method, body) =>
+    KH.fetchJson(url, {method, body, error: '일정을 저장하지 못했습니다.'});
   const toWire = e => ({
     cal: e.cal,
     ...(e.cal === 'personal' ? {tag: tagOf(e)} : {}),

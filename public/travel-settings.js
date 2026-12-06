@@ -23,22 +23,9 @@
     editable = false,
     busy = false,
     dirty = false;
-  const esc = s =>
-    String(s).replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
-  const api = async (method = 'GET', body) => {
-    const r = await fetch('/api/settings/travel', {
-      method,
-      credentials: 'same-origin',
-      headers: body ? {'Content-Type': 'application/json'} : {},
-      ...(body ? {body: JSON.stringify(body)} : {}),
-    });
-    const value = await r.json();
-    if (!r.ok) throw Error(value.error || '색상을 저장하지 못했습니다.');
-    return value;
-  };
+  const {esc} = KH;
+  const api = (method = 'GET', body) =>
+    KH.fetchJson('/api/settings/travel', {method, body, error: '색상을 저장하지 못했습니다.'});
   function status(text, error = false) {
     const n = app.querySelector('[data-travel-color-status]');
     n.textContent = text;

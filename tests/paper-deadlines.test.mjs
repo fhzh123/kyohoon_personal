@@ -147,6 +147,7 @@ test('the deadline screen counts down in KST, shows the announced time and filte
   }).window;
   w.Date.now = () => now;
   w.PAPER_DEADLINES = fixture;
+  w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper-deadlines.js', import.meta.url), 'utf8'));
   const app = w.document.querySelector('#app');
   await w.PaperDeadlines.render(app);

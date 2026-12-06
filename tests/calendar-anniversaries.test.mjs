@@ -101,6 +101,7 @@ test('the calendar shows a birthday without edit or delete buttons', async () =>
   });
   w.eval(await source('public/calendar/calendar-palette.js'));
   w.eval(await source('public/calendar/calendar-data.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar.js'));
   await new Promise(r => setTimeout(r, 20));
   const d = w.document;
@@ -146,6 +147,7 @@ test('settings select or clear every conference at once', async () => {
     }),
   });
   w.eval(await source('public/calendar/calendar-palette.js'));
+  w.eval(await source('public/kh-util.js'));
   w.eval(await source('public/calendar/calendar-settings.js'));
   await new Promise(r => setTimeout(r, 20));
   const d = w.document;

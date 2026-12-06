@@ -38,6 +38,7 @@ test('review tabs retain rough notes and offer direct editing without Markdown i
     settings: publicSettings(null, {}),
     defaults: DEFAULT_PROMPTS,
   };
+  w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
   await new Promise(r => setTimeout(r, 10));
   const click = s => w.document.querySelector(s).click();

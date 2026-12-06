@@ -235,6 +235,7 @@ test('background editor disables anonymous changes and an editor can save speed 
       });
     };
     try {
+      w.eval(await source('public/kh-util.js'));
       w.eval(await source('public/appearance-settings.js'));
       await sleep(20);
       if (!role) {

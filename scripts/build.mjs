@@ -72,6 +72,7 @@ const serverModules = [
 ];
 const browserScripts = [
   'public/theme.js',
+  'public/kh-util.js',
   'public/auth.js',
   'public/loading.js',
   'public/session-activity.js',
@@ -79,6 +80,12 @@ const browserScripts = [
   'public/appearance-settings.js',
   'public/settings.js',
   'public/paper.js',
+  'public/paper-library.js',
+  'public/paper-deadlines.js',
+  'public/today/today.js',
+  'public/calendar/calendar.js',
+  'public/calendar/calendar-settings.js',
+  'public/calendar/google-settings.js',
   'public/travel/travel.js',
   'public/travel-settings.js',
   'public/gallery/gallery.js',

@@ -6,11 +6,7 @@
   const KST = 'Asia/Seoul',
     DAY = 86400000,
     STORE = 'paper-deadlines-view';
-  const esc = s =>
-    String(s ?? '').replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const KIND_NAMES = {
     abstract: 'Abstract',
     submission: 'Submission',

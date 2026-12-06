@@ -3,11 +3,7 @@
   const $ = s => document.querySelector(s),
     app = $('#paper-app'),
     dialog = $('#paper-dialog');
-  const esc = s =>
-    String(s ?? '').replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const clone = x => JSON.parse(JSON.stringify(x)),
     id = () => crypto.randomUUID(),
     names = {openai: 'GPT', anthropic: 'Claude', gemini: 'Gemini'},
@@ -100,18 +96,9 @@
       if (route.endsWith('/delete')) return {deleted: true};
       throw Error('미리보기에서는 API 키와 PDF를 저장하거나 모델을 호출하지 않습니다.');
     }
-    const r = await fetch(route, {
-      method,
-      credentials: 'same-origin',
-      headers: body ? {'Content-Type': 'application/json'} : {},
-      ...(body
-        ? {body: JSON.stringify(body), keepalive: new Blob([JSON.stringify(body)]).size < 60000}
-        : {}),
-    });
-    const value = await r.json().catch(() => ({error: '서버 응답을 확인해 주세요.'}));
-    if (!r.ok)
-      throw Object.assign(Error(value.error || '요청에 실패했습니다.'), {status: r.status});
-    return value;
+    // Small saves may finish after the tab closes.
+    const keepalive = !!body && new Blob([JSON.stringify(body)]).size < 60000;
+    return KH.fetchJson(route, {method, body, keepalive, error: '요청에 실패했습니다.'});
   }
   function saveState(message, error = false) {
     const n = $('[data-save-state]');

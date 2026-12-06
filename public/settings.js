@@ -10,11 +10,7 @@
       anthropic: ['none', 'low', 'medium', 'high', 'xhigh', 'max'],
       gemini: ['none', 'minimal', 'low', 'medium', 'high'],
     };
-  const esc = s =>
-    String(s ?? '').replace(
-      /[&<>"']/g,
-      c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-    );
+  const {esc} = KH;
   const btn = (label, action, cls = '', extra = '') =>
     '<button type="button" class="paper-btn ' +
     cls +
@@ -38,18 +34,8 @@
     clearTimeout(timer);
     timer = setTimeout(() => (n.hidden = true), error ? 14000 : 5000);
   }
-  async function api(url, method = 'GET', body) {
-    const r = await fetch(url, {
-      method,
-      credentials: 'same-origin',
-      headers: body ? {'Content-Type': 'application/json'} : {},
-      ...(body ? {body: JSON.stringify(body)} : {}),
-    });
-    const v = await r.json().catch(() => ({error: '응답을 읽지 못했습니다.'}));
-    if (!r.ok)
-      throw Object.assign(Error(v.error || '설정을 저장하지 못했습니다.'), {status: r.status});
-    return v;
-  }
+  const api = (url, method = 'GET', body) =>
+    KH.fetchJson(url, {method, body, error: '설정을 저장하지 못했습니다.'});
   function selectTab() {
     const requested = location.hash.slice(1);
     if (requested === 'travel') {

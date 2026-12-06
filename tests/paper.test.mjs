@@ -380,6 +380,7 @@ test('Paper DOM supports project editing, issue fields, review tabs, settings an
   w.scrollTo = () => {};
   w.confirm = () => true;
   w.prompt = () => null;
+  w.eval(await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8'));
   w.eval(await readFile(new URL('../public/paper.js', import.meta.url), 'utf8'));
   await new Promise(r => setTimeout(r, 10));
   assert.equal(w.document.querySelectorAll('.space-cards .space-card').length, 4);

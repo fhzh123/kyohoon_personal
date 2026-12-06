@@ -3,27 +3,14 @@
   const app = document.querySelector('#background-controls');
   if (!app) return;
   const $ = s => app.querySelector(s),
-    esc = s =>
-      String(s ?? '').replace(
-        /[&<>"']/g,
-        c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
-      );
+    {esc} = KH;
   let saved,
     draft,
     editable = false,
     dirty = false,
     busy = false;
-  async function api(url, method = 'GET', body) {
-    const r = await fetch(url, {
-        method,
-        credentials: 'same-origin',
-        headers: body ? {'Content-Type': 'application/json'} : {},
-        ...(body ? {body: JSON.stringify(body)} : {}),
-      }),
-      v = await r.json().catch(() => ({error: '서버 응답을 확인해 주세요.'}));
-    if (!r.ok) throw Object.assign(Error(v.error || '요청에 실패했습니다.'), {status: r.status});
-    return v;
-  }
+  const api = (url, method = 'GET', body) =>
+    KH.fetchJson(url, {method, body, error: '요청에 실패했습니다.'});
   function status(message, error = false) {
     const n = $('[data-bg-status]');
     if (n) {

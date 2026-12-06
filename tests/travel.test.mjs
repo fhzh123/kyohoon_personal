@@ -231,7 +231,9 @@ test('travel HTTP writes reject foreign origins before auth or storage, public p
   assert.ok(signed.querySelector('script[src^="/travel-settings.js"]'));
 });
 test('travel color controls reflect permissions and only show saved success after a server response', async () => {
-  const source = await readFile(new URL('../public/travel-settings.js', import.meta.url), 'utf8');
+  const source =
+    (await readFile(new URL('../public/kh-util.js', import.meta.url), 'utf8')) +
+    (await readFile(new URL('../public/travel-settings.js', import.meta.url), 'utf8'));
   for (const role of ['reader', 'editor']) {
     const w = new JSDOM('<div id="travel-settings" data-authenticated="true"></div>', {
       url: 'https://test.invalid',
