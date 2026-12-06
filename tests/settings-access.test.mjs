@@ -25,7 +25,7 @@ test('every settings menu shows to visitors, only the screen mode is usable with
     const d = w.document;
     assert.deepEqual(
       [...d.querySelectorAll('[data-settings-tab]')].map(n => n.dataset.settingsTab),
-      ['appearance', 'home', 'calendar', 'background', 'llm'],
+      ['appearance', 'home', 'calendar', 'background', 'llm', 'storage'],
     );
     assert.equal(d.querySelector('#travel'), null);
     assert.equal(
@@ -36,7 +36,7 @@ test('every settings menu shows to visitors, only the screen mode is usable with
     assert.equal(d.querySelector('#background').hidden, false);
     assert.equal(d.querySelector('#llm').hidden, true);
     assert.equal(calls, 0);
-    for (const id of ['#home', '#calendar']) {
+    for (const id of ['#home', '#calendar', '#storage']) {
       const gate = d.querySelector(id);
       assert.ok(gate.querySelector('.settings-access img'));
       assert.equal(gate.querySelector('input,select'), null);
@@ -138,7 +138,7 @@ test('a signed-in visitor who is not the owner sees the home and calendar menus 
   assert.match(html, /data-settings-tab="calendar"/);
   assert.equal((html.match(/사이트 주인만 바꿀 수 있습니다/g) || []).length, 2);
   assert.doesNotMatch(html, /data-home-motion-select/);
-  const owner = settingsPage({authenticated: true, manageHome: true});
+  const owner = settingsPage({authenticated: true, manageHome: true, storageUsage: true});
   assert.match(owner, /data-home-motion-select/);
   assert.doesNotMatch(owner, /사이트 주인만/);
 });

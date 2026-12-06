@@ -13,9 +13,13 @@ const descriptions = {
   calendar: '캘린더 순서와 색, 분류, 학회 마감을 설정하려면 로그인해 주세요.',
   background: '배경 이미지를 바꾸고 움직임 속도를 조절하려면 로그인해 주세요.',
   llm: 'API 키와 모델 설정은 로그인 후 이용할 수 있습니다.',
+  storage: 'Supabase와 Vercel 용량과 사용량은 로그인한 사이트 주인만 볼 수 있습니다.',
 };
 function loginGate(tab) {
   return `<div class="settings-access"><img src="/mascot/login-required.webp" width="220" height="220" alt="자물쇠를 들고 로그인 필요 상태를 안내하는 마스코트" loading="lazy"><div><h2>로그인 후 이용할 수 있습니다</h2><p data-access-description>${descriptions[tab]}</p><a class="paper-btn primary" data-access-login href="/login?next=${encodeURIComponent('/settings#' + tab)}">로그인</a></div></div>`;
+}
+function ownerOnlyView(label) {
+  return `<div class="settings-access settings-owner-only"><div><h2>사이트 주인만 볼 수 있습니다</h2><p>${label}은 이 사이트 주인 계정에서만 볼 수 있습니다.</p></div></div>`;
 }
 function ownerOnly(label) {
   return `<div class="settings-access settings-owner-only"><div><h2>사이트 주인만 바꿀 수 있습니다</h2><p>${label} 설정은 이 사이트 주인 계정에서만 바꿀 수 있습니다.</p></div></div>`;
@@ -51,6 +55,7 @@ function mascotSettings() {
 export function settingsPage({
   authenticated = false,
   manageHome = false,
+  storageUsage = false,
   selectstarOnly = false,
   access = null,
 } = {}) {
@@ -71,7 +76,7 @@ export function settingsPage({
     <a href="#appearance" data-settings-tab="appearance">화면<span>Display</span></a>
     <a href="#home" data-settings-tab="home">홈 설정<span>Home</span></a><a href="#calendar" data-settings-tab="calendar">캘린더<span>Calendar</span></a>
     <a href="#background" data-settings-tab="background">배경<span>Background</span></a>
-    <a href="#llm" data-settings-tab="llm">LLM 설정<span>Models</span></a>
+    <a href="#llm" data-settings-tab="llm">LLM 설정<span>Models</span></a><a href="#storage" data-settings-tab="storage">용량<span>Usage</span></a>
   </nav><div class="settings-content">
     <section id="appearance" class="settings-panel"><div class="settings-section-title"><h2>화면 모드</h2><p>이 브라우저에서 사용할 화면을 선택하세요.</p></div>
     <div class="appearance-options">${[
@@ -117,10 +122,19 @@ export function settingsPage({
     }</section>
     <section id="background" class="settings-panel" hidden><div id="background-controls" class="background-settings" data-authenticated="${authenticated}">${content('background', '배경')}</div></section>
     <section id="llm" class="settings-panel" hidden><div id="llm-app" data-authenticated="${authenticated}" aria-busy="${authenticated}">${content('llm', '모델')}</div></section>
+    <section id="storage" class="settings-panel" hidden>${
+      storageUsage
+        ? `<div class="settings-section-title storage-head"><div><h2>용량과 사용량</h2><p>Supabase와 Vercel에 쌓인 양입니다. 열 때 한 번 불러오고, 10분 동안은 저장해 둔 값을 보여 줍니다.</p></div><button type="button" class="paper-btn" data-storage-refresh>새로고침</button></div>
+    <p class="paper-subtle" role="status" data-storage-status></p>
+    <div class="storage-cards" data-storage-usage aria-busy="false"></div>`
+        : authenticated
+          ? ownerOnlyView('용량과 사용량')
+          : loginGate('storage')
+    }</section>
   </div></div></main>${footer()}</div>
   <template id="settings-login-template">${loginGate('llm')}</template>
   <div id="settings-status" class="paper-toast" role="status" aria-live="polite" hidden></div>
-  ${manageHome ? '<script src="/home-title.js" defer></script><script src="/calendar/calendar-palette.js" defer></script><script src="/calendar/calendar-settings.js" defer></script><script src="/calendar/google-settings.js" defer></script>' : ''}<script src="/settings.js" defer></script><script src="/appearance-settings.js" defer></script>`,
+  ${manageHome ? '<script src="/home-title.js" defer></script><script src="/calendar/calendar-palette.js" defer></script><script src="/calendar/calendar-settings.js" defer></script><script src="/calendar/google-settings.js" defer></script>' : ''}<script src="/settings.js" defer></script>${storageUsage ? '<script src="/storage-usage.js" defer></script>' : ''}<script src="/appearance-settings.js" defer></script>`,
     'settings',
     {manageHome},
   );
