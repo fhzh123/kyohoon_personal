@@ -42,11 +42,12 @@ jobs:
 
       - name: Verify public travel endpoints
         # On main, wait until production serves the travel.js version this commit
-        # ships. The version is read from views/travel.mjs so it never goes stale.
+        # ships. The server adds a hash of the file's content (server/assets.mjs),
+        # so the same hash is computed here from this checkout.
         run: |
           if [ "$GITHUB_REF" = refs/heads/main ]; then
-            EXPECT_TRAVEL_VERSION=$(grep -o 'travel/travel.js?v=[0-9-]*' views/travel.mjs | head -1 | cut -d= -f2)
-            test -n "$EXPECT_TRAVEL_VERSION" || { echo 'travel.js version not found in views/travel.mjs'; exit 1; }
+            EXPECT_TRAVEL_VERSION=$(node -e "import('./server/assets.mjs').then(m => console.log(m.asset('/travel/travel.js').split('?v=')[1] || ''))")
+            test -n "$EXPECT_TRAVEL_VERSION" || { echo 'public/travel/travel.js not found'; exit 1; }
             export EXPECT_TRAVEL_VERSION
           fi
           node scripts/check-travel-live.mjs
