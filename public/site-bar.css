@@ -177,7 +177,11 @@ html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) {
    across the bar does not flash every menu, a longer one before closing so the
    pointer can travel down to the list, and the padding above the list bridges
    the gap. Touch screens and narrow windows get plain links: the first tap goes
-   to the space, whose home lists the same pages. site-bar.js adds Esc. */
+   to the space, whose home lists the same pages. site-bar.js adds Esc.
+   Opening, the panel unrolls downward from the bar (a clip that grows from the
+   top edge) while its entries drop in one after another. Closing is a short fade
+   only; once the menu is hidden the panel and entries quietly roll back up, ready
+   for the next opening. With reduced motion the menu just appears. */
 .home-spaces .space-item {
   position: relative;
   flex: none;
@@ -188,6 +192,8 @@ html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) {
 }
 @media (min-width: 761px) {
   .home-spaces .space-menu {
+    --menu-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --menu-open-delay: 0ms;
     position: absolute;
     top: 100%;
     left: 50%;
@@ -197,29 +203,73 @@ html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) {
     padding-top: 22px;
     visibility: hidden;
     opacity: 0;
-    transform: translate(-50%, -4px);
+    transform: translate(-50%, -8px);
     transition:
-      opacity 140ms var(--k-ease) 140ms,
-      transform 140ms var(--k-ease) 140ms,
-      visibility 0s linear 280ms;
+      opacity 150ms ease 140ms,
+      transform 150ms ease 140ms,
+      visibility 0s linear 290ms;
+  }
+  /* Rolled up: the clip keeps only a sliver at the top. The negative side and bottom
+     insets leave room for the shadow once it is open. */
+  .home-spaces .space-menu ul {
+    clip-path: inset(-12px -56px 100% -56px);
+    transition: clip-path 0s linear 300ms;
+  }
+  .home-spaces .space-menu li {
+    opacity: 0;
+    transform: translateY(-6px);
+    transition:
+      opacity 0s linear 300ms,
+      transform 0s linear 300ms;
   }
   @media (hover: hover) and (pointer: fine) {
     .home-spaces .has-menu:hover > .space-menu {
+      --menu-open-delay: 90ms;
       visibility: visible;
       opacity: 1;
       transform: translate(-50%, 0);
-      transition-delay: 90ms, 90ms, 90ms;
+      transition:
+        opacity 200ms var(--menu-ease) 90ms,
+        transform 340ms var(--menu-ease) 90ms,
+        visibility 0s linear 90ms;
     }
     /* Moving on to another space closes this one at once instead of overlapping. */
     .home-spaces:hover .has-menu:not(:hover) > .space-menu {
-      transition-delay: 0s, 0s, 140ms;
+      transition-delay: 0s, 0s, 150ms;
     }
   }
   .home-spaces .has-menu:has(:focus-visible) > .space-menu {
     visibility: visible;
     opacity: 1;
     transform: translate(-50%, 0);
-    transition-delay: 0s;
+    transition:
+      opacity 200ms var(--menu-ease),
+      transform 340ms var(--menu-ease),
+      visibility 0s;
+  }
+  /* Open: the panel unrolls, then each entry follows 35ms after the one above it. */
+  .home-spaces .has-menu:is(:hover, :has(:focus-visible)) > .space-menu ul {
+    clip-path: inset(-12px -56px -64px -56px);
+    transition: clip-path 380ms var(--menu-ease) var(--menu-open-delay);
+  }
+  .home-spaces .has-menu:is(:hover, :has(:focus-visible)) > .space-menu li {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 240ms ease calc(var(--menu-open-delay) + 50ms + var(--menu-step, 0ms)),
+      transform 320ms var(--menu-ease) calc(var(--menu-open-delay) + 50ms + var(--menu-step, 0ms));
+  }
+  .home-spaces .space-menu li:nth-child(2) {
+    --menu-step: 35ms;
+  }
+  .home-spaces .space-menu li:nth-child(3) {
+    --menu-step: 70ms;
+  }
+  .home-spaces .space-menu li:nth-child(4) {
+    --menu-step: 105ms;
+  }
+  .home-spaces .space-menu li:nth-child(n + 5) {
+    --menu-step: 140ms;
   }
   /* One menu at a time: pointing at another space fades out the one the keyboard
      opened. Only faded, never visibility: hidden, which would drop the focus in it. */
@@ -237,20 +287,20 @@ html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) {
   }
 }
 .home-spaces .space-menu ul {
-  min-width: 176px;
+  min-width: 188px;
   margin: 0;
   padding: 6px;
   list-style: none;
   border: 1px solid var(--k-line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--k-sheet);
   box-shadow:
-    0 14px 32px -14px rgb(21 27 38 / 0.24),
+    0 18px 40px -18px rgb(21 27 38 / 0.28),
     0 2px 6px -2px rgb(21 27 38 / 0.08);
 }
 html[data-theme='dark'] .home-spaces .space-menu ul {
   box-shadow:
-    0 16px 36px -12px rgb(0 0 0 / 0.6),
+    0 18px 40px -14px rgb(0 0 0 / 0.62),
     0 2px 6px -2px rgb(0 0 0 / 0.4);
 }
 .home-spaces .space-menu a {
@@ -258,8 +308,8 @@ html[data-theme='dark'] .home-spaces .space-menu ul {
   align-items: center;
   gap: 10px;
   min-height: 40px;
-  padding: 0 12px;
-  border-radius: 8px;
+  padding: 0 14px 0 10px;
+  border-radius: 9px;
   color: var(--k-ink);
   font-size: 14.5px;
   font-weight: 560;
@@ -270,9 +320,25 @@ html[data-theme='dark'] .home-spaces .space-menu ul {
     background-color 120ms ease,
     color 120ms ease;
 }
+/* The icon takes the link's colour, a touch quieter than the name until pointed at. */
+.home-spaces .space-menu-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  opacity: 0.72;
+  transition:
+    opacity 120ms ease,
+    transform 220ms var(--k-ease);
+}
 .home-spaces .space-menu a:hover {
   background: var(--k-sunk);
   color: var(--k-cobalt-text);
+}
+.home-spaces .space-menu a:is(:hover, :focus-visible, [aria-current='page']) .space-menu-icon {
+  opacity: 1;
+}
+.home-spaces .space-menu a:hover .space-menu-icon {
+  transform: translateX(1px) scale(1.06);
 }
 .home-spaces .space-menu a:focus-visible {
   outline: 2px solid var(--k-cobalt);
@@ -301,7 +367,20 @@ html[data-theme='dark'] .home-spaces .space-menu ul {
     transition-property: visibility;
     transition-duration: 0s;
   }
-  .home-spaces .space-menu a {
+  .home-spaces .space-menu :is(ul, li),
+  .home-spaces .has-menu:is(:hover, :has(:focus-visible)) > .space-menu :is(ul, li) {
+    clip-path: none;
+    transform: none;
     transition: none;
+  }
+  .home-spaces .has-menu:is(:hover, :has(:focus-visible)) > .space-menu li {
+    opacity: 1;
+  }
+  .home-spaces .space-menu a,
+  .home-spaces .space-menu-icon {
+    transition: none;
+  }
+  .home-spaces .space-menu a:hover .space-menu-icon {
+    transform: none;
   }
 }

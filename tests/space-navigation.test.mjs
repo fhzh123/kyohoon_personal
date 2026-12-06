@@ -304,9 +304,10 @@ test("each dropdown matches its space's home cards for the owner", () => {
 test("Paper's dropdown opens its views by hash, named and ordered as its landing cards", async () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true};
   const d = new JSDOM(paperPage(owner)).window.document;
+  // The name is the link's text after its decorative icon.
   const links = [...d.querySelectorAll('.has-menu[data-space="paper"] .space-menu a')].map(a => [
     a.getAttribute('href'),
-    a.textContent,
+    a.lastChild.textContent,
   ]);
   assert.deepEqual(links, (await paperLanding(owner)).cards);
   // On Paper itself Paper is the current space; the hash views are not pages of their own.
@@ -316,6 +317,27 @@ test("Paper's dropdown opens its views by hash, named and ordered as its landing
     'page',
   );
   assert.equal(d.querySelector('.space-menu a[aria-current]'), null);
+});
+test('every dropdown entry starts with a one-colour line icon that screen readers skip', () => {
+  const d = new JSDOM(personalPage({role: 'editor', mode: 'supabase', isOwner: true})).window
+    .document;
+  const entries = [...d.querySelectorAll('.space-menu a')];
+  assert.ok(entries.length >= 13);
+  for (const a of entries) {
+    const icon = a.firstElementChild;
+    const href = a.getAttribute('href');
+    assert.equal(icon?.tagName.toLowerCase(), 'svg', href);
+    assert.equal(icon.getAttribute('class'), 'space-menu-icon');
+    assert.equal(icon.getAttribute('aria-hidden'), 'true');
+    // Drawn in the link's colour, never a fixed or multicolour fill.
+    assert.equal(icon.getAttribute('stroke'), 'currentColor');
+    assert.equal(icon.getAttribute('fill'), 'none');
+    assert.ok(icon.children.length, href + ' has a shape');
+    assert.ok(a.lastChild.textContent.trim(), 'the name follows the icon');
+    assert.doesNotMatch(a.textContent, /\p{Extended_Pictographic}/u, 'no colour emoji');
+  }
+  // Every name in the menus is Korean now; Resume reads 이력서 like its Personal card.
+  assert.equal(d.querySelector('.space-menu a[href="/resume"]').lastChild.textContent, '이력서');
 });
 test('Resume sits under Personal, keeps /resume and marks Personal as the space', () => {
   assert.equal(siteMenuId('/resume'), 'resume');

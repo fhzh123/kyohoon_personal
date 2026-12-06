@@ -27,31 +27,65 @@ const SITE_SPACES = [
 
 // Each space's dropdown: the pages its home shows as cards, in the same order, kept to
 // every visitor sees them all; a page that needs an account asks for a sign-in when opened.
+// A one-colour line icon sits before the name. It draws in the link's own colour
+// (cobalt on hover, light in dark mode) and is decoration, so screen readers read only
+// the name. The shapes are Lucide's (lucide-static 1.88.0, ISC licence), the same
+// family as the /icons/ui-*.svg buttons, kept inline so the menu needs no extra requests.
+const MENU_ICONS = {
+  'notebook-pen':
+    '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>',
+  'folder-open':
+    '<path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/>',
+  'flask-conical':
+    '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
+  'receipt-text':
+    '<path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/>',
+  handshake:
+    '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
+  'pen-line':
+    '<path d="M13 21h8"/><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
+  search: '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
+  'alarm-clock':
+    '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/>',
+  'library-big':
+    '<rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/>',
+  plane:
+    '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2"/>',
+  image:
+    '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  'square-pen':
+    '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+  'file-text':
+    '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+};
+const menuIcon = name =>
+  `<svg class="space-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${MENU_ICONS[name]}</svg>`;
 const SPACE_MENUS = {
   work: [
-    {id: 'journal', href: '/work/app/index.html', title: '연구일지'},
-    {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스'},
-    {id: 'demos', href: '/work/demos', title: '데모'},
-    {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역'},
-    {id: 'council', href: '/work/council', title: '노사협의회'},
+    {id: 'journal', href: '/work/app/index.html', title: '연구일지', icon: 'notebook-pen'},
+    {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스', icon: 'folder-open'},
+    {id: 'demos', href: '/work/demos', title: '데모', icon: 'flask-conical'},
+    {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역', icon: 'receipt-text'},
+    {id: 'council', href: '/work/council', title: '노사협의회', icon: 'handshake'},
   ],
   // Paper is one page with hash routes (public/paper.js restoreRoute); names as on its landing cards.
   paper: [
-    {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비'},
-    {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비'},
+    {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비', icon: 'pen-line'},
+    {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비', icon: 'search'},
     {
       id: 'paper-deadlines',
       href: '/paper#deadlines',
       title: 'AI 컨퍼런스 데드라인',
+      icon: 'alarm-clock',
     },
-    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브'},
+    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브', icon: 'library-big'},
   ],
   personal: [
-    {id: 'travel', href: '/personal/travel', title: '여행의 흔적'},
-    {id: 'gallery', href: '/personal/gallery', title: '갤러리'},
-    {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터'},
+    {id: 'travel', href: '/personal/travel', title: '여행의 흔적', icon: 'plane'},
+    {id: 'gallery', href: '/personal/gallery', title: '갤러리', icon: 'image'},
+    {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터', icon: 'square-pen'},
     // The home mascot still puts on its Resume pose when this link is pointed at.
-    {id: 'resume', href: '/resume', title: 'Resume', pose: 'resume-hover.webp'},
+    {id: 'resume', href: '/resume', title: '이력서', icon: 'file-text', pose: 'resume-hover.webp'},
   ],
 };
 
@@ -92,7 +126,7 @@ export function siteSpaces({
     const links = menu
       .map(
         m =>
-          `<li><a href="${m.href}"${pose(m)}${m.id === current ? ' aria-current="page"' : ''}>${m.title}</a></li>`,
+          `<li><a href="${m.href}"${pose(m)}${m.id === current ? ' aria-current="page"' : ''}>${menuIcon(m.icon)}${m.title}</a></li>`,
       )
       .join('');
     return `<div class="space-item has-menu" data-space="${s.id}">${top}<div class="space-menu"><ul aria-label="${s.title}">${links}</ul></div></div>`;
