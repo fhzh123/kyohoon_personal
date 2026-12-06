@@ -8,7 +8,7 @@ import {
   buildOpinions,
   wordFrequencies,
   markdownTable,
-} from './analysis.js?v=20261204-1';
+} from './analysis.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const esc = value =>

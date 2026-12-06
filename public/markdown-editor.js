@@ -13,7 +13,7 @@ import {
   writeViewMode,
   applyViewMode,
   pdfTitle,
-} from './markdown-editor-core.js?v=20261122-2';
+} from './markdown-editor-core.js';
 
 const API = '/api/markdown';
 const SAVE_DELAY = 900;

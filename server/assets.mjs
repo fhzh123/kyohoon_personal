@@ -1,7 +1,7 @@
 // asset('/home.js') -> '/home.js?v=3f2a9c1b7e04'
 // Every script and stylesheet link carries a short hash of the file's content, so a browser can
-// keep the file for a year and still gets the new one the moment it changes. Nobody has to bump
-// a version number by hand.
+// keep the file for a week (vercel.json) and still gets the new one the moment it changes.
+// Nobody has to bump a version number by hand.
 import {readFileSync, statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
@@ -9,16 +9,22 @@ import {fileURLToPath} from 'node:url';
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
 const cache = new Map(); // path -> {modified, url}
 
+// A deployment's files never change, so Vercel hashes each one once; the local server checks the
+// modified time so an edit shows up on the next reload.
+const DEPLOYED = Boolean(process.env.VERCEL);
+
 export function asset(urlPath) {
   if (urlPath.includes('..')) return urlPath;
+  const known = cache.get(urlPath);
+  if (DEPLOYED && known) return known.url;
   const file = PUBLIC_DIR + urlPath;
   let modified;
   try {
     modified = statSync(file).mtimeMs;
   } catch {
+    cache.set(urlPath, {modified: null, url: urlPath});
     return urlPath; // A missing file keeps its plain address; the build checks required files.
   }
-  const known = cache.get(urlPath);
   if (known?.modified === modified) return known.url;
   const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12);
   const url = `${urlPath}?v=${hash}`;
