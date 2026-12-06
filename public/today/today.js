@@ -1,4 +1,4 @@
-// Today: routines for the weekday, morning to-dos, to-dos with a due date, quick links,
+// Today: routines for the weekday, to-dos for the day, to-dos with a due date, quick links,
 // today's Outlook and Personal schedule, and starred conferences with a deadline in two weeks.
 // Everything comes from /api/today. Dates and times are Korea time, as on the rest of the site.
 (() => {
@@ -192,19 +192,11 @@
 
   function drawMorning() {
     const mine = data.tasks.filter(t => t.kind === 'morning' && t.day === data.today);
-    const carry = data.tasks.filter(t => t.kind === 'morning' && t.day < data.today && !t.done);
     const done = mine.filter(t => t.done).length;
     $('[data-td-morning-count]').textContent = mine.length ? done + ' / ' + mine.length : '';
     $('[data-td-morning]').innerHTML = mine.length
       ? mine.map(t => taskRow(t)).join('')
-      : `<li class="td-empty">아침에 오늘 할 일을 적어 두면 하루 동안 여기서 체크할 수 있습니다.</li>`;
-    const c = $('[data-td-carry]');
-    c.hidden = !carry.length;
-    if (carry.length) {
-      const last = carry[carry.length - 1].day,
-        days = between(last, data.today);
-      c.innerHTML = `<span>${days === 1 ? '어제' : days + '일 전'}까지 끝내지 못한 아침 할 일이 ${carry.length}개 있습니다.</span><button type="button" class="td-text-btn" data-td-carry-all>오늘로 가져오기</button>`;
-    }
+      : `<li class="td-empty">오늘 할 일을 적어 두면 하루 동안 여기서 체크할 수 있습니다. 끝내지 못한 일은 다음 날로 넘어갑니다.</li>`;
   }
 
   function due(day) {
@@ -518,22 +510,6 @@
       form.querySelector('button').disabled = false;
     }
   }
-  async function carryAll(button) {
-    const ids = data.tasks
-      .filter(t => t.kind === 'morning' && t.day < data.today && !t.done)
-      .map(t => t.id);
-    button.disabled = true;
-    try {
-      const {tasks} = await api('/api/today/tasks/carry', 'POST', {ids});
-      for (const moved of tasks)
-        Object.assign(data.tasks.find(t => t.id === moved.id) || {}, moved);
-      redrawTasks();
-      toast('아침 할 일 ' + tasks.length + '개를 오늘로 가져왔습니다.');
-    } catch (error) {
-      button.disabled = false;
-      toast(error.message);
-    }
-  }
 
   // ---------------------------------------------------------------- editors
   let draft = null,
@@ -615,7 +591,6 @@
       const task = data.tasks.find(x => x.id === t.dataset.tdTask);
       if (task) patchTask(task.id, {done: !task.done});
     } else if (t.dataset.tdRemove) removeTask(t.dataset.tdRemove);
-    else if ('tdCarryAll' in t.dataset) carryAll(t);
     else if (t.dataset.tdEdit) openEditor(t.dataset.tdEdit);
     else if ('tdClose' in t.dataset) t.closest('dialog').close();
     else if (t.dataset.tdTab) {

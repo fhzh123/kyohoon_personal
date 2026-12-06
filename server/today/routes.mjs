@@ -7,7 +7,7 @@ import {KIND_NAMES} from '../calendar/deadlines.mjs';
 
 // Today: the owner's page for one day. Its own data (supabase/today.sql) is
 //  - config: the weekday routines (Mon to Fri), quick links and the conferences starred in Paper,
-//  - tasks: morning to-dos (one day each) and to-dos with a due date,
+//  - tasks: to-dos for the day (kind 'morning', one day each) and to-dos with a due date,
 //  - checks: which routine was ticked on which day.
 // The schedule and the conference deadlines come from the Calendar and the weekly deadline file.
 
@@ -15,8 +15,6 @@ const ZONE = 'Asia/Seoul';
 const DAY = 864e5;
 export const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
 export const DEADLINE_WINDOW_DAYS = 14;
-// Unfinished morning to-dos from this many days back are offered for today.
-const DEFAULT_CARRY_DAYS = 14;
 export const DEFAULT_TODAY_CONFIG = {
   routines: {mon: [], tue: [], wed: [], thu: [], fri: []},
   links: [],
@@ -211,10 +209,18 @@ function supabaseStore({authFetch, bearer, token}) {
         throw error;
       }
     },
-    async tasks({today, since}) {
-      // Morning to-dos of today and the unfinished ones of the past two weeks; every unfinished
-      // dated to-do and those finished today.
-      const morning = `and(kind.eq.morning,day.eq.${today}),and(kind.eq.morning,done.is.false,day.gte.${since},day.lt.${today})`;
+    async carryOver(today) {
+      // Moves every unfinished to-do of an earlier day onto today. It moves the row rather than
+      // copying it, so running it again (another tab, a reload) changes nothing.
+      await call(`/rest/v1/today_tasks?kind=eq.morning&done=is.false&day=lt.${today}`, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json', Prefer: 'return=minimal'},
+        body: JSON.stringify({day: today, updated_at: new Date().toISOString()}),
+      });
+    },
+    async tasks(today) {
+      // Today's to-dos; every unfinished dated to-do and those finished today.
+      const morning = `and(kind.eq.morning,day.eq.${today})`;
       const dated = `and(kind.eq.dated,done.is.false),and(kind.eq.dated,done_at.gte.${encodeURIComponent(new Date(Date.parse(today + 'T00:00:00+09:00')).toISOString())})`;
       return (
         await call(
@@ -245,16 +251,6 @@ function supabaseStore({authFetch, bearer, token}) {
           ).json()
         )[0] || null
       );
-    },
-    async moveTasks(ids, day) {
-      if (!ids.length) return [];
-      return (
-        await call(`/rest/v1/today_tasks?id=in.(${ids.join(',')})&kind=eq.morning&done=is.false`, {
-          method: 'PATCH',
-          headers: json,
-          body: JSON.stringify({day, updated_at: new Date().toISOString()}),
-        })
-      ).json();
     },
     async removeTask(id) {
       return (
@@ -326,12 +322,17 @@ function localStore(file) {
         state.settings = row;
         return row;
       }),
-    async tasks({today, since}) {
+    carryOver: today =>
+      change(state => {
+        for (const t of state.tasks)
+          if (t.kind === 'morning' && !t.done && t.day < today) t.day = today;
+      }),
+    async tasks(today) {
       const start = Date.parse(today + 'T00:00:00+09:00');
       return (await read()).tasks
         .filter(t =>
           t.kind === 'morning'
-            ? t.day === today || (!t.done && t.day >= since && t.day < today)
+            ? t.day === today
             : !t.done || (t.done_at && Date.parse(t.done_at) >= start),
         )
         .sort((a, b) => a.day.localeCompare(b.day) || a.created_at.localeCompare(b.created_at));
@@ -348,12 +349,6 @@ function localStore(file) {
         Object.assign(t, fields);
         return t;
       }),
-    moveTasks: (ids, day) =>
-      change(state =>
-        state.tasks
-          .filter(t => ids.includes(t.id) && t.kind === 'morning' && !t.done)
-          .map(t => Object.assign(t, {day})),
-      ),
     removeTask: id =>
       change(state => {
         const i = state.tasks.findIndex(t => t.id === id);
@@ -441,16 +436,19 @@ export function todayRoutes({
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
         const start = Date.parse(today + 'T00:00:00+09:00'),
           end = start + DAY;
-        const since = kstDay(start - DEFAULT_CARRY_DAYS * DAY);
         const [mine, schedule, deadlines] = await Promise.all([
-          Promise.all([store.settings(), store.tasks({today, since}), store.checks(today)]).then(
-            ([settings, tasks, checks]) => ({ready: true, settings, tasks, checks}),
-            error => ({
-              ready: false,
-              message: error.todayMessage || 'Today 저장소에 연결하지 못했습니다.',
-              code: error.code,
-            }),
-          ),
+          // Unfinished to-dos of earlier days come along to today before the lists are read.
+          store
+            .carryOver(today)
+            .then(() => Promise.all([store.settings(), store.tasks(today), store.checks(today)]))
+            .then(
+              ([settings, tasks, checks]) => ({ready: true, settings, tasks, checks}),
+              error => ({
+                ready: false,
+                message: error.todayMessage || 'Today 저장소에 연결하지 못했습니다.',
+                code: error.code,
+              }),
+            ),
           // Only the Outlook feeds Today shows. `?fast=1` (the page's first ask) does not wait for
           // Outlook or Google: it shows what the server already has and the page asks again.
           calendar
@@ -536,20 +534,6 @@ export function todayRoutes({
           throw fail('할 일을 확인해 주세요.');
         await store.setCheck(today, input.routineId, input.checked);
         send(res, 200, {checks: await store.checks(today)});
-        return true;
-      }
-
-      if (p === '/api/today/tasks/carry') {
-        if (req.method !== 'POST') throw fail('허용되지 않은 요청입니다.', 405);
-        const input = await readJson(req, 20000);
-        if (
-          !Array.isArray(input.ids) ||
-          input.ids.length > 200 ||
-          input.ids.some(id => !UUID.test(id))
-        )
-          throw fail('옮길 할 일을 확인해 주세요.');
-        const moved = await store.moveTasks(input.ids, today);
-        send(res, 200, {tasks: moved.map(taskToJson)});
         return true;
       }
 
