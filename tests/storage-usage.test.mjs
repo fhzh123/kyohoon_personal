@@ -278,12 +278,38 @@ async function settingsWindow(html, hash, fetchImpl) {
 }
 const llm = () => Response.json({error: 'skip'}, {status: 500});
 
-test('the 용량 tab exists only for the owner page', () => {
+test('the 용량 tab is visible to everyone, but only the owner gets the usage panel and script', () => {
   const owner = settingsPage({authenticated: true, manageHome: true, storageUsage: true});
   assert.match(owner, /data-settings-tab="storage"/);
   assert.match(owner, /\/storage-usage\.js/);
-  for (const page of [settingsPage(), settingsPage({authenticated: true, manageHome: false})]) {
-    assert.doesNotMatch(page, /data-settings-tab="storage"|storage-usage\.js|id="storage"/);
+  assert.match(owner, /data-storage-usage/);
+
+  const out = settingsPage();
+  assert.match(out, /data-settings-tab="storage"/);
+  assert.match(out, /id="storage"[\s\S]*?\/login\?next=%2Fsettings%23storage/);
+  assert.match(out, /로그인 후 이용할 수 있습니다/);
+
+  const other = settingsPage({authenticated: true, manageHome: false});
+  assert.match(other, /data-settings-tab="storage"/);
+  assert.match(other, /사이트 주인만 볼 수 있습니다/);
+
+  for (const page of [out, other]) {
+    assert.doesNotMatch(page, /storage-usage\.js|data-storage-usage|data-storage-refresh/);
+  }
+});
+
+test('logged-out and non-owner visitors never call the storage API from the 용량 tab', async () => {
+  for (const opts of [{}, {authenticated: true, manageHome: true}]) {
+    const urls = [];
+    const w = await settingsWindow(settingsPage(opts), '#storage', async url => {
+      urls.push(String(url));
+      return llm();
+    });
+    const d = w.document;
+    assert.equal(d.querySelector('#storage').hidden, false);
+    assert.ok(d.querySelector('#storage .settings-access'));
+    assert.ok(!urls.some(u => u.includes('/api/settings/storage')));
+    w.close();
   }
 });
 
