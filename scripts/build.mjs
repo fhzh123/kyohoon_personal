@@ -79,6 +79,7 @@ const browserScripts = [
   'public/background.js',
   'public/appearance-settings.js',
   'public/settings.js',
+  'public/storage-usage.js',
   'public/paper.js',
   'public/paper-library.js',
   'public/paper-deadlines.js',

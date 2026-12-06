@@ -26,6 +26,7 @@ import {travelRoutes} from './travel-routes.mjs';
 import {markdownRoutes} from './markdown/routes.mjs';
 import {calendarRoutes} from './calendar/routes.mjs';
 import {todayRoutes} from './today/routes.mjs';
+import {storageUsageRoutes} from './storage-usage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
@@ -62,7 +63,7 @@ export function createHandler({
 
   const calendar = calendarRoutes({...shared, fetcher, clock});
   // Each group answers only its own addresses, so the order matters only where they share a
-  // prefix: Paper owns /api/settings/llm, Appearance and Travel own their own /api/settings/*.
+  // prefix: Paper owns /api/settings/llm, Appearance, Travel and Storage usage own their own /api/settings/*.
   const routes = [
     auth.handleAuth,
     pageRoutes({...shared, page, calendar, fetcher, clock}),
@@ -77,6 +78,7 @@ export function createHandler({
     todayRoutes({...shared, clock, calendar}),
     appearanceRoutes(outsideSelectstar),
     travelRoutes(outsideSelectstar),
+    storageUsageRoutes({...outsideSelectstar, fetcher, clock}),
     paperRoutes({...outsideSelectstar, fetcher}),
     markdownRoutes(shared),
     demoRoutes(shared),

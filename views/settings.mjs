@@ -51,6 +51,7 @@ function mascotSettings() {
 export function settingsPage({
   authenticated = false,
   manageHome = false,
+  storageUsage = false,
   selectstarOnly = false,
   access = null,
 } = {}) {
@@ -71,7 +72,7 @@ export function settingsPage({
     <a href="#appearance" data-settings-tab="appearance">화면<span>Display</span></a>
     <a href="#home" data-settings-tab="home">홈 설정<span>Home</span></a><a href="#calendar" data-settings-tab="calendar">캘린더<span>Calendar</span></a>
     <a href="#background" data-settings-tab="background">배경<span>Background</span></a>
-    <a href="#llm" data-settings-tab="llm">LLM 설정<span>Models</span></a>
+    <a href="#llm" data-settings-tab="llm">LLM 설정<span>Models</span></a>${storageUsage ? '<a href="#storage" data-settings-tab="storage">용량<span>Usage</span></a>' : ''}
   </nav><div class="settings-content">
     <section id="appearance" class="settings-panel"><div class="settings-section-title"><h2>화면 모드</h2><p>이 브라우저에서 사용할 화면을 선택하세요.</p></div>
     <div class="appearance-options">${[
@@ -116,11 +117,18 @@ export function settingsPage({
           : loginGate('calendar')
     }</section>
     <section id="background" class="settings-panel" hidden><div id="background-controls" class="background-settings" data-authenticated="${authenticated}">${content('background', '배경')}</div></section>
-    <section id="llm" class="settings-panel" hidden><div id="llm-app" data-authenticated="${authenticated}" aria-busy="${authenticated}">${content('llm', '모델')}</div></section>
+    <section id="llm" class="settings-panel" hidden><div id="llm-app" data-authenticated="${authenticated}" aria-busy="${authenticated}">${content('llm', '모델')}</div></section>${
+      storageUsage
+        ? `
+    <section id="storage" class="settings-panel" hidden><div class="settings-section-title storage-head"><div><h2>용량과 사용량</h2><p>Supabase와 Vercel에 쌓인 양입니다. 열 때 한 번 불러오고, 10분 동안은 저장해 둔 값을 보여 줍니다.</p></div><button type="button" class="paper-btn" data-storage-refresh>새로고침</button></div>
+    <p class="paper-subtle" role="status" data-storage-status></p>
+    <div class="storage-cards" data-storage-usage aria-busy="false"></div></section>`
+        : ''
+    }
   </div></div></main>${footer()}</div>
   <template id="settings-login-template">${loginGate('llm')}</template>
   <div id="settings-status" class="paper-toast" role="status" aria-live="polite" hidden></div>
-  ${manageHome ? '<script src="/home-title.js" defer></script><script src="/calendar/calendar-palette.js" defer></script><script src="/calendar/calendar-settings.js" defer></script><script src="/calendar/google-settings.js" defer></script>' : ''}<script src="/settings.js" defer></script><script src="/appearance-settings.js" defer></script>`,
+  ${manageHome ? '<script src="/home-title.js" defer></script><script src="/calendar/calendar-palette.js" defer></script><script src="/calendar/calendar-settings.js" defer></script><script src="/calendar/google-settings.js" defer></script>' : ''}<script src="/settings.js" defer></script>${storageUsage ? '<script src="/storage-usage.js" defer></script>' : ''}<script src="/appearance-settings.js" defer></script>`,
     'settings',
     {manageHome},
   );

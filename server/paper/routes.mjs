@@ -3,7 +3,7 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {paperPage} from '../../views/paper.mjs';
 import {settingsPage} from '../../views/settings.mjs';
-import {canManageHomeSettings, isSelectstarReader} from '../policy.mjs';
+import {canManageHomeSettings, canViewStorageUsage, isSelectstarReader} from '../policy.mjs';
 import {
   PROVIDERS,
   DEFAULT_PROMPTS,
@@ -87,6 +87,7 @@ export function paperRoutes({
           : settingsPage({
               authenticated: !!access,
               manageHome: canManageHomeSettings(access),
+              storageUsage: canViewStorageUsage(access),
               selectstarOnly: isSelectstarReader(access),
               access,
             }),

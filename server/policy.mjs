@@ -125,6 +125,12 @@ export function memberGrade(access) {
   return access.role === 'editor' ? 'editor' : 'reader';
 }
 
+/** Settings → 용량 (Supabase/Vercel usage) is for the site owner only.
+ * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
+export function canViewStorageUsage(access) {
+  return memberGrade(access) === 'owner';
+}
+
 /** A nickname the account set in Supabase (user_metadata), cut to a sane length.
  * @param {unknown} metadata */
 export function profileNickname(metadata) {
