@@ -70,7 +70,8 @@ export function paperRoutes({
     if (
       !['/paper', '/paper/', '/settings', '/settings/'].includes(url.pathname) &&
       !url.pathname.startsWith('/api/paper') &&
-      !url.pathname.startsWith('/api/settings/')
+      url.pathname !== '/api/settings/llm' &&
+      !url.pathname.startsWith('/api/settings/llm/')
     )
       return false;
     const access = await authorize(req, res);
