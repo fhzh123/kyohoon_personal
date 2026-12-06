@@ -23,7 +23,12 @@
 ```
 api/          Vercel 함수 진입점 (server/app.mjs를 그대로 씁니다)
 server/       요청 처리
-  app.mjs       라우팅, 로그인과 세션, 정적 파일
+  app.mjs       입구. 요청 방식과 출처를 확인한 뒤 아래 묶음에 차례로 넘기고, 남은 요청은 public/ 파일로 답합니다.
+  http.mjs      응답 보내기, 요청 본문과 쿠키 읽기, 파일 내보내기
+  auth.mjs      로그인, 로그아웃, 세션 갱신, 3시간 자동 로그아웃
+  page-routes.mjs  서버가 만드는 페이지(Home, Resume, Calendar, Today, Personal, Selectstar)와 홈 화면 API
+  research-journal.mjs  연구일지 페이지, 저장, 첨부파일
+  assets.mjs    스크립트와 스타일 주소에 파일 내용의 해시를 붙임
   policy.mjs    역할별 접근 규칙
   calendar/     캘린더 API, Outlook .ics 해석, 학회 마감과 기념일 일정
   today/        Today API (할 일, 요일 체크, 링크, 학회 별표)
@@ -33,12 +38,13 @@ server/       요청 처리
   work/         Selectstar 도구 (연구 데모, 팀 리소스, 품의 사용내역, 노사협의회 설문과 웹 푸시)
 views/        서버에서 HTML을 만드는 템플릿
 public/       브라우저가 받는 스크립트, 스타일, 이미지, 폰트
+  kh-util.js    모든 페이지가 먼저 불러오는 공통 도우미 (KH.esc, KH.fetchJson)
   kh/           화면별 스타일 (공통 토큰은 kh-system.css, kh-site.css)
   mascot/       마스코트 이미지
 work/         로그인해야 열리는 Selectstar 화면
   app/          연구일지
   expenses/     품의 사용내역
-  demos/        연구 데모 (Ontology, Document Parsing)
+  demos/        연구 데모 (Ontology, Document Parsing, AX K2)
 resume/       Resume 소스 (React와 Tailwind CSS). 빌드하면 public/resume/에 만들어집니다.
 supabase/     테이블과 접근 정책 SQL
 scripts/      빌드, 데이터 동기화, 점검 스크립트
@@ -46,7 +52,15 @@ tests/        자동 테스트
 types/        접근 정책 타입 정의
 ```
 
-로컬 서버와 Vercel 함수는 같은 핸들러(`server/app.mjs`)를 씁니다. 로그인이 필요한 화면과 API는 모두 이 핸들러에서 권한을 확인한 뒤에 파일이나 데이터를 내보냅니다. 브라우저에 그대로 공개되는 폴더는 `public/` 하나뿐입니다.
+로컬 서버와 Vercel 함수는 같은 핸들러(`server/app.mjs`)를 씁니다. 로그인이 필요한 화면과 API는 모두 각 묶음에서 권한을 확인한 뒤에 파일이나 데이터를 내보냅니다. 브라우저에 그대로 공개되는 폴더는 `public/` 하나뿐입니다.
+
+### 코드를 읽고 고칠 때 알아 둘 것
+
+- **요청이 지나가는 길.** `server/app.mjs`의 `routes` 목록이 순서대로 "내 요청인가?"를 묻습니다. 새 API는 기능 폴더(`server/calendar/` 등)에 `xxxRoutes()`를 만들고 이 목록에 한 줄 넣으면 됩니다. 각 묶음은 처리했으면 `true`, 아니면 `false`를 돌려줍니다.
+- **새 페이지.** HTML은 `views/`에서 만들고, 주소는 `server/page-routes.mjs`의 `pages` 표에 한 줄 넣습니다.
+- **스크립트와 스타일 주소에 버전을 적지 않습니다.** `<script src="/home.js">`처럼 적으면 서버가 HTML을 보낼 때 `/home.js?v=3f2a9c1b7e04`처럼 파일 내용의 해시를 붙입니다. 파일이 바뀌면 주소도 바뀌므로 브라우저는 일주일 동안 파일을 다시 받지 않다가도 바뀐 파일은 바로 받습니다. 스크립트 안에서 다른 파일을 부르는 곳(`theme.js`가 부르는 `background.js`, `background.js`가 부르는 `background.css`)만 손으로 적은 날짜 버전을 씁니다.
+- **브라우저 스크립트의 공통 도우미.** HTML에 글자를 넣을 때는 `KH.esc(text)`, 사이트 API를 부를 때는 `KH.fetchJson(url, {method, body, error})`를 씁니다. 실패하면 서버가 준 메시지(없으면 `error`)와 `status`를 가진 오류를 던집니다.
+- **코드 모양.** 모든 코드는 [Prettier](https://prettier.io)로 같은 모양을 유지합니다(`.prettierrc.json`). 고친 뒤 `npm run format`을 한 번 실행하면 됩니다. 외부 라이브러리와 자동 생성 파일은 `.prettierignore`에 있어 건드리지 않습니다.
 
 ## 로컬에서 실행하기
 
@@ -67,6 +81,7 @@ npm run dev     # http://127.0.0.1:3000
 | `npm test` | 전체 테스트. `npm run build`를 먼저 해 두어야 합니다. |
 | `npm run build:resume` | Resume만 다시 빌드 |
 | `npm start` | 운영 모드로 로컬 서버 실행 |
+| `npm run format` | 코드 모양을 Prettier 규칙에 맞춤 (`npm run format:check`는 확인만 함) |
 
 ## 배포
 
@@ -93,6 +108,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 4. `appearance.sql`, `travel.sql`, `markdown.sql`, `markdown-images.sql`
 5. `selectstar-access.sql`
 6. `calendar.sql`, `calendar-personal-tags.sql`, `calendar-google.sql`
+7. `today.sql`, `council.sql` (둘 다 `calendar.sql`이 만드는 `is_site_owner()`를 씁니다)
 
 회원가입은 없습니다. Supabase Authentication에서 계정을 직접 만들고 `workspace_members`에 등록해야 로그인할 수 있습니다.
 
@@ -135,11 +151,14 @@ Calendar의 Personal 일정은 구글 계정에 사이트가 만든 `kyohoon.app
 | 고칠 내용 | 파일 |
 | --- | --- |
 | 홈 화면 | [views/pages.mjs](views/pages.mjs), [public/home.js](public/home.js), [public/home.css](public/home.css) |
+| 페이지 주소와 접근 권한 | [server/page-routes.mjs](server/page-routes.mjs), [server/policy.mjs](server/policy.mjs) |
+| 로그인과 세션 | [server/auth.mjs](server/auth.mjs), [server/idle-session.mjs](server/idle-session.mjs) |
 | Resume 내용 | [resume/src/experienceData.js](resume/src/experienceData.js), [PublicationsData.js](resume/src/PublicationsData.js), [projectsData.js](resume/src/projectsData.js) |
 | Selectstar 공통 메뉴 | [views/work-shell.mjs](views/work-shell.mjs). 고친 뒤 `node scripts/sync-work-shell.mjs`로 정적 화면에도 반영합니다. |
 | 연구일지 | [work/app/](work/app/) |
 | 논문 리뷰와 리뷰탈 | [public/paper.js](public/paper.js), [server/paper/](server/paper/) |
 | 논문 아카이브 | [public/paper-library.js](public/paper-library.js), [public/paper-library.css](public/paper-library.css), [server/paper/library.mjs](server/paper/library.mjs) |
 | 캘린더 | [public/calendar/](public/calendar/), [server/calendar/](server/calendar/) |
+| Today | [public/today/](public/today/), [server/today/](server/today/), [views/today.mjs](views/today.mjs) |
 | 설정 화면 | [views/settings.mjs](views/settings.mjs), [public/settings.js](public/settings.js) |
 | 공통 스타일과 테마 | [public/kh-system.css](public/kh-system.css), [public/kh/](public/kh/), [public/theme.js](public/theme.js) |
