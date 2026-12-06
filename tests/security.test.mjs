@@ -671,3 +671,23 @@ test('Personal and the demo picker are public; signed-in visitors get the work s
   assert.equal((await request(handler, '/personal', {headers})).status, 200);
   assert.equal((await request(handler, '/work/demos', {headers})).status, 200);
 });
+
+test('signed-in owner reaches every settings API, not a 405 from a neighbouring route', async () => {
+  const fetcher = async url => {
+    if (url.endsWith('/auth/v1/user')) return jsonResponse({id: 'fixture-owner'});
+    if (url.includes('/workspace_members?'))
+      return jsonResponse([{user_id: 'fixture-owner', role: 'editor', is_owner: true}]);
+    return jsonResponse([]);
+  };
+  const handler = createHandler({
+    rootDir: await fixture(),
+    environment: remoteEnvironment,
+    fetcher,
+  });
+  const headers = {cookie: 'kh_access=synthetic-token'};
+  for (const url of ['/api/settings/appearance', '/api/settings/travel', '/api/settings/llm']) {
+    const response = await request(handler, url, {headers});
+    assert.notEqual(response.status, 405, url);
+    assert.notEqual(response.status, 404, url);
+  }
+});

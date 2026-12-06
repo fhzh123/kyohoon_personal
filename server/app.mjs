@@ -61,6 +61,8 @@ export function createHandler({
   const outsideSelectstar = {...shared, authorize: authorizeOutsideSelectstar};
 
   const calendar = calendarRoutes({...shared, fetcher, clock});
+  // Each group answers only its own addresses, so the order matters only where they share a
+  // prefix: Paper owns /api/settings/llm, Appearance and Travel own their own /api/settings/*.
   const routes = [
     auth.handleAuth,
     pageRoutes({...shared, page, calendar, fetcher, clock}),
@@ -73,9 +75,9 @@ export function createHandler({
     }),
     calendar,
     todayRoutes({...shared, clock, calendar}),
-    paperRoutes({...outsideSelectstar, fetcher}),
     appearanceRoutes(outsideSelectstar),
     travelRoutes(outsideSelectstar),
+    paperRoutes({...outsideSelectstar, fetcher}),
     markdownRoutes(shared),
     demoRoutes(shared),
     expenseRoutes({...shared, serveFile}),
