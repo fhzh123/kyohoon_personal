@@ -6,9 +6,10 @@
   const STORE = 'paper-library-view';
   const STATUS = [
     ['backlog', 'Backlog'],
-    ['scheming', 'Scheming'],
+    ['skimming', 'Skimming'],
     ['reading', 'Reading'],
     ['review', 'Review'],
+    ['author', 'Author'],
   ];
   const STATUS_NAME = Object.fromEntries(STATUS);
   const SORTS = [
@@ -196,7 +197,7 @@
     return (
       '<span class="lib-stage" data-stage="' +
       (i + 1) +
-      '"><i></i><i></i><i></i><i></i><span>' +
+      '"><i></i><i></i><i></i><i></i><i></i><span>' +
       esc(STATUS_NAME[s]) +
       '</span></span>'
     );
