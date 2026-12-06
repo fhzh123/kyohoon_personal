@@ -320,23 +320,25 @@ html[data-theme='dark'] .home-spaces .space-menu ul {
     background-color 120ms ease,
     color 120ms ease;
 }
-/* Every emoji gets the same box, so the names line up whatever the glyph's width. */
-.home-spaces .space-menu-emoji {
+/* The icon takes the link's colour, a touch quieter than the name until pointed at. */
+.home-spaces .space-menu-icon {
   flex: none;
-  width: 22px;
-  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1;
-  text-align: center;
-  transition: transform 220ms var(--k-ease);
+  width: 18px;
+  height: 18px;
+  opacity: 0.72;
+  transition:
+    opacity 120ms ease,
+    transform 220ms var(--k-ease);
 }
 .home-spaces .space-menu a:hover {
   background: var(--k-sunk);
   color: var(--k-cobalt-text);
 }
-.home-spaces .space-menu a:hover .space-menu-emoji {
-  transform: scale(1.14);
+.home-spaces .space-menu a:is(:hover, :focus-visible, [aria-current='page']) .space-menu-icon {
+  opacity: 1;
+}
+.home-spaces .space-menu a:hover .space-menu-icon {
+  transform: translateX(1px) scale(1.06);
 }
 .home-spaces .space-menu a:focus-visible {
   outline: 2px solid var(--k-cobalt);
@@ -375,10 +377,10 @@ html[data-theme='dark'] .home-spaces .space-menu ul {
     opacity: 1;
   }
   .home-spaces .space-menu a,
-  .home-spaces .space-menu-emoji {
+  .home-spaces .space-menu-icon {
     transition: none;
   }
-  .home-spaces .space-menu a:hover .space-menu-emoji {
+  .home-spaces .space-menu a:hover .space-menu-icon {
     transform: none;
   }
 }
