@@ -433,9 +433,12 @@ test('Editor form uploads a photo, saves its path and renders the persisted entr
     );
     w.eval(await readFile(new URL('../public/travel/travel.js', import.meta.url), 'utf8'));
     const settle = () => new Promise(r => setTimeout(r, 25));
-    await settle();
     const d = w.document,
       select = d.querySelector('[data-region-select]');
+    // The region list fills in once the map has been fetched and decoded, which can take
+    // longer than one short pause on a busy CI runner: wait for the region itself.
+    for (let i = 0; i < 200 && !select.querySelector('option[value="JPN-1860"]'); i++)
+      await settle();
     select.value = 'JPN-1860';
     select.dispatchEvent(new w.Event('change', {bubbles: true}));
     assert.equal(d.querySelector('[data-overlay]').hidden, false);
