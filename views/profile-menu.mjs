@@ -19,9 +19,14 @@ const GRADE_NOTES = {
   selectstar: 'Selectstar 공간만 읽기 전용으로 봅니다.',
 };
 
-const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const esc = value =>
+  String(value).replace(
+    /[&<>"']/g,
+    c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
+  );
 
-const silhouette = size => `<svg class="profile-silhouette" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="24" r="11" fill="currentColor"/><path d="M11 58c1.6-12 10.4-19 21-19s19.4 7 21 19" fill="currentColor"/></svg>`;
+const silhouette = size =>
+  `<svg class="profile-silhouette" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="24" r="11" fill="currentColor"/><path d="M11 58c1.6-12 10.4-19 21-19s19.4 7 21 19" fill="currentColor"/></svg>`;
 
 /** @param {{role:string, mode?:string, isOwner?:boolean, email?:string, nickname?:string} | null | undefined} access */
 export function profileOf(access) {
@@ -38,23 +43,28 @@ export function profileOf(access) {
   };
 }
 
-const avatar = (profile, size, className) => profile.photo
-  ? `<span class="${className}"><img src="${profile.photo}" alt="" width="${size}" height="${size}" decoding="async"></span>`
-  : `<span class="${className} is-silhouette">${silhouette(Math.round(size * .72))}</span>`;
+const avatar = (profile, size, className) =>
+  profile.photo
+    ? `<span class="${className}"><img src="${profile.photo}" alt="" width="${size}" height="${size}" decoding="async"></span>`
+    : `<span class="${className} is-silhouette">${silhouette(Math.round(size * 0.72))}</span>`;
 
 /** The button and its card. Returns '' for visitors who are not signed in. */
 export function profileMenu(access) {
   const profile = profileOf(access);
   if (!profile) return '';
   const id = 'profile-card';
-  const steps = GRADES.map(g => `<li${g.id === profile.grade ? ' aria-current="true"' : ''}>${g.label}</li>`).join('');
+  const steps = GRADES.map(
+    g => `<li${g.id === profile.grade ? ' aria-current="true"' : ''}>${g.label}</li>`,
+  ).join('');
   const current = GRADES.find(g => g.id === profile.grade).label;
-  return `<link rel="stylesheet" href="/profile-menu.css?v=${PROFILE_V}"><div class="profile-menu" data-profile-menu data-grade="${profile.grade}">`
-    + `<button class="profile-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}" aria-label="내 정보" title="내 정보" data-profile-trigger>${avatar(profile, 28, 'profile-trigger-avatar')}</button>`
-    + `<section class="profile-card" id="${id}" role="dialog" aria-labelledby="${id}-name" hidden data-profile-card>`
-    + `<div class="profile-card-band" aria-hidden="true"></div>`
-    + `<div class="profile-card-head">${avatar(profile, 76, 'profile-card-avatar')}<span class="profile-grade-badge">${current}</span></div>`
-    + `<div class="profile-card-body"><p class="profile-card-name" id="${id}-name">${esc(profile.nickname)}</p><p class="profile-card-email">${esc(profile.email)}</p></div>`
-    + `<div class="profile-card-grade"><p class="profile-card-label">회원 등급</p><ol class="profile-grade-scale" aria-label="회원 등급: ${current}">${steps}</ol><p class="profile-card-note">${profile.note}</p></div>`
-    + `</section></div><script src="/profile-menu.js?v=${PROFILE_V}" defer></script>`;
+  return (
+    `<link rel="stylesheet" href="/profile-menu.css?v=${PROFILE_V}"><div class="profile-menu" data-profile-menu data-grade="${profile.grade}">` +
+    `<button class="profile-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}" aria-label="내 정보" title="내 정보" data-profile-trigger>${avatar(profile, 28, 'profile-trigger-avatar')}</button>` +
+    `<section class="profile-card" id="${id}" role="dialog" aria-labelledby="${id}-name" hidden data-profile-card>` +
+    `<div class="profile-card-band" aria-hidden="true"></div>` +
+    `<div class="profile-card-head">${avatar(profile, 76, 'profile-card-avatar')}<span class="profile-grade-badge">${current}</span></div>` +
+    `<div class="profile-card-body"><p class="profile-card-name" id="${id}-name">${esc(profile.nickname)}</p><p class="profile-card-email">${esc(profile.email)}</p></div>` +
+    `<div class="profile-card-grade"><p class="profile-card-label">회원 등급</p><ol class="profile-grade-scale" aria-label="회원 등급: ${current}">${steps}</ol><p class="profile-card-note">${profile.note}</p></div>` +
+    `</section></div><script src="/profile-menu.js?v=${PROFILE_V}" defer></script>`
+  );
 }

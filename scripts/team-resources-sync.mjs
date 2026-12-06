@@ -34,7 +34,10 @@ export const LEAVE_CATEGORY = '연차/반차/시간차/병가';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const pageId = url => {
-  const match = /^https:\/\/(?:app\.notion\.com|www\.notion\.so)\/(?:p\/)?(?:[^/?#]*-)?([0-9a-f]{32})(?:[?#].*)?$/.exec(String(url ?? '').trim());
+  const match =
+    /^https:\/\/(?:app\.notion\.com|www\.notion\.so)\/(?:p\/)?(?:[^/?#]*-)?([0-9a-f]{32})(?:[?#].*)?$/.exec(
+      String(url ?? '').trim(),
+    );
   if (!match) throw new Error(`Notion 페이지 주소가 아닙니다: ${url}`);
   return match[1];
 };
@@ -64,7 +67,8 @@ export function mondayBefore(date, weeks) {
 }
 
 export function buildIncoming({snapshot, since, mm, tasks}) {
-  if (!ISO_DATE.test(snapshot ?? '') || !ISO_DATE.test(since ?? '')) throw new Error('snapshot과 since는 YYYY-MM-DD 형식이어야 합니다.');
+  if (!ISO_DATE.test(snapshot ?? '') || !ISO_DATE.test(since ?? ''))
+    throw new Error('snapshot과 since는 YYYY-MM-DD 형식이어야 합니다.');
   if (!Array.isArray(mm) || !Array.isArray(tasks)) throw new Error('mm과 tasks 목록이 필요합니다.');
   if (!tasks.length) throw new Error('Task & Projects 목록이 비어 있습니다.');
 
@@ -81,16 +85,23 @@ export function buildIncoming({snapshot, since, mm, tasks}) {
   }
 
   const people = new Map(PEOPLE.map(person => [person.notion, person]));
-  const rows = [], skipped = [], seen = new Set();
+  const rows = [],
+    skipped = [],
+    seen = new Set();
   for (const record of mm) {
     const owners = list(record['사람']).map(userId);
-    const start = record['date:날짜:start'], end = record['date:날짜:end'] || start;
+    const start = record['date:날짜:start'],
+      end = record['date:날짜:end'] || start;
     const title = String(record['주차'] ?? '').trim();
-    if (owners.length !== 1) { skipped.push(`${title}: 사람이 ${owners.length}명입니다.`); continue; }
+    if (owners.length !== 1) {
+      skipped.push(`${title}: 사람이 ${owners.length}명입니다.`);
+      continue;
+    }
     if (EXCLUDED_PEOPLE.has(owners[0])) continue;
     const person = people.get(owners[0]);
     if (!person) throw new Error(`대시보드에 없는 팀원의 기록입니다: ${owners[0]} (${title})`);
-    if (!ISO_DATE.test(start ?? '') || !ISO_DATE.test(end ?? '')) throw new Error(`날짜가 없는 기록입니다: ${title}`);
+    if (!ISO_DATE.test(start ?? '') || !ISO_DATE.test(end ?? ''))
+      throw new Error(`날짜가 없는 기록입니다: ${title}`);
     if (start < since) throw new Error(`since(${since}) 이전 기록이 들어왔습니다: ${title}`);
     const key = person.id + '|' + start;
     if (seen.has(key)) throw new Error(`같은 주의 기록이 두 개입니다: ${person.name} ${start}`);
@@ -98,33 +109,58 @@ export function buildIncoming({snapshot, since, mm, tasks}) {
 
     const work = [];
     for (let n = 1; n <= 5; n++) {
-      const links = list(record[`Task ${n}`]), hours = record[`Task ${n} 투입시간`];
+      const links = list(record[`Task ${n}`]),
+        hours = record[`Task ${n} 투입시간`];
       if (!links.length && (hours == null || hours === 0)) continue;
-      if (links.length !== 1) throw new Error(`${person.name} ${title}: Task ${n}에 과업이 ${links.length}개입니다.`);
-      if (typeof hours !== 'number' || !Number.isFinite(hours) || hours < 0) throw new Error(`${person.name} ${title}: Task ${n} 투입시간이 숫자가 아닙니다.`);
+      if (links.length !== 1)
+        throw new Error(`${person.name} ${title}: Task ${n}에 과업이 ${links.length}개입니다.`);
+      if (typeof hours !== 'number' || !Number.isFinite(hours) || hours < 0)
+        throw new Error(`${person.name} ${title}: Task ${n} 투입시간이 숫자가 아닙니다.`);
       const id = pageId(links[0]);
       const project = catalog.get(id);
-      if (!project) throw new Error(`${person.name} ${title}: Task & Projects에 없는 과업입니다 (${id}).`);
+      if (!project)
+        throw new Error(`${person.name} ${title}: Task & Projects에 없는 과업입니다 (${id}).`);
       if (project.category === LEAVE_CATEGORY || hours === 0) continue;
       work.push({hours, project: id});
     }
-    if (!work.length) { skipped.push(`${person.name} ${title}: 업무 시간이 없습니다.`); continue; }
+    if (!work.length) {
+      skipped.push(`${person.name} ${title}: 업무 시간이 없습니다.`);
+      continue;
+    }
     rows.push({
-      end, url: `https://app.notion.com/${pageId(record.url)}`, days: weekdays(start, end), start,
-      tasks: work, title, person: person.id,
+      end,
+      url: `https://app.notion.com/${pageId(record.url)}`,
+      days: weekdays(start, end),
+      start,
+      tasks: work,
+      title,
+      person: person.id,
     });
   }
   rows.sort((a, b) => a.start.localeCompare(b.start) || a.person.localeCompare(b.person));
   // Only the tasks these weeks use; older weeks keep the names already in the snapshot.
   const used = new Set(rows.flatMap(row => row.tasks.map(task => task.project)));
   const projects = [...catalog.values()].filter(project => used.has(project.id));
-  return {snapshot, since, rows, projects, people: PEOPLE.map(({id, name, index}) => ({id, name, index})), skipped};
+  return {
+    snapshot,
+    since,
+    rows,
+    projects,
+    people: PEOPLE.map(({id, name, index}) => ({id, name, index})),
+    skipped,
+  };
 }
 
 // One statement: keep weeks before `since`, append the incoming weeks, refresh project names
 // from Notion, then recompute months and the latest record date.
 export function buildSql(incoming, {dryRun = false} = {}) {
-  const json = JSON.stringify({since: incoming.since, snapshot: incoming.snapshot, rows: incoming.rows, projects: incoming.projects, people: incoming.people});
+  const json = JSON.stringify({
+    since: incoming.since,
+    snapshot: incoming.snapshot,
+    rows: incoming.rows,
+    projects: incoming.projects,
+    people: incoming.people,
+  });
   let tag = 'sync';
   while (json.includes(`$${tag}$`)) tag += 'x';
   // The checksum turns a copy error anywhere in the JSON into a no-op instead of a bad write.
@@ -159,29 +195,41 @@ next_payload as (
   ) as payload
   from incoming, bounds
 )
-${dryRun ? `select jsonb_array_length(next_payload.payload->'rows') as rows, jsonb_array_length(next_payload.payload->'projects') as projects,
+${
+  dryRun
+    ? `select jsonb_array_length(next_payload.payload->'rows') as rows, jsonb_array_length(next_payload.payload->'projects') as projects,
   next_payload.payload->>'latest' as latest, next_payload.payload->'months' as months,
   (select count(*) from used) - (select count(*) from used join catalog on catalog.id = used.id) as missing_projects,
   next_payload.payload = (select payload from current_payload) as unchanged,
   incoming.intact
-from next_payload, incoming;` : `update public.team_resource_snapshots s
+from next_payload, incoming;`
+    : `update public.team_resource_snapshots s
 set payload = next_payload.payload, updated_at = now()
 from next_payload, incoming
 where s.id = 'current'
   and incoming.intact
   and jsonb_array_length(incoming.j->'rows') > 0
   and (select count(*) from used) = (select count(*) from used join catalog on catalog.id = used.id)
-returning jsonb_array_length(s.payload->'rows') as rows, s.payload->>'latest' as latest, s.payload->'months' as months, s.updated_at;`}
+returning jsonb_array_length(s.payload->'rows') as rows, s.payload->>'latest' as latest, s.payload->'months' as months, s.updated_at;`
+}
 `;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const file = process.argv.slice(2).find(arg => !arg.startsWith('--'));
-  if (!file) { console.error('사용법: node scripts/team-resources-sync.mjs <input.json> [--dry-run]'); process.exit(2); }
+  if (!file) {
+    console.error('사용법: node scripts/team-resources-sync.mjs <input.json> [--dry-run]');
+    process.exit(2);
+  }
   const incoming = buildIncoming(JSON.parse(await readFile(file, 'utf8')));
-  if (!incoming.rows.length) { console.error('가져온 주간 기록이 없습니다. 아무것도 쓰지 않습니다.'); process.exit(1); }
+  if (!incoming.rows.length) {
+    console.error('가져온 주간 기록이 없습니다. 아무것도 쓰지 않습니다.');
+    process.exit(1);
+  }
   const weeks = [...new Set(incoming.rows.map(row => row.start))];
-  console.error(`주간 기록 ${incoming.rows.length}개 (${weeks.join(', ')}), 과업 ${incoming.projects.length}개`);
+  console.error(
+    `주간 기록 ${incoming.rows.length}개 (${weeks.join(', ')}), 과업 ${incoming.projects.length}개`,
+  );
   for (const note of incoming.skipped) console.error('건너뜀: ' + note);
   process.stdout.write(buildSql(incoming, {dryRun: process.argv.includes('--dry-run')}));
 }

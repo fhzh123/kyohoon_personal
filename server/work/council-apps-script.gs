@@ -25,7 +25,10 @@ function setup() {
   for (const trigger of ScriptApp.getProjectTriggers()) {
     if (trigger.getHandlerFunction() === 'onFormSubmitSend') ScriptApp.deleteTrigger(trigger);
   }
-  ScriptApp.newTrigger('onFormSubmitSend').forSpreadsheet(sheet.getParent()).onFormSubmit().create();
+  ScriptApp.newTrigger('onFormSubmitSend')
+    .forSpreadsheet(sheet.getParent())
+    .onFormSubmit()
+    .create();
   sendAll();
 }
 
@@ -45,7 +48,10 @@ function sendAll() {
   for (let row = 2; row <= last; row++) {
     const payload = rowPayload_(sheet, headers, row);
     if (payload) batch.push(payload);
-    if (batch.length === 200) { send_(batch); batch = []; }
+    if (batch.length === 200) {
+      send_(batch);
+      batch = [];
+    }
   }
   if (batch.length) send_(batch);
 }
@@ -65,7 +71,10 @@ function rowPayload_(sheet, headers, row) {
   headers.forEach((header, i) => {
     if (!header) return;
     const cell = cells[i];
-    values[header] = cell instanceof Date ? cell.toISOString() : String(cell === null || cell === undefined ? '' : cell);
+    values[header] =
+      cell instanceof Date
+        ? cell.toISOString()
+        : String(cell === null || cell === undefined ? '' : cell);
   });
   const stamp = cells[headers.indexOf('Timestamp')];
   if (!(stamp instanceof Date)) return null;
@@ -81,11 +90,15 @@ function send_(rows) {
     muteHttpExceptions: true,
   });
   const code = response.getResponseCode();
-  if (code !== 200) throw new Error('사이트가 응답을 받지 못했습니다 (' + code + '): ' + response.getContentText().slice(0, 200));
+  if (code !== 200)
+    throw new Error(
+      '사이트가 응답을 받지 못했습니다 (' + code + '): ' + response.getContentText().slice(0, 200),
+    );
   console.log(response.getContentText());
 }
 
 function secret_() {
-  if (COUNCIL_SECRET === '__COUNCIL_' + 'SECRET__') throw new Error('대시보드의 새 응답 알림 설정 창에서 스크립트를 다시 받아 붙여 넣어 주세요.');
+  if (COUNCIL_SECRET === '__COUNCIL_' + 'SECRET__')
+    throw new Error('대시보드의 새 응답 알림 설정 창에서 스크립트를 다시 받아 붙여 넣어 주세요.');
   return COUNCIL_SECRET;
 }

@@ -39,12 +39,20 @@ const editor = `<dialog class="cal-editor" data-cal-editor aria-labelledby="cal-
     </footer>
   </form>
 </dialog>`;
-const chevron = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const VIEWS = [['day', '일', 'D'], ['week', '주', 'W'], ['month', '월', 'M'], ['year', '연', 'Y']];
+const chevron = d =>
+  `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const VIEWS = [
+  ['day', '일', 'D'],
+  ['week', '주', 'W'],
+  ['month', '월', 'M'],
+  ['year', '연', 'Y'],
+];
 
 export function calendarPage(access) {
   const header = access ? privateHeader('/', 'calendar', access) : publicHeader('calendar');
-  return shell('Calendar', `
+  return shell(
+    'Calendar',
+    `
 <link rel="stylesheet" href="/calendar/calendar.css?v=${CAL_V}">
 <div class="cal-shell site-frame">${header}
 <main id="main" class="cal-app" data-cal-app data-view="month">
@@ -99,5 +107,7 @@ export function calendarPage(access) {
 ${footer()}</div>
 <script src="/calendar/calendar-palette.js?v=${CAL_V}" defer></script>
 <script src="/calendar/calendar-data.js?v=${CAL_V}" defer></script>
-<script src="/calendar/calendar.js?v=${CAL_V}" defer></script>`, 'calendar');
+<script src="/calendar/calendar.js?v=${CAL_V}" defer></script>`,
+    'calendar',
+  );
 }

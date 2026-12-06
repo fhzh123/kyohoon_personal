@@ -8,27 +8,75 @@ import {MARKDOWN_ICONS} from './markdown-icons.mjs';
 export const MARKDOWN_ASSET_VERSION = '20261204-1';
 const V = MARKDOWN_ASSET_VERSION;
 
-const esc = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-export const mdIcon = name => `<svg class="md-icon" aria-hidden="true" focusable="false"><use href="#mdi-${name}"></use></svg>`;
-const sprite = () => `<svg class="md-sprite" width="0" height="0" aria-hidden="true" focusable="false">${Object.entries(MARKDOWN_ICONS).map(([k, v]) => `<symbol id="mdi-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('')}</svg>`;
+const esc = value =>
+  String(value).replace(
+    /[&<>"']/g,
+    c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
+  );
+export const mdIcon = name =>
+  `<svg class="md-icon" aria-hidden="true" focusable="false"><use href="#mdi-${name}"></use></svg>`;
+const sprite = () =>
+  `<svg class="md-sprite" width="0" height="0" aria-hidden="true" focusable="false">${Object.entries(
+    MARKDOWN_ICONS,
+  )
+    .map(([k, v]) => `<symbol id="mdi-${k}" viewBox="0 0 24 24">${v}</symbol>`)
+    .join('')}</svg>`;
 
-export const markdownHead = () => `<link rel="stylesheet" href="/markdown-themes.css?v=${V}"><link rel="stylesheet" href="/markdown-editor.css?v=20261204-images-1"><link rel="stylesheet" href="/kh/markdown.css?v=20261124-1">`;
+export const markdownHead = () =>
+  `<link rel="stylesheet" href="/markdown-themes.css?v=${V}"><link rel="stylesheet" href="/markdown-editor.css?v=20261204-images-1"><link rel="stylesheet" href="/kh/markdown.css?v=20261124-1">`;
 
 // Toolbar: [command, label, icon, shortcut]. Shortcuts follow GitHub and Google Docs.
 const TOOL_GROUPS = [
-  ['글자', [['bold', '굵게', 'bold', 'Ctrl+B'], ['italic', '기울임', 'italic', 'Ctrl+I'], ['underline', '밑줄', 'underline', 'Ctrl+U'], ['strike', '취소선', 'strike', 'Ctrl+Shift+X']]],
-  ['문단', [['heading', '제목 (H1, H2, H3 순서로 바뀜)', 'heading', 'Ctrl+Alt+1'], ['quote', '인용', 'quote', 'Ctrl+Shift+.'], ['code', '코드 (여러 줄이면 코드 블록)', 'code', 'Ctrl+E']]],
-  ['목록', [['bullet', '글머리 목록', 'list', 'Ctrl+Shift+8'], ['ordered', '번호 목록', 'ordered', 'Ctrl+Shift+7'], ['task', '체크박스', 'task', 'Ctrl+Shift+9']]],
-  ['넣기', [['link', '링크', 'link', 'Ctrl+K'], ['image', '이미지', 'image', ''], ['table', '표', 'table', ''], ['rule', '구분선', 'rule', '']]],
+  [
+    '글자',
+    [
+      ['bold', '굵게', 'bold', 'Ctrl+B'],
+      ['italic', '기울임', 'italic', 'Ctrl+I'],
+      ['underline', '밑줄', 'underline', 'Ctrl+U'],
+      ['strike', '취소선', 'strike', 'Ctrl+Shift+X'],
+    ],
+  ],
+  [
+    '문단',
+    [
+      ['heading', '제목 (H1, H2, H3 순서로 바뀜)', 'heading', 'Ctrl+Alt+1'],
+      ['quote', '인용', 'quote', 'Ctrl+Shift+.'],
+      ['code', '코드 (여러 줄이면 코드 블록)', 'code', 'Ctrl+E'],
+    ],
+  ],
+  [
+    '목록',
+    [
+      ['bullet', '글머리 목록', 'list', 'Ctrl+Shift+8'],
+      ['ordered', '번호 목록', 'ordered', 'Ctrl+Shift+7'],
+      ['task', '체크박스', 'task', 'Ctrl+Shift+9'],
+    ],
+  ],
+  [
+    '넣기',
+    [
+      ['link', '링크', 'link', 'Ctrl+K'],
+      ['image', '이미지', 'image', ''],
+      ['table', '표', 'table', ''],
+      ['rule', '구분선', 'rule', ''],
+    ],
+  ],
 ];
 const keyshortcut = s => s.replace('Ctrl', 'Control').replace('.', 'Period');
 
 function toolbar() {
-  const groups = TOOL_GROUPS.map(([label, tools]) => `<div class="md-tool-group" role="group" aria-label="${label}">${tools.map(([cmd, name, icon, keys]) => `<button type="button" class="md-tool" data-cmd="${cmd}" aria-label="${name}" title="${name}${keys ? ` (${keys})` : ''}"${keys ? ` aria-keyshortcuts="${keyshortcut(keys)}"` : ''}>${mdIcon(icon)}</button>`).join('')}</div>`);
+  const groups = TOOL_GROUPS.map(
+    ([label, tools]) =>
+      `<div class="md-tool-group" role="group" aria-label="${label}">${tools.map(([cmd, name, icon, keys]) => `<button type="button" class="md-tool" data-cmd="${cmd}" aria-label="${name}" title="${name}${keys ? ` (${keys})` : ''}"${keys ? ` aria-keyshortcuts="${keyshortcut(keys)}"` : ''}>${mdIcon(icon)}</button>`).join('')}</div>`,
+  );
   return `<div class="md-toolbar" role="toolbar" aria-label="서식 도구" aria-controls="md-source" focusgroup="toolbar wrap" data-toolbar>${groups.join('<span class="md-tool-sep" role="separator" aria-orientation="vertical"></span>')}</div>`;
 }
 
-const VIEW_BUTTONS = [['edit', '편집만', 'pen-line'], ['split', '나란히', 'columns-2'], ['preview', '미리보기만', 'eye']];
+const VIEW_BUTTONS = [
+  ['edit', '편집만', 'pen-line'],
+  ['split', '나란히', 'columns-2'],
+  ['preview', '미리보기만', 'eye'],
+];
 
 // Themes grouped by family, in the order the families first appear. Light comes
 // before dark; a theme without family/variant metadata is its own family.
@@ -42,7 +90,14 @@ export function groupThemes(themes) {
   }
   return [...families].map(([family, list]) => ({
     family,
-    themes: list.map((theme, i) => ({theme, i})).sort((a, b) => ((VARIANT_ORDER[a.theme.variant] ?? 2) - (VARIANT_ORDER[b.theme.variant] ?? 2)) || a.i - b.i).map(x => x.theme),
+    themes: list
+      .map((theme, i) => ({theme, i}))
+      .sort(
+        (a, b) =>
+          (VARIANT_ORDER[a.theme.variant] ?? 2) - (VARIANT_ORDER[b.theme.variant] ?? 2) ||
+          a.i - b.i,
+      )
+      .map(x => x.theme),
   }));
 }
 
@@ -50,15 +105,24 @@ const VARIANT_LABEL = {light: ['sun', '라이트'], dark: ['moon', '다크']};
 // One radio per theme, laid out as a family row with its light and dark tiles.
 // Shared by the toolbar theme picker and the PDF dialog; `name` keeps the two
 // radio groups apart.
-export function themeChoices(themes, {name, checked = DEFAULT_MARKDOWN_THEME, legend = '테마'} = {}) {
-  const rows = groupThemes(themes).map(({family, themes: list}) => {
-    const tiles = list.map(t => {
-      const variant = VARIANT_LABEL[t.variant];
-      const caption = variant ? `<span class="md-theme-variant" aria-hidden="true">${mdIcon(variant[0])}${variant[1]}</span>` : '';
-      return `<label class="md-theme-tile" data-variant="${variant ? t.variant : 'single'}"><input type="radio" name="${esc(name)}" value="${esc(t.key)}" data-theme-name="${esc(t.name)}" data-theme-description="${esc(t.description || '')}"${t.key === checked ? ' checked' : ''}><span class="md-theme-sample" aria-hidden="true"><span class="md-doc" data-md-theme="${esc(t.key)}"><h3>가 Aa</h3><p>본문 글씨</p></span></span><span class="sr-only">${esc(t.name)}</span>${caption}</label>`;
-    }).join('');
-    return `<div class="md-theme-family" role="group" aria-label="${esc(family)}"><span class="md-theme-family-name" aria-hidden="true">${esc(family)}</span>${tiles}</div>`;
-  }).join('');
+export function themeChoices(
+  themes,
+  {name, checked = DEFAULT_MARKDOWN_THEME, legend = '테마'} = {},
+) {
+  const rows = groupThemes(themes)
+    .map(({family, themes: list}) => {
+      const tiles = list
+        .map(t => {
+          const variant = VARIANT_LABEL[t.variant];
+          const caption = variant
+            ? `<span class="md-theme-variant" aria-hidden="true">${mdIcon(variant[0])}${variant[1]}</span>`
+            : '';
+          return `<label class="md-theme-tile" data-variant="${variant ? t.variant : 'single'}"><input type="radio" name="${esc(name)}" value="${esc(t.key)}" data-theme-name="${esc(t.name)}" data-theme-description="${esc(t.description || '')}"${t.key === checked ? ' checked' : ''}><span class="md-theme-sample" aria-hidden="true"><span class="md-doc" data-md-theme="${esc(t.key)}"><h3>가 Aa</h3><p>본문 글씨</p></span></span><span class="sr-only">${esc(t.name)}</span>${caption}</label>`;
+        })
+        .join('');
+      return `<div class="md-theme-family" role="group" aria-label="${esc(family)}"><span class="md-theme-family-name" aria-hidden="true">${esc(family)}</span>${tiles}</div>`;
+    })
+    .join('');
   return `<fieldset class="md-theme-list" data-theme-list="${esc(name)}"><legend class="sr-only">${esc(legend)}</legend>${rows}</fieldset>`;
 }
 
@@ -73,7 +137,9 @@ ${themeChoices(MARKDOWN_THEMES, {name: 'preview-theme', legend: '미리보기 �
 }
 
 function dialogs(editor) {
-  return `${editor ? `<dialog class="md-dialog" id="md-name-dialog" aria-labelledby="md-name-title" closedby="any" data-name-dialog>
+  return `${
+    editor
+      ? `<dialog class="md-dialog" id="md-name-dialog" aria-labelledby="md-name-title" closedby="any" data-name-dialog>
 <form method="dialog" class="md-dialog-body" data-name-form novalidate>
 <h2 id="md-name-title" data-name-title>새 폴더</h2>
 <label class="md-field-label" for="md-name-input" data-name-label>폴더 이름</label>
@@ -86,7 +152,9 @@ function dialogs(editor) {
 <h2 id="md-confirm-title" data-confirm-title>삭제할까요?</h2>
 <p class="md-dialog-text" id="md-confirm-text" data-confirm-text></p>
 <div class="md-dialog-actions"><button type="submit" value="confirm" class="btn md-danger" data-confirm-ok>삭제</button><button type="submit" value="cancel" class="btn btn--secondary" autofocus>취소</button></div>
-</form></dialog>` : ''}
+</form></dialog>`
+      : ''
+  }
 <dialog class="md-dialog md-dialog--export" id="md-export-dialog" aria-labelledby="md-export-title" aria-describedby="md-export-text" closedby="any" data-export-dialog>
 <form method="dialog" class="md-dialog-body" data-export-form>
 <h2 id="md-export-title">PDF로 내보내기</h2>
@@ -132,6 +200,8 @@ ${editor ? `<div class="md-pane md-pane--editor" data-pane="editor"><label class
 </main>`;
 }
 
-export const markdownTail = access => `${dialogs(access.role === 'editor')}<script src="/vendor/markdown-it-14.3.3.min.js" defer></script><script src="/vendor/purify-3.4.17.min.js" defer></script><script type="module" src="/markdown-editor.js?v=${V}"></script>`;
+export const markdownTail = access =>
+  `${dialogs(access.role === 'editor')}<script src="/vendor/markdown-it-14.3.3.min.js" defer></script><script src="/vendor/purify-3.4.17.min.js" defer></script><script type="module" src="/markdown-editor.js?v=${V}"></script>`;
 
-export const markdownGate = () => `<main id="main" class="md-gate" aria-labelledby="md-gate-title"><img src="/mascot/markdown-editor.webp" alt="연필로 공책에 글을 쓰는 마스코트" width="220" height="220" decoding="async"><p class="space-eyebrow">Personal / 글쓰기</p><h1 id="md-gate-title">마크다운 에디터</h1><p>폴더를 만들고 마크다운 문서를 씁니다.<br>로그인하면 문서를 열고 고칠 수 있습니다.</p><div class="md-gate-actions"><a class="btn btn--primary" href="/login?next=%2Fpersonal%2Fmarkdown">로그인하고 열기</a><a class="btn btn--secondary" href="/personal">Personal로 돌아가기</a></div></main>`;
+export const markdownGate = () =>
+  `<main id="main" class="md-gate" aria-labelledby="md-gate-title"><img src="/mascot/markdown-editor.webp" alt="연필로 공책에 글을 쓰는 마스코트" width="220" height="220" decoding="async"><p class="space-eyebrow">Personal / 글쓰기</p><h1 id="md-gate-title">마크다운 에디터</h1><p>폴더를 만들고 마크다운 문서를 씁니다.<br>로그인하면 문서를 열고 고칠 수 있습니다.</p><div class="md-gate-actions"><a class="btn btn--primary" href="/login?next=%2Fpersonal%2Fmarkdown">로그인하고 열기</a><a class="btn btn--secondary" href="/personal">Personal로 돌아가기</a></div></main>`;

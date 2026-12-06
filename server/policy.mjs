@@ -8,27 +8,91 @@ export function isLoopback(address) {
 }
 /** @param {{enabled:boolean,development:boolean,vercel:boolean,host?:string,address?:string}} context */
 export function previewAllowed(context) {
-  return context.enabled && context.development && !context.vercel && isLocalHost(context.host) && isLoopback(context.address);
+  return (
+    context.enabled &&
+    context.development &&
+    !context.vercel &&
+    isLocalHost(context.host) &&
+    isLoopback(context.address)
+  );
 }
 /** @param {string} pathname */
 export function safeRelativePath(pathname) {
   let decoded;
-  try { decoded = decodeURIComponent(pathname); } catch { return null; }
-  if (decoded.includes('\\') || decoded.includes('\0') || decoded.split('/').some(p => p === '..' || p.startsWith('.'))) return null;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  if (
+    decoded.includes('\\') ||
+    decoded.includes('\0') ||
+    decoded.split('/').some(p => p === '..' || p.startsWith('.'))
+  )
+    return null;
   return decoded.replace(/^\/+/, '');
 }
 /** Only known site destinations may receive a post-login redirect.
  * @param {unknown} value
  */
 export function safeLoginDestination(value) {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || /[\\\u0000-\u0020\u007f]/.test(value)) return '/';
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    /[\\\u0000-\u0020\u007f]/.test(value)
+  )
+    return '/';
   try {
     const url = new URL(value, 'https://local.invalid');
     if (url.origin !== 'https://local.invalid') return '/';
-    const allowed = ['/', '/work', '/work/', '/work/demos', '/work/demos/', '/work/app/index.html', '/work/team-resources', '/work/team-resources/', '/work/expenses', '/work/expenses/', '/work/expenses/index.html', '/work/council', '/work/council/', '/personal', '/personal/', '/personal/travel', '/personal/travel/'];
-    if (/^\/work\/demos\/(?:ontology|document-parsing|ax-k2)(?:\/(?:index\.html|outputs\/(?:evaluation_results|hits5_case_analysis)\.html)?)?$/.test(url.pathname)) return url.pathname + url.search + url.hash;
-    return [...allowed,'/paper','/paper/','/settings','/settings/','/personal/gallery','/personal/gallery/','/personal/markdown','/personal/markdown/','/calendar','/calendar/','/today','/today/','/resume','/resume/'].includes(url.pathname) ? url.pathname + url.search + url.hash : '/';
-  } catch { return '/'; }
+    const allowed = [
+      '/',
+      '/work',
+      '/work/',
+      '/work/demos',
+      '/work/demos/',
+      '/work/app/index.html',
+      '/work/team-resources',
+      '/work/team-resources/',
+      '/work/expenses',
+      '/work/expenses/',
+      '/work/expenses/index.html',
+      '/work/council',
+      '/work/council/',
+      '/personal',
+      '/personal/',
+      '/personal/travel',
+      '/personal/travel/',
+    ];
+    if (
+      /^\/work\/demos\/(?:ontology|document-parsing|ax-k2)(?:\/(?:index\.html|outputs\/(?:evaluation_results|hits5_case_analysis)\.html)?)?$/.test(
+        url.pathname,
+      )
+    )
+      return url.pathname + url.search + url.hash;
+    return [
+      ...allowed,
+      '/paper',
+      '/paper/',
+      '/settings',
+      '/settings/',
+      '/personal/gallery',
+      '/personal/gallery/',
+      '/personal/markdown',
+      '/personal/markdown/',
+      '/calendar',
+      '/calendar/',
+      '/today',
+      '/today/',
+      '/resume',
+      '/resume/',
+    ].includes(url.pathname)
+      ? url.pathname + url.search + url.hash
+      : '/';
+  } catch {
+    return '/';
+  }
 }
 
 /** @param {{role:string} | null | undefined} access */
@@ -56,7 +120,8 @@ export function canViewCouncil(access) {
  * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
 export function memberGrade(access) {
   if (!access) return null;
-  if (access.mode === 'local' || (access.isOwner === true && access.role === 'editor')) return 'owner';
+  if (access.mode === 'local' || (access.isOwner === true && access.role === 'editor'))
+    return 'owner';
   return access.role === 'editor' ? 'editor' : 'reader';
 }
 
@@ -83,4 +148,3 @@ export function validState(state) {
   const value = /** @type {Record<string,unknown>} */ (state);
   return ['goals', 'phases', 'tasks', 'notes', 'references'].every(k => Array.isArray(value[k]));
 }
-

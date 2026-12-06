@@ -6,7 +6,9 @@
   const defaultTitle = target.dataset.defaultHomeTitle;
   const normalize = value => value?.trim() || defaultTitle;
   let title = defaultTitle;
-  try { title = normalize(localStorage.getItem(key)); } catch {}
+  try {
+    title = normalize(localStorage.getItem(key));
+  } catch {}
 
   if (target.matches('h1')) {
     const text = target.querySelector('[data-home-title-text]');
@@ -38,10 +40,13 @@
       return;
     }
     input.value = next;
-    status.textContent = next === defaultTitle ? '기본 제목을 적용했어요.' : '홈 제목을 저장했어요.';
+    status.textContent =
+      next === defaultTitle ? '기본 제목을 적용했어요.' : '홈 제목을 저장했어요.';
   }
 
-  input.addEventListener('input', () => { status.textContent = ''; });
+  input.addEventListener('input', () => {
+    status.textContent = '';
+  });
   target.addEventListener('submit', event => {
     event.preventDefault();
     save(input.value);

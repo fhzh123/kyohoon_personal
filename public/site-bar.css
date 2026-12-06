@@ -13,7 +13,7 @@
   --bar-ink: #192335;
   --bar-blue: #3158bf;
 }
-html[data-theme="dark"] {
+html[data-theme='dark'] {
   --bar-rule: #2a3447;
   --bar-muted: #a4b1c6;
   --bar-ink: #eef3fc;
@@ -44,39 +44,130 @@ html[data-theme] body .site-header.site-bar:not(#sb):not(#sb2) {
   flex-shrink: 0;
   background: none;
 }
-html[data-theme] body .site-bar:not(#sb) .wordmark { justify-self: start; display: inline-flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 650; color: var(--bar-ink); text-decoration: none; }
-html[data-theme] body .site-bar:not(#sb) .wordmark img { width: 32px; height: 32px; }
-html[data-theme] body .site-bar:not(#sb) .home-spaces { display: flex; align-items: center; gap: clamp(18px, 2.8vw, 37px); }
-html[data-theme] body .site-bar:not(#sb) .home-spaces a { position: relative; padding-block: 10px; color: var(--bar-muted); font-size: .9375rem; font-weight: 600; line-height: 1.25; text-decoration: none; }
-html[data-theme] body .site-bar:not(#sb) .home-spaces a:is(:hover, :focus-visible) { color: var(--bar-blue); }
+html[data-theme] body .site-bar:not(#sb) .wordmark {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 650;
+  color: var(--bar-ink);
+  text-decoration: none;
+}
+html[data-theme] body .site-bar:not(#sb) .wordmark img {
+  width: 32px;
+  height: 32px;
+}
+html[data-theme] body .site-bar:not(#sb) .home-spaces {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 2.8vw, 37px);
+}
+html[data-theme] body .site-bar:not(#sb) .home-spaces a {
+  position: relative;
+  padding-block: 10px;
+  color: var(--bar-muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+}
+html[data-theme] body .site-bar:not(#sb) .home-spaces a:is(:hover, :focus-visible) {
+  color: var(--bar-blue);
+}
 /* The page you are on: its link in ink with a short rule under it. */
-html[data-theme] body .site-bar:not(#sb) .home-spaces a[aria-current="page"] { color: var(--bar-ink); }
-html[data-theme] body .site-bar:not(#sb) .home-spaces a[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; border-radius: 2px; background: var(--bar-blue); }
-html[data-theme] body .site-bar:not(#sb) .header-actions { justify-self: end; display: flex; align-items: center; gap: 10px; margin: 0; }
-html[data-theme] body .site-bar:not(#sb) .header-actions form { margin: 0; }
-html[data-theme] body .site-bar:not(#sb) :is(.header-login, .logout-button, .space-nav-button) { min-height: 42px; }
-html[data-theme] body .site-bar:not(#sb) .space-nav-button { width: 44px; height: 42px; display: inline-flex; align-items: center; justify-content: center; }
+html[data-theme] body .site-bar:not(#sb) .home-spaces a[aria-current='page'] {
+  color: var(--bar-ink);
+}
+html[data-theme] body .site-bar:not(#sb) .home-spaces a[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--bar-blue);
+}
+html[data-theme] body .site-bar:not(#sb) .header-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+html[data-theme] body .site-bar:not(#sb) .header-actions form {
+  margin: 0;
+}
+html[data-theme] body .site-bar:not(#sb) :is(.header-login, .logout-button, .space-nav-button) {
+  min-height: 42px;
+}
+html[data-theme] body .site-bar:not(#sb) .space-nav-button {
+  width: 44px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 
 @media (max-width: 760px) {
-  html[data-theme] body .site-header.site-bar:not(#sb):not(#sb2) { grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0 3px; }
-  html[data-theme] body .site-bar:not(#sb) .wordmark span { position: static; width: auto; height: auto; clip-path: none; }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; gap: 12px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces::-webkit-scrollbar { display: none; }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces a { flex: none; min-height: 42px; display: grid; align-items: center; }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> a:nth-child(6)) { gap: 8px; }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> a:nth-child(6)) a { font-size: .8125rem; }
+  html[data-theme] body .site-header.site-bar:not(#sb):not(#sb2) {
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+    padding: 12px 0 3px;
+  }
+  html[data-theme] body .site-bar:not(#sb) .wordmark span {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  html[data-theme] body .site-bar:not(#sb) .home-spaces {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html[data-theme] body .site-bar:not(#sb) .home-spaces::-webkit-scrollbar {
+    display: none;
+  }
+  html[data-theme] body .site-bar:not(#sb) .home-spaces a {
+    flex: none;
+    min-height: 42px;
+    display: grid;
+    align-items: center;
+  }
+  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> a:nth-child(6)) {
+    gap: 8px;
+  }
+  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> a:nth-child(6)) a {
+    font-size: 0.8125rem;
+  }
 }
 
 /* Calendar and Today sat right under a borderless header; give them air below the rule. */
-html[data-theme] body .site-bar + :is(.cal-app, .td-app):not(#sb) { margin-top: 28px; }
+html[data-theme] body .site-bar + :is(.cal-app, .td-app):not(#sb) {
+  margin-top: 28px;
+}
 @media (max-width: 760px) {
-  html[data-theme] body .site-bar + :is(.cal-app, .td-app):not(#sb) { margin-top: 18px; }
+  html[data-theme] body .site-bar + :is(.cal-app, .td-app):not(#sb) {
+    margin-top: 18px;
+  }
 }
 
 /* Settings lines its content up with the same edges as every other page. */
-html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) { max-width: none; width: 100%; margin-inline: 0; padding-inline: 0; }
+html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) {
+  max-width: none;
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+}
 
 /* On a phone the calendar's view switcher needs every pixel: keep its old 16px gutter. */
 @media (max-width: 480px) {
-  html[data-theme] body .cal-shell.site-frame:not(#sf):not(#sf2):not(.td-shell) { padding-inline: 16px; }
+  html[data-theme] body .cal-shell.site-frame:not(#sf):not(#sf2):not(.td-shell) {
+    padding-inline: 16px;
+  }
 }

@@ -16,14 +16,22 @@ const DAY = 864e5;
 export function anniversaryEvents({from, to}) {
   const out = [];
   // Korea is UTC+9, so a Korean day can start up to a day before `from` in UTC terms; one spare year each side is plenty.
-  for (let year = new Date(from - DAY).getUTCFullYear(); year <= new Date(to + DAY).getUTCFullYear(); year++) {
+  for (
+    let year = new Date(from - DAY).getUTCFullYear();
+    year <= new Date(to + DAY).getUTCFullYear();
+    year++
+  ) {
     for (const a of ANNIVERSARIES) {
       const start = Date.UTC(year, a.month - 1, a.day) - 9 * 36e5; // midnight in Korea
       if (!(start < to && start + DAY > from)) continue;
       const next = new Date(Date.UTC(year, a.month - 1, a.day + 1));
       out.push({
         id: `anniversary:${a.id}-${year}`,
-        cal: 'personal', tag: ANNIVERSARY_TAG, origin: 'anniversary', editable: false, allDay: true,
+        cal: 'personal',
+        tag: ANNIVERSARY_TAG,
+        origin: 'anniversary',
+        editable: false,
+        allDay: true,
         title: a.title,
         start: `${year}-${pad(a.month)}-${pad(a.day)}`,
         end: `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`,

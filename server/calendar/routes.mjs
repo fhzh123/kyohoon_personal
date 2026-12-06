@@ -3,7 +3,12 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {expandIcs} from './ics.mjs';
 import {canManageHomeSettings} from '../policy.mjs';
-import {deadlineEvents, deadlineCatalog, cleanDeadlineSettings, DEFAULT_DEADLINE_SETTINGS} from './deadlines.mjs';
+import {
+  deadlineEvents,
+  deadlineCatalog,
+  cleanDeadlineSettings,
+  DEFAULT_DEADLINE_SETTINGS,
+} from './deadlines.mjs';
 import {anniversaryEvents} from './anniversaries.mjs';
 import {createGoogleSync} from './google.mjs';
 import {inBackground} from '../background.mjs';
@@ -19,16 +24,38 @@ export const CALENDAR_FEEDS = [
 export const OWN_CALENDARS = ['personal', 'paper'];
 export const CALENDAR_IDS = ['personal', 'work', 'paper'];
 // Must match the keys in public/calendar/calendar-palette.js.
-export const PALETTE_KEYS = ['green', 'cobalt', 'navy', 'amber', 'red', 'violet', 'teal', 'pink', 'orange', 'olive', 'slate'];
+export const PALETTE_KEYS = [
+  'green',
+  'cobalt',
+  'navy',
+  'amber',
+  'red',
+  'violet',
+  'teal',
+  'pink',
+  'orange',
+  'olive',
+  'slate',
+];
 // Personal has three categories, each event picks one. `t1` is the calendar itself and uses the
 // Personal colour; `t2` and `t3` have their own. Fixed anniversaries go in `t2`.
 export const PERSONAL_TAGS = ['t1', 't2', 't3'];
-export const DEFAULT_PERSONAL_TAGS = [{id: 't1', name: '기본'}, {id: 't2', name: '기념일', color: 'pink'}, {id: 't3', name: '약속', color: 'navy'}];
+export const DEFAULT_PERSONAL_TAGS = [
+  {id: 't1', name: '기본'},
+  {id: 't2', name: '기념일', color: 'pink'},
+  {id: 't3', name: '약속', color: 'navy'},
+];
 // `deadlines`: AI conference deadlines added to Paper (server/calendar/deadlines.mjs).
 // `monthSort`: how a day's timed events stack in the month view. 'calendar' groups them by the
 // order above (time order inside each calendar); 'time' ignores the order and goes by start time.
 export const MONTH_SORTS = ['calendar', 'time'];
-export const DEFAULT_CALENDAR_SETTINGS = {order: ['personal', 'work', 'paper'], colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'}, personalTags: DEFAULT_PERSONAL_TAGS, deadlines: DEFAULT_DEADLINE_SETTINGS, monthSort: 'calendar'};
+export const DEFAULT_CALENDAR_SETTINGS = {
+  order: ['personal', 'work', 'paper'],
+  colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'},
+  personalTags: DEFAULT_PERSONAL_TAGS,
+  deadlines: DEFAULT_DEADLINE_SETTINGS,
+  monthSort: 'calendar',
+};
 
 const CACHE_MS = 5 * 60e3;
 // An older copy is still shown at once while a new one is fetched, up to this age.
@@ -40,14 +67,17 @@ const EVENT_COLUMNS = 'id,cal,title,all_day,starts_at,ends_at,place,note,revisio
 const TAG_RETRY_MS = 5 * 60e3; // how long to skip the tag column after the database said it has none
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const fail = (message, status = 400, code) => Object.assign(new Error(message), {status, calendarMessage: message, code});
+const fail = (message, status = 400, code) =>
+  Object.assign(new Error(message), {status, calendarMessage: message, code});
 
 export function feedUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return null;
   try {
     const url = new URL(value.trim().replace(/^webcals?:\/\//i, 'https://'));
     return url.protocol === 'https:' ? url : null;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------- validation
@@ -79,35 +109,62 @@ export function validateEntry(input) {
   let start, end;
   if (allDay) {
     if (!validDate(input.start) || !validDate(input.end)) throw fail('날짜를 확인해 주세요.');
-    start = dateToInstant(input.start); end = dateToInstant(input.end);
+    start = dateToInstant(input.start);
+    end = dateToInstant(input.end);
   } else {
     const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
-    if (!iso.test(input.start || '') || !iso.test(input.end || '')) throw fail('시간을 확인해 주세요.');
-    start = new Date(input.start); end = new Date(input.end);
+    if (!iso.test(input.start || '') || !iso.test(input.end || ''))
+      throw fail('시간을 확인해 주세요.');
+    start = new Date(input.start);
+    end = new Date(input.end);
     if (Number.isNaN(+start) || Number.isNaN(+end)) throw fail('시간을 확인해 주세요.');
   }
   if (end <= start) throw fail('끝나는 시간이 시작보다 늦어야 합니다.');
   if (end - start > 400 * DAY) throw fail('일정은 400일까지 잡을 수 있습니다.');
   // Paper has no categories; a Personal event without one goes in the first.
-  if (input.tag != null && input.tag !== '' && !PERSONAL_TAGS.includes(input.tag)) throw fail('Personal 분류를 확인해 주세요.');
+  if (input.tag != null && input.tag !== '' && !PERSONAL_TAGS.includes(input.tag))
+    throw fail('Personal 분류를 확인해 주세요.');
   const tag = input.cal === 'personal' ? input.tag || PERSONAL_TAGS[0] : '';
-  return {cal: input.cal, title, all_day: allDay, starts_at: start.toISOString(), ends_at: end.toISOString(), place, note, tag};
+  return {
+    cal: input.cal,
+    title,
+    all_day: allDay,
+    starts_at: start.toISOString(),
+    ends_at: end.toISOString(),
+    place,
+    note,
+    tag,
+  };
 }
 
 export function validateCalendarSettings(value) {
-  const order = value?.order, colors = value?.colors;
-  if (!Array.isArray(order) || order.length !== CALENDAR_IDS.length || CALENDAR_IDS.some(id => !order.includes(id))) throw fail('캘린더 순서를 확인해 주세요.');
+  const order = value?.order,
+    colors = value?.colors;
+  if (
+    !Array.isArray(order) ||
+    order.length !== CALENDAR_IDS.length ||
+    CALENDAR_IDS.some(id => !order.includes(id))
+  )
+    throw fail('캘린더 순서를 확인해 주세요.');
   if (!colors || typeof colors !== 'object') throw fail('캘린더 색상을 확인해 주세요.');
   const out = {};
   for (const id of [...CALENDAR_IDS, 'holiday']) {
     if (!PALETTE_KEYS.includes(colors[id])) throw fail('캘린더 색상을 확인해 주세요.');
     out[id] = colors[id];
   }
-  const deadlines = cleanDeadlineSettings(value.deadlines, () => fail('학회 마감 연동 설정을 확인해 주세요.'));
+  const deadlines = cleanDeadlineSettings(value.deadlines, () =>
+    fail('학회 마감 연동 설정을 확인해 주세요.'),
+  );
   // A row saved before this setting existed sorts by calendar, the default.
   const monthSort = value.monthSort ?? DEFAULT_CALENDAR_SETTINGS.monthSort;
   if (!MONTH_SORTS.includes(monthSort)) throw fail('월간 보기 정렬을 확인해 주세요.');
-  return {order: [...order], colors: out, personalTags: cleanPersonalTags(value.personalTags), deadlines, monthSort};
+  return {
+    order: [...order],
+    colors: out,
+    personalTags: cleanPersonalTags(value.personalTags),
+    deadlines,
+    monthSort,
+  };
 }
 /** Names and colours of the three Personal categories. A row saved before they existed gets the defaults. */
 export function cleanPersonalTags(value) {
@@ -125,18 +182,32 @@ export function cleanPersonalTags(value) {
     return {id, name, color: tag.color};
   });
 }
-const settingsOrDefault = config => { try { return validateCalendarSettings(config); } catch { return structuredClone(DEFAULT_CALENDAR_SETTINGS); } };
+const settingsOrDefault = config => {
+  try {
+    return validateCalendarSettings(config);
+  } catch {
+    return structuredClone(DEFAULT_CALENDAR_SETTINGS);
+  }
+};
 
 /** A stored row as the browser sees it: the same shape as an Outlook event. */
 export function rowToEvent(row) {
   const allDay = row.all_day === true;
   return {
-    id: 'own:' + row.id, uid: row.id, cal: row.cal, title: row.title, allDay,
+    id: 'own:' + row.id,
+    uid: row.id,
+    cal: row.cal,
+    title: row.title,
+    allDay,
     start: allDay ? instantToDate(row.starts_at) : new Date(row.starts_at).toISOString(),
     end: allDay ? instantToDate(row.ends_at) : new Date(row.ends_at).toISOString(),
-    ...(row.cal === 'personal' ? {tag: PERSONAL_TAGS.includes(row.tag) ? row.tag : PERSONAL_TAGS[0]} : {}),
-    ...(row.place ? {place: row.place} : {}), ...(row.note ? {note: row.note} : {}),
-    revision: row.revision, editable: true,
+    ...(row.cal === 'personal'
+      ? {tag: PERSONAL_TAGS.includes(row.tag) ? row.tag : PERSONAL_TAGS[0]}
+      : {}),
+    ...(row.place ? {place: row.place} : {}),
+    ...(row.note ? {note: row.note} : {}),
+    revision: row.revision,
+    editable: true,
   };
 }
 
@@ -146,14 +217,27 @@ export function rowToEvent(row) {
 // The `tag` column (Personal categories) comes with supabase/calendar-personal-tags.sql. Until that
 // has run, events are read and saved without it, and the check is tried again every few minutes.
 let tagMissingAt = -Infinity;
-export const resetTagColumnCheck = () => { tagMissingAt = -Infinity; };
+export const resetTagColumnCheck = () => {
+  tagMissingAt = -Infinity;
+};
 function supabaseStore({authFetch, bearer, token, clock = Date.now}) {
   const call = async (p, options = {}) => {
-    const response = await authFetch(p, {...options, headers: {...bearer(token), ...options.headers}});
+    const response = await authFetch(p, {
+      ...options,
+      headers: {...bearer(token), ...options.headers},
+    });
     if (response.status === 404 || response.status === 400) {
-      const detail = await response.clone().json().catch(() => ({}));
-      if (detail.code === 'PGRST205' || detail.code === '42P01') throw fail('일정 저장소가 아직 준비되지 않았습니다.', 503, 'store_missing');
-      if ((detail.code === '42703' || detail.code === 'PGRST204') && /\btag\b/.test(String(detail.message))) throw fail('일정 저장소에 분류 칸이 아직 없습니다.', 503, 'tag_missing');
+      const detail = await response
+        .clone()
+        .json()
+        .catch(() => ({}));
+      if (detail.code === 'PGRST205' || detail.code === '42P01')
+        throw fail('일정 저장소가 아직 준비되지 않았습니다.', 503, 'store_missing');
+      if (
+        (detail.code === '42703' || detail.code === 'PGRST204') &&
+        /\btag\b/.test(String(detail.message))
+      )
+        throw fail('일정 저장소에 분류 칸이 아직 없습니다.', 503, 'tag_missing');
     }
     if (response.status === 409) throw fail('같은 일정이 이미 있습니다.', 409, 'conflict');
     if (!response.ok) throw fail('일정 저장소에 연결하지 못했습니다.', 503);
@@ -162,31 +246,84 @@ function supabaseStore({authFetch, bearer, token, clock = Date.now}) {
   const json = {'Content-Type': 'application/json', Prefer: 'return=representation'};
   const withTag = async run => {
     if (clock() - tagMissingAt < TAG_RETRY_MS) return run(false);
-    try { return await run(true); } catch (error) {
+    try {
+      return await run(true);
+    } catch (error) {
       if (error.code !== 'tag_missing') throw error;
       tagMissingAt = clock();
       return run(false);
     }
   };
-  const strip = (row, tags) => { if (tags) return row; const {tag, ...rest} = row; return rest; };
+  const strip = (row, tags) => {
+    if (tags) return row;
+    const {tag, ...rest} = row;
+    return rest;
+  };
   return {
-    get tags() { return clock() - tagMissingAt >= TAG_RETRY_MS; },
+    get tags() {
+      return clock() - tagMissingAt >= TAG_RETRY_MS;
+    },
     list(from, to) {
       return withTag(async tags => {
         const q = `select=${EVENT_COLUMNS}${tags ? ',tag' : ''}&ends_at=gt.${encodeURIComponent(from)}&starts_at=lt.${encodeURIComponent(to)}&order=starts_at.asc&limit=5000`;
         return (await call('/rest/v1/calendar_events?' + q)).json();
       });
     },
-    create(row) { return withTag(async tags => (await (await call('/rest/v1/calendar_events', {method: 'POST', headers: json, body: JSON.stringify(strip(row, tags))})).json())[0]); },
-    update(id, expected, row) {
-      return withTag(async tags => (await (await call(`/rest/v1/calendar_events?id=eq.${id}&revision=eq.${expected}`, {method: 'PATCH', headers: json, body: JSON.stringify(strip(row, tags))})).json())[0] || null);
+    create(row) {
+      return withTag(
+        async tags =>
+          (
+            await (
+              await call('/rest/v1/calendar_events', {
+                method: 'POST',
+                headers: json,
+                body: JSON.stringify(strip(row, tags)),
+              })
+            ).json()
+          )[0],
+      );
     },
-    async remove(id) { return (await (await call(`/rest/v1/calendar_events?id=eq.${id}`, {method: 'DELETE', headers: json})).json())[0] || null; },
-    async exists(id) { return (await (await call(`/rest/v1/calendar_events?id=eq.${id}&select=id`)).json()).length > 0; },
-    async settings() { return (await (await call('/rest/v1/calendar_settings?id=eq.site&select=config,revision')).json())[0] || null; },
+    update(id, expected, row) {
+      return withTag(
+        async tags =>
+          (
+            await (
+              await call(`/rest/v1/calendar_events?id=eq.${id}&revision=eq.${expected}`, {
+                method: 'PATCH',
+                headers: json,
+                body: JSON.stringify(strip(row, tags)),
+              })
+            ).json()
+          )[0] || null,
+      );
+    },
+    async remove(id) {
+      return (
+        (
+          await (
+            await call(`/rest/v1/calendar_events?id=eq.${id}`, {method: 'DELETE', headers: json})
+          ).json()
+        )[0] || null
+      );
+    },
+    async exists(id) {
+      return (
+        (await (await call(`/rest/v1/calendar_events?id=eq.${id}&select=id`)).json()).length > 0
+      );
+    },
+    async settings() {
+      return (
+        (
+          await (await call('/rest/v1/calendar_settings?id=eq.site&select=config,revision')).json()
+        )[0] || null
+      );
+    },
     async saveSettings(expected, row) {
       try {
-        const r = await call('/rest/v1/calendar_settings' + (expected ? `?id=eq.site&revision=eq.${expected}` : ''), {method: expected ? 'PATCH' : 'POST', headers: json, body: JSON.stringify(row)});
+        const r = await call(
+          '/rest/v1/calendar_settings' + (expected ? `?id=eq.site&revision=eq.${expected}` : ''),
+          {method: expected ? 'PATCH' : 'POST', headers: json, body: JSON.stringify(row)},
+        );
         return (await r.json())[0] || null;
       } catch (error) {
         if (error.code === 'conflict') return null; // another window created the row first
@@ -198,33 +335,102 @@ function supabaseStore({authFetch, bearer, token, clock = Date.now}) {
 
 function localStore(file) {
   let writes = Promise.resolve();
-  const read = async () => { try { return JSON.parse(await readFile(file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return {events: [], settings: null}; throw e; } };
-  const write = async state => { await mkdir(path.dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(state), {mode: 0o600}); await rename(file + '.tmp', file); };
-  const change = fn => { const r = writes.then(async () => { const state = await read(); const out = fn(state); await write(state); return out; }); writes = r.catch(() => {}); return r; };
+  const read = async () => {
+    try {
+      return JSON.parse(await readFile(file, 'utf8'));
+    } catch (e) {
+      if (e.code === 'ENOENT') return {events: [], settings: null};
+      throw e;
+    }
+  };
+  const write = async state => {
+    await mkdir(path.dirname(file), {recursive: true});
+    await writeFile(file + '.tmp', JSON.stringify(state), {mode: 0o600});
+    await rename(file + '.tmp', file);
+  };
+  const change = fn => {
+    const r = writes.then(async () => {
+      const state = await read();
+      const out = fn(state);
+      await write(state);
+      return out;
+    });
+    writes = r.catch(() => {});
+    return r;
+  };
   return {
     tags: true,
-    async list(from, to) { return (await read()).events.filter(e => e.ends_at > from && e.starts_at < to).sort((a, b) => a.starts_at.localeCompare(b.starts_at)); },
-    create: row => change(state => { state.events.push(row); return row; }),
-    update: (id, expected, row) => change(state => { const i = state.events.findIndex(e => e.id === id && e.revision === expected); if (i < 0) return null; state.events[i] = {...state.events[i], ...row}; return state.events[i]; }),
-    remove: id => change(state => { const i = state.events.findIndex(e => e.id === id); return i < 0 ? null : state.events.splice(i, 1)[0]; }),
-    async exists(id) { return (await read()).events.some(e => e.id === id); },
-    async settings() { return (await read()).settings; },
-    saveSettings: (expected, row) => change(state => { if ((state.settings?.revision ?? null) !== expected) return null; state.settings = row; return row; }),
+    async list(from, to) {
+      return (await read()).events
+        .filter(e => e.ends_at > from && e.starts_at < to)
+        .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+    },
+    create: row =>
+      change(state => {
+        state.events.push(row);
+        return row;
+      }),
+    update: (id, expected, row) =>
+      change(state => {
+        const i = state.events.findIndex(e => e.id === id && e.revision === expected);
+        if (i < 0) return null;
+        state.events[i] = {...state.events[i], ...row};
+        return state.events[i];
+      }),
+    remove: id =>
+      change(state => {
+        const i = state.events.findIndex(e => e.id === id);
+        return i < 0 ? null : state.events.splice(i, 1)[0];
+      }),
+    async exists(id) {
+      return (await read()).events.some(e => e.id === id);
+    },
+    async settings() {
+      return (await read()).settings;
+    },
+    saveSettings: (expected, row) =>
+      change(state => {
+        if ((state.settings?.revision ?? null) !== expected) return null;
+        state.settings = row;
+        return row;
+      }),
   };
 }
 
 // ---------------------------------------------------------------- routes
-export function calendarRoutes({authorize, send, environment = {}, fetcher = fetch, clock = () => Date.now(), authFetch, bearer, body, rootDir = '.', readDeadlines}) {
+export function calendarRoutes({
+  authorize,
+  send,
+  environment = {},
+  fetcher = fetch,
+  clock = () => Date.now(),
+  authFetch,
+  bearer,
+  body,
+  rootDir = '.',
+  readDeadlines,
+}) {
   const cache = new Map();
   // The weekly workflow rewrites this file and a deploy ships it, so one read per instance is enough.
   // Without the file (a test's empty folder) the calendar simply has no deadlines.
   let deadlineData;
-  readDeadlines ??= async () => deadlineData ??= JSON.parse(await readFile(path.join(rootDir, 'server/deadlines/deadlines.json'), 'utf8'));
-  const loadDeadlines = () => readDeadlines().catch(error => { if (error.code !== 'ENOENT') console.error('calendar deadlines unreadable', error); return null; });
+  readDeadlines ??= async () =>
+    (deadlineData ??= JSON.parse(
+      await readFile(path.join(rootDir, 'server/deadlines/deadlines.json'), 'utf8'),
+    ));
+  const loadDeadlines = () =>
+    readDeadlines().catch(error => {
+      if (error.code !== 'ENOENT') console.error('calendar deadlines unreadable', error);
+      return null;
+    });
   const local = localStore(path.join(rootDir, 'private/calendar/state.json'));
   const google = createGoogleSync({environment, fetcher, clock, authFetch, bearer, rootDir});
   // Google calls never hold a page or a save for long: past this, the work is left for the next sync.
-  const within = (promise, ms, fallback) => Promise.race([promise.catch(() => fallback), new Promise(resolve => setTimeout(resolve, ms, fallback).unref?.())]);
+  const within = (promise, ms, fallback) =>
+    Promise.race([
+      promise.catch(() => fallback),
+      new Promise(resolve => setTimeout(resolve, ms, fallback).unref?.()),
+    ]);
   // One fetch per feed at a time: a page that asks while a fetch is running waits for that one.
   const fetching = new Map();
   function fetchFeed(cal, url) {
@@ -234,18 +440,29 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       try {
-        const response = await fetcher(url.href, {signal: controller.signal, headers: {accept: 'text/calendar'}, redirect: 'follow'});
-        if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), {status: response.status});
+        const response = await fetcher(url.href, {
+          signal: controller.signal,
+          headers: {accept: 'text/calendar'},
+          redirect: 'follow',
+        });
+        if (!response.ok)
+          throw Object.assign(new Error(`HTTP ${response.status}`), {status: response.status});
         const text = await response.text();
         if (text.length > MAX_BYTES) throw new Error('too large');
         if (!/BEGIN:VCALENDAR/i.test(text)) throw new Error('not a calendar');
         const entry = {href: url.href, at: clock(), text};
         cache.set(cal, entry);
         return entry;
-      } finally { clearTimeout(timer); }
+      } finally {
+        clearTimeout(timer);
+      }
     })();
     fetching.set(cal, {href: url.href, promise});
-    promise.finally(() => { if (fetching.get(cal)?.promise === promise) fetching.delete(cal); }).catch(() => {});
+    promise
+      .finally(() => {
+        if (fetching.get(cal)?.promise === promise) fetching.delete(cal);
+      })
+      .catch(() => {});
     return promise;
   }
   /**
@@ -259,22 +476,44 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
     if (hit && clock() - hit.at < CACHE_MS) return hit;
     if (wait) return fetchFeed(cal, url);
     inBackground(fetchFeed(cal, url));
-    return hit && clock() - hit.at < STALE_MS ? {...hit, refreshing: true} : {at: null, text: '', refreshing: true};
+    return hit && clock() - hit.at < STALE_MS
+      ? {...hit, refreshing: true}
+      : {at: null, text: '', refreshing: true};
   }
   async function outlook(from, to, {wait = true, cals} = {}) {
-    const feeds = CALENDAR_FEEDS.filter(([cal]) => !cals || cals.includes(cal)).map(([cal, key]) => [cal, feedUrl(environment[key])]).filter(([, u]) => u);
-    if (!feeds.length) return {connected: CALENDAR_FEEDS.some(([, key]) => feedUrl(environment[key])), calendars: [], fetchedAt: null, events: [], errors: []};
+    const feeds = CALENDAR_FEEDS.filter(([cal]) => !cals || cals.includes(cal))
+      .map(([cal, key]) => [cal, feedUrl(environment[key])])
+      .filter(([, u]) => u);
+    if (!feeds.length)
+      return {
+        connected: CALENDAR_FEEDS.some(([, key]) => feedUrl(environment[key])),
+        calendars: [],
+        fetchedAt: null,
+        events: [],
+        errors: [],
+      };
     const now = clock();
-    const results = await Promise.all(feeds.map(async ([cal, u]) => {
-      try {
-        const {text, at, refreshing} = await load(cal, u, wait);
-        return {cal, at, refreshing, events: text ? expandIcs(text, {cal, from, to}) : []};
-      } catch (error) {
-        const stale = cache.get(cal);
-        const reason = error.status ? `Outlook이 ${error.status} 응답을 보냈습니다.` : error.name === 'AbortError' ? 'Outlook 응답이 늦어 중단했습니다.' : '게시 링크를 읽지 못했습니다.';
-        return {cal, at: stale?.at ?? null, events: stale ? expandIcs(stale.text, {cal, from, to}) : [], error: reason};
-      }
-    }));
+    const results = await Promise.all(
+      feeds.map(async ([cal, u]) => {
+        try {
+          const {text, at, refreshing} = await load(cal, u, wait);
+          return {cal, at, refreshing, events: text ? expandIcs(text, {cal, from, to}) : []};
+        } catch (error) {
+          const stale = cache.get(cal);
+          const reason = error.status
+            ? `Outlook이 ${error.status} 응답을 보냈습니다.`
+            : error.name === 'AbortError'
+              ? 'Outlook 응답이 늦어 중단했습니다.'
+              : '게시 링크를 읽지 못했습니다.';
+          return {
+            cal,
+            at: stale?.at ?? null,
+            events: stale ? expandIcs(stale.text, {cal, from, to}) : [],
+            error: reason,
+          };
+        }
+      }),
+    );
     return {
       connected: true,
       calendars: results.map(r => r.cal),
@@ -285,41 +524,100 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
     };
   }
   const readJson = async (req, max) => {
-    try { return JSON.parse(await body(req, max) || '{}'); } catch (error) { throw fail(error.status === 413 ? '내용이 너무 깁니다.' : '요청 내용을 읽지 못했습니다.', error.status === 413 ? 413 : 400); }
+    try {
+      return JSON.parse((await body(req, max)) || '{}');
+    } catch (error) {
+      throw fail(
+        error.status === 413 ? '내용이 너무 깁니다.' : '요청 내용을 읽지 못했습니다.',
+        error.status === 413 ? 413 : 400,
+      );
+    }
   };
 
   // Every event overlapping from..to (milliseconds), for the Calendar and for Today.
   // `wait: false` answers with what is already on hand and fetches Outlook and Google behind it;
   // `cals` limits which Outlook feeds are read (Today needs no Paper feed).
   async function eventsBetween(access, from, to, {wait = true, cals} = {}) {
-    const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token, clock});
-    const fromIso = new Date(from).toISOString(), toIso = new Date(to).toISOString();
+    const store =
+      access.mode === 'local'
+        ? local
+        : supabaseStore({authFetch, bearer, token: access.token, clock});
+    const fromIso = new Date(from).toISOString(),
+      toIso = new Date(to).toISOString();
     const [feed, own, settings, deadlines, fromGoogle] = await Promise.all([
       outlook(from, to, {wait, cals}),
-      store.list(fromIso, toIso).then(rows => ({ready: true, rows, events: rows.map(rowToEvent)}), error => ({ready: false, rows: [], events: [], message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.'})),
+      store.list(fromIso, toIso).then(
+        rows => ({ready: true, rows, events: rows.map(rowToEvent)}),
+        error => ({
+          ready: false,
+          rows: [],
+          events: [],
+          message: error.calendarMessage || '일정 저장소에 연결하지 못했습니다.',
+        }),
+      ),
       store.settings().catch(() => null),
       loadDeadlines(),
-      within(google.imported(access, from, to, {wait}), 9000, {connected: true, events: [], error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.'}),
+      within(google.imported(access, from, to, {wait}), 9000, {
+        connected: true,
+        events: [],
+        error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.',
+      }),
     ]);
     const config = settingsOrDefault(settings?.config);
-    return {store, feed, own, settings, config, deadlines, google: fromGoogle, refreshing: Boolean(feed.refreshing || fromGoogle.refreshing),
-      events: [...feed.events, ...own.events, ...fromGoogle.events, ...anniversaryEvents({from, to}), ...deadlineEvents(deadlines, {from, to, settings: config.deadlines})]};
+    return {
+      store,
+      feed,
+      own,
+      settings,
+      config,
+      deadlines,
+      google: fromGoogle,
+      refreshing: Boolean(feed.refreshing || fromGoogle.refreshing),
+      events: [
+        ...feed.events,
+        ...own.events,
+        ...fromGoogle.events,
+        ...anniversaryEvents({from, to}),
+        ...deadlineEvents(deadlines, {from, to, settings: config.deadlines}),
+      ],
+    };
   }
 
   const handler = async (req, res, url) => {
     const p = url.pathname;
     const googleRoute = p === '/api/calendar/google' || p.startsWith('/api/calendar/google/');
-    if (p !== '/api/calendar/events' && p !== '/api/calendar/settings' && !p.startsWith('/api/calendar/entries') && !googleRoute) return false;
+    if (
+      p !== '/api/calendar/events' &&
+      p !== '/api/calendar/settings' &&
+      !p.startsWith('/api/calendar/entries') &&
+      !googleRoute
+    )
+      return false;
     try {
       // Google sends the owner back here without the site's cookies; this step only bounces the page.
-      if (p === '/api/calendar/google/callback') { await google.handle(req, res, url, null, {}); return true; }
+      if (p === '/api/calendar/google/callback') {
+        await google.handle(req, res, url, null, {});
+        return true;
+      }
       const access = await authorize(req, res).catch(() => null);
       if (!access) throw fail('로그인 후 일정을 볼 수 있습니다.', 401);
       if (!canManageHomeSettings(access)) throw fail('이 일정은 소유자만 볼 수 있습니다.', 403);
-      const store = access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token, clock});
+      const store =
+        access.mode === 'local'
+          ? local
+          : supabaseStore({authFetch, bearer, token: access.token, clock});
 
       if (googleRoute) {
-        const rowsFor = async () => { const now = clock(), from = now - 400 * DAY, to = now + 400 * DAY; return {rows: await store.list(new Date(from).toISOString(), new Date(to).toISOString()), from, to}; };
+        const rowsFor = async () => {
+          const now = clock(),
+            from = now - 400 * DAY,
+            to = now + 400 * DAY;
+          return {
+            rows: await store.list(new Date(from).toISOString(), new Date(to).toISOString()),
+            from,
+            to,
+          };
+        };
         await google.handle(req, res, url, access, {send, readBody: body, rowsFor});
         return true;
       }
@@ -327,21 +625,42 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
       if (p === '/api/calendar/events') {
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
         // Whole days, so the cached Google answer and the expanded feeds serve every load that day.
-        const today = Date.parse(new Date(clock()).toLocaleDateString('sv-SE', {timeZone: ZONE}) + 'T00:00:00+09:00');
-        const from = today - 400 * DAY, to = today + 401 * DAY;
+        const today = Date.parse(
+          new Date(clock()).toLocaleDateString('sv-SE', {timeZone: ZONE}) + 'T00:00:00+09:00',
+        );
+        const from = today - 400 * DAY,
+          to = today + 401 * DAY;
         // `?fast=1`: the page's first ask. It gets what is on hand now and asks again when `refreshing`.
         const wait = url.searchParams.get('fast') !== '1';
-        const {feed, own, settings, config, deadlines, events, store: used, google: fromGoogle, refreshing} = await eventsBetween(access, from, to, {wait});
+        const {
+          feed,
+          own,
+          settings,
+          config,
+          deadlines,
+          events,
+          store: used,
+          google: fromGoogle,
+          refreshing,
+        } = await eventsBetween(access, from, to, {wait});
         // Copy anything Google is missing, at most every ten minutes. Saving an event already updates
         // Google right away, so this check runs behind the answer instead of holding the page.
-        if (own.ready && fromGoogle.connected) { const sync = google.reconcileSoon(access, own.rows, from, to); if (sync) inBackground(sync); }
+        if (own.ready && fromGoogle.connected) {
+          const sync = google.reconcileSoon(access, own.rows, from, to);
+          if (sync) inBackground(sync);
+        }
         const {refreshing: _feedRefreshing, ...feedOut} = feed;
         send(res, 200, {
           ...feedOut,
           ...(refreshing ? {refreshing: true} : {}),
           events,
-          google: {connected: fromGoogle.connected, ...(fromGoogle.error ? {error: fromGoogle.error} : {})},
-          deadlines: deadlines ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule} : null,
+          google: {
+            connected: fromGoogle.connected,
+            ...(fromGoogle.error ? {error: fromGoogle.error} : {}),
+          },
+          deadlines: deadlines
+            ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule}
+            : null,
           store: own.ready ? {ready: true, tags: used.tags} : {ready: false, message: own.message},
           settings: {config, revision: settings?.revision ?? null},
         });
@@ -351,7 +670,12 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
       if (p === '/api/calendar/settings') {
         if (req.method === 'GET') {
           const row = await store.settings();
-          send(res, 200, {config: settingsOrDefault(row?.config), revision: row?.revision ?? null, defaults: DEFAULT_CALENDAR_SETTINGS, deadlineCatalog: deadlineCatalog(await loadDeadlines())});
+          send(res, 200, {
+            config: settingsOrDefault(row?.config),
+            revision: row?.revision ?? null,
+            defaults: DEFAULT_CALENDAR_SETTINGS,
+            deadlineCatalog: deadlineCatalog(await loadDeadlines()),
+          });
           return true;
         }
         if (req.method !== 'PUT') throw fail('허용되지 않은 요청입니다.', 405);
@@ -359,9 +683,15 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
         const config = validateCalendarSettings(input.config);
         const expected = input.expectedRevision ?? null;
         if (expected !== null && !UUID.test(expected)) throw fail('설정 버전을 확인해 주세요.');
-        const row = {id: 'site', config, revision: randomUUID(), updated_at: new Date(clock()).toISOString()};
+        const row = {
+          id: 'site',
+          config,
+          revision: randomUUID(),
+          updated_at: new Date(clock()).toISOString(),
+        };
         const saved = await store.saveSettings(expected, row);
-        if (!saved) throw fail('다른 창에서 캘린더 설정을 바꿨습니다. 새로고침 후 다시 저장해 주세요.', 409);
+        if (!saved)
+          throw fail('다른 창에서 캘린더 설정을 바꿨습니다. 새로고침 후 다시 저장해 주세요.', 409);
         send(res, 200, {config: saved.config, revision: saved.revision});
         return true;
       }
@@ -372,8 +702,17 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
         if (req.method !== 'POST') throw fail('허용되지 않은 요청입니다.', 405);
         const fields = validateEntry(await readJson(req, 12000));
         const stamp = new Date(clock()).toISOString();
-        const row = await store.create({id: randomUUID(), ...fields, revision: randomUUID(), created_at: stamp, updated_at: stamp});
-        send(res, 201, {event: rowToEvent(row), google: await within(google.afterWrite(access, row), 6000, 'later')});
+        const row = await store.create({
+          id: randomUUID(),
+          ...fields,
+          revision: randomUUID(),
+          created_at: stamp,
+          updated_at: stamp,
+        });
+        send(res, 201, {
+          event: rowToEvent(row),
+          google: await within(google.afterWrite(access, row), 6000, 'later'),
+        });
         return true;
       }
       if (!UUID.test(id)) throw fail('일정을 찾을 수 없습니다.', 404);
@@ -381,21 +720,37 @@ export function calendarRoutes({authorize, send, environment = {}, fetcher = fet
         const input = await readJson(req, 12000);
         if (!UUID.test(input.expectedRevision || '')) throw fail('일정 버전을 확인해 주세요.');
         const fields = validateEntry(input);
-        const row = await store.update(id, input.expectedRevision, {...fields, revision: randomUUID(), updated_at: new Date(clock()).toISOString()});
-        if (!row) throw (await store.exists(id)) ? fail('다른 창에서 이 일정을 바꿨습니다. 새로고침 후 다시 수정해 주세요.', 409) : fail('일정을 찾을 수 없습니다.', 404);
-        send(res, 200, {event: rowToEvent(row), google: await within(google.afterWrite(access, row), 6000, 'later')});
+        const row = await store.update(id, input.expectedRevision, {
+          ...fields,
+          revision: randomUUID(),
+          updated_at: new Date(clock()).toISOString(),
+        });
+        if (!row)
+          throw (await store.exists(id))
+            ? fail('다른 창에서 이 일정을 바꿨습니다. 새로고침 후 다시 수정해 주세요.', 409)
+            : fail('일정을 찾을 수 없습니다.', 404);
+        send(res, 200, {
+          event: rowToEvent(row),
+          google: await within(google.afterWrite(access, row), 6000, 'later'),
+        });
         return true;
       }
       if (req.method === 'DELETE') {
         const row = await store.remove(id);
         if (!row) throw fail('일정을 찾을 수 없습니다.', 404);
-        send(res, 200, {deleted: rowToEvent(row), google: await within(google.afterWrite(access, null, id), 6000, 'later')});
+        send(res, 200, {
+          deleted: rowToEvent(row),
+          google: await within(google.afterWrite(access, null, id), 6000, 'later'),
+        });
         return true;
       }
       throw fail('허용되지 않은 요청입니다.', 405);
     } catch (error) {
       if (!error.calendarMessage) console.error('calendar route failed', error);
-      send(res, error.status || 503, {error: error.calendarMessage || '일정을 처리하지 못했습니다.', ...(error.code ? {code: error.code} : {})});
+      send(res, error.status || 503, {
+        error: error.calendarMessage || '일정을 처리하지 못했습니다.',
+        ...(error.code ? {code: error.code} : {}),
+      });
       return true;
     }
   };

@@ -5,6 +5,8 @@ const REQUEST_CONTEXT = Symbol.for('@vercel/request-context');
 
 export function inBackground(promise) {
   const settled = Promise.resolve(promise).catch(() => {});
-  try { globalThis[REQUEST_CONTEXT]?.get?.()?.waitUntil?.(settled); } catch {}
+  try {
+    globalThis[REQUEST_CONTEXT]?.get?.()?.waitUntil?.(settled);
+  } catch {}
   return settled;
 }

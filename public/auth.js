@@ -8,15 +8,26 @@
     document.body.style.overflow = 'hidden';
     dialog.showModal();
   };
-  const close = () => { if (dialog?.open) dialog.close(); };
+  const close = () => {
+    if (dialog?.open) dialog.close();
+  };
   opener?.addEventListener('click', open);
-  dialog?.querySelectorAll('[data-contact-close]').forEach(button => button.addEventListener('click', close));
+  dialog
+    ?.querySelectorAll('[data-contact-close]')
+    .forEach(button => button.addEventListener('click', close));
   // Keep backdrop dismissal on browsers without the closedBy property.
-  if (dialog && !('closedBy' in dialog)) dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
-  });
+  if (dialog && !('closedBy' in dialog))
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left ||
+        event.clientX > bounds.right ||
+        event.clientY < bounds.top ||
+        event.clientY > bounds.bottom
+      )
+        close();
+    });
   dialog?.addEventListener('close', () => {
     document.body.style.overflow = previousOverflow;
     opener?.focus({preventScroll: true});
