@@ -173,7 +173,7 @@ export const homePage = ({
     `
 <div class="home">
   <header class="site-header home-header">${brand()}
-    ${siteSpaces({selectstarOnly, owner: manageHome, signedOut: !authenticated, poses: true, access})}
+    ${siteSpaces({selectstarOnly, owner: manageHome, signedOut: !authenticated, poses: true})}
     <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? profileMenu(access) + logoutButton() : loginButton()}</nav>
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
@@ -302,7 +302,7 @@ export const loginButton = (href = '/login') =>
 const spaceOf = back =>
   back === '/personal' ? 'personal' : back === '/paper' ? 'paper' : back === '/work' ? 'work' : '';
 function siteBar(current, access, actions) {
-  return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access), owner: canManageHomeSettings(access), signedOut: !access, access})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
+  return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access), owner: canManageHomeSettings(access), signedOut: !access})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
 }
 function privateHeader(back = '/', section = '', access = null) {
   return siteBar(

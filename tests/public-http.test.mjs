@@ -166,3 +166,24 @@ test('unauthorized Work resources remain uncached and outside public files', asy
     }
   }
 });
+
+test('every dropdown destination sends a signed-out visitor to sign in, not a 404', async () => {
+  for (const route of [
+    '/work/app/index.html',
+    '/work/team-resources',
+    '/work/expenses/',
+    '/work/council',
+    '/paper',
+  ]) {
+    const {response} = await get(route);
+    assert.equal(response.status, 303, `${route} redirects`);
+    assert.equal(
+      response.headers.get('location'),
+      '/login?next=' + encodeURIComponent(route),
+      `${route} returns after sign-in`,
+    );
+  }
+  const {response, text} = await get('/personal/markdown');
+  assert.equal(response.status, 401);
+  assert.match(text, /href="\/login\?next=%2Fpersonal%2Fmarkdown"/);
+});

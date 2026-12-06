@@ -1,4 +1,3 @@
-import {canAccessMarkdown, canViewCouncil} from '../server/policy.mjs';
 const spaces = {
   work: {href: '/work', label: 'Work 홈', icon: 'briefcase-business'},
   paper: {href: '/paper', label: 'Paper 홈', icon: 'book-open'},
@@ -27,31 +26,30 @@ const SITE_SPACES = [
 ];
 
 // Each space's dropdown: the pages its home shows as cards, in the same order, kept to
-// what this visitor can really open (signedIn: needs any account; can: a policy check).
+// every visitor sees them all; a page that needs an account asks for a sign-in when opened.
 const SPACE_MENUS = {
   work: [
-    {id: 'journal', href: '/work/app/index.html', title: '연구일지', signedIn: true},
-    {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스', signedIn: true},
+    {id: 'journal', href: '/work/app/index.html', title: '연구일지'},
+    {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스'},
     {id: 'demos', href: '/work/demos', title: '데모'},
-    {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역', signedIn: true},
-    {id: 'council', href: '/work/council', title: '노사협의회', can: canViewCouncil},
+    {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역'},
+    {id: 'council', href: '/work/council', title: '노사협의회'},
   ],
   // Paper is one page with hash routes (public/paper.js restoreRoute); names as on its landing cards.
   paper: [
-    {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비', signedIn: true},
-    {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비', signedIn: true},
+    {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비'},
+    {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비'},
     {
       id: 'paper-deadlines',
       href: '/paper#deadlines',
       title: 'AI 컨퍼런스 데드라인',
-      signedIn: true,
     },
-    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브', signedIn: true},
+    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브'},
   ],
   personal: [
     {id: 'travel', href: '/personal/travel', title: '여행의 흔적'},
     {id: 'gallery', href: '/personal/gallery', title: '갤러리'},
-    {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터', can: canAccessMarkdown},
+    {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터'},
     // The home mascot still puts on its Resume pose when this link is pointed at.
     {id: 'resume', href: '/resume', title: 'Resume', pose: 'resume-hover.webp'},
   ],
@@ -74,7 +72,6 @@ export function siteSpaces({
   owner = false,
   signedOut = false,
   poses = false,
-  access = null,
 } = {}) {
   const spaces = SITE_SPACES.filter(s =>
     s.id === 'paper' || s.id === 'calendar'
@@ -85,9 +82,8 @@ export function siteSpaces({
   );
   const pose = s => (poses && s.pose ? ` data-pose="/mascot/${s.pose}"` : '');
   const item = s => {
-    const all = SPACE_MENUS[s.id] || [];
-    const menu = all.filter(m => (m.can ? m.can(access) : !(m.signedIn && signedOut)));
-    const inside = all.some(m => m.id === current);
+    const menu = SPACE_MENUS[s.id] || [];
+    const inside = menu.some(m => m.id === current);
     // The space you are in reads as the page; when one of its own pages is open, that
     // page is the page and the space only says you are inside it.
     const mark = s.id === current ? ' aria-current="page"' : inside ? ' aria-current="true"' : '';

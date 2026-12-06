@@ -255,7 +255,7 @@ test('Paper choice screen no longer shows the navigation hint', async () => {
   assert.equal((await source('public/paper.js')).includes('작업을 선택하면'), false);
 });
 
-// Space dropdowns: each top-level space lists its own pages, only those this visitor can open.
+// Space dropdowns: each top-level space lists its own pages, the same for every visitor.
 const menus = html => {
   const d = new JSDOM(html).window.document;
   return Object.fromEntries(
@@ -265,37 +265,28 @@ const menus = html => {
     ]),
   );
 };
-test('space dropdowns list only the pages each visitor can open', () => {
+test('space dropdowns list the same pages for every visitor, signed in or not', () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true},
     editor = {role: 'editor', mode: 'supabase'},
     reader = {role: 'selectstar_reader', mode: 'supabase'};
-  const work = ['/work/app/index.html', '/work/team-resources', '/work/demos', '/work/expenses/'];
-  const paper = ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'];
-  assert.deepEqual(menus(personalPage(owner)), {
-    '/today': [],
-    '/calendar': [],
-    '/work': [...work, '/work/council'],
-    '/paper': paper,
+  const all = {
+    '/work': [
+      '/work/app/index.html',
+      '/work/team-resources',
+      '/work/demos',
+      '/work/expenses/',
+      '/work/council',
+    ],
+    '/paper': ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'],
     '/personal': ['/personal/travel', '/personal/gallery', '/personal/markdown', '/resume'],
-  });
-  assert.deepEqual(menus(personalPage(editor)), {
-    '/calendar': [],
-    '/work': work,
-    '/paper': paper,
-    '/personal': ['/personal/travel', '/personal/gallery', '/resume'],
-  });
-  assert.deepEqual(menus(personalPage(reader)), {
-    '/work': work,
-    '/personal': ['/personal/travel', '/personal/gallery', '/resume'],
-  });
-  // Signed out: only what opens without an account (the demos, Personal's public pages).
-  assert.deepEqual(menus(personalPage(null)), {
-    '/today': [],
-    '/calendar': [],
-    '/work': ['/work/demos'],
-    '/paper': [], // Paper asks for an account first, so none of its views is listed.
-    '/personal': ['/personal/travel', '/personal/gallery', '/resume'],
-  });
+  };
+  // Pages that need an account ask for a sign-in when opened; the menu hides nothing.
+  assert.deepEqual(menus(personalPage(owner)), {'/today': [], '/calendar': [], ...all});
+  assert.deepEqual(menus(personalPage(editor)), {'/calendar': [], ...all});
+  // The company reader still has no Paper or Calendar space at all.
+  const {'/paper': _paper, ...withoutPaper} = all;
+  assert.deepEqual(menus(personalPage(reader)), withoutPaper);
+  assert.deepEqual(menus(personalPage(null)), {'/today': [], '/calendar': [], ...all});
   // A space without pages of its own gets no dropdown at all.
   const d = new JSDOM(personalPage(owner)).window.document;
   for (const href of ['/today', '/calendar'])
@@ -338,10 +329,13 @@ test('Resume sits under Personal, keeps /resume and marks Personal as the space'
   );
   assert.equal(resume.getAttribute('aria-current'), 'page');
   assert.equal(d.querySelectorAll('[aria-current="page"]').length, 1);
-  // Personal's subpages work the same way, even one the visitor may not open (Markdown, signed out).
+  // Personal's subpages work the same way.
   const md = new JSDOM(siteSpaces({current: 'markdown', signedOut: true})).window.document;
   assert.equal(md.querySelector('a[href="/personal"]').getAttribute('aria-current'), 'true');
-  assert.equal(md.querySelector('a[href="/personal/markdown"]'), null);
+  assert.equal(
+    md.querySelector('a[href="/personal/markdown"]').getAttribute('aria-current'),
+    'page',
+  );
   // The home mascot keeps its Resume pose, now on the link inside Personal.
   const home = new JSDOM(siteSpaces({poses: true})).window.document;
   assert.equal(
