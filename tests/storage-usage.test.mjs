@@ -159,13 +159,26 @@ test('the owner gets grouped Supabase usage and Vercel data without the token le
     'prj_onXCukLwPn1KNbR7k80FngNT2Ibu',
   );
 
-  // Cached: a second open makes no new upstream calls.
-  const usageCalls = () =>
-    calls.filter(c => c.url.hostname === 'api.vercel.com' || c.url.pathname.includes('/rpc/'))
-      .length;
-  const before = usageCalls();
+  // Supabase is cached; Vercel had a failing part, so it is asked again instead of cached.
+  const count = pred => calls.filter(pred).length;
+  const rpc = c => c.url.pathname.includes('/rpc/');
+  const vercel = c => c.url.hostname === 'api.vercel.com';
+  const [rpcBefore, vercelBefore] = [count(rpc), count(vercel)];
   assert.equal((await request('/api/settings/storage', 'owner')).status, 200);
-  assert.equal(usageCalls(), before, 'a second open within 10 minutes is served from cache');
+  assert.equal(count(rpc), rpcBefore, 'Supabase is served from cache within 10 minutes');
+  assert.equal(count(vercel), vercelBefore + 2, 'a partly failed Vercel result is not cached');
+});
+
+test('concurrent opens share one upstream load, and a complete Vercel result is cached', async () => {
+  const {request, calls} = fixture({VERCEL_TOKEN: SECRET});
+  const rpc = () => calls.filter(c => c.url.pathname.includes('/rpc/')).length;
+  const results = await Promise.all([1, 2, 3].map(() => request('/api/settings/storage', 'owner')));
+  assert.deepEqual(
+    results.map(r => r.status),
+    [200, 200, 200],
+  );
+  assert.equal(rpc(), 1, 'three simultaneous requests make one Supabase call');
+  assert.equal(calls.filter(c => c.url.hostname === 'api.vercel.com').length, 2);
 });
 
 test('without VERCEL_TOKEN the Vercel card says so and Supabase still works', async () => {
@@ -239,6 +252,17 @@ test('billing rows are summed by service and unit', () => {
   assert.equal(summary.length, 2);
 });
 
+test('credits and discounts keep their sign in the charge summary', () => {
+  const rows = [
+    {ServiceName: 'Pro Plan', ConsumedQuantity: '1', ConsumedUnit: 'Months', BilledCost: '20'},
+    {ServiceName: 'Pro Plan', ConsumedQuantity: '0', ConsumedUnit: 'Months', BilledCost: '-20'},
+    {ServiceName: 'Credit', ConsumedQuantity: 'x', ConsumedUnit: '', BilledCost: '-5.5'},
+  ];
+  const summary = summarizeCharges(rows.map(r => JSON.stringify(r)).join('\n'));
+  assert.equal(summary.find(i => i.name === 'Pro Plan').cost, 0);
+  assert.equal(summary.find(i => i.name === 'Credit').cost, -5.5);
+});
+
 const source = f => readFile(new URL('../public/' + f, import.meta.url), 'utf8');
 async function settingsWindow(html, hash, fetchImpl) {
   const w = new JSDOM(html, {
@@ -286,6 +310,12 @@ test('the usage panel formats sizes, groups by feature and keeps a failed source
     assert.equal(formatBytes(150 * 1024 ** 2), '150 MB');
     assert.equal(formatBytes(8 * 1024 ** 3), '8.0 GB');
     assert.equal(formatBytes(-1), '0 B');
+    const {quantityText} = w.StorageUsage;
+    assert.equal(quantityText(0.04, 'GB-Hrs'), '0.04 GB-Hrs');
+    assert.equal(quantityText(12.3456, 'Hours'), '12.35 Hours');
+    assert.equal(quantityText(1500, 'Invocations'), '1,500 Invocations');
+    assert.equal(quantityText(1.5, 'GB'), '1.5 GB');
+    assert.equal(quantityText(0.001, 'GB'), '1.0 MB');
     assert.equal(percent(40, 500), '8.0%');
     assert.equal(percent(1, 1e6), '<0.1%');
     assert.equal(d.querySelector('#storage').hidden, false);

@@ -75,7 +75,8 @@ export const tableFeature = name =>
   'other';
 const featureLabel = id => FEATURES.find(f => f.id === id).label;
 
-const num = value => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
+const signed = value => (Number.isFinite(Number(value)) ? Number(value) : 0);
+const num = value => Math.max(0, signed(value));
 
 /** Groups table sizes by feature, keeping every feature (empty ones too) in a fixed order. */
 export function groupTables(tables) {
@@ -184,8 +185,8 @@ export function summarizeCharges(jsonl) {
     const unit = String(row.ConsumedUnit || '').slice(0, 40);
     const key = name + '\u0000' + unit;
     const item = services.get(key) || {name, unit, quantity: 0, cost: 0};
-    item.quantity += num(row.ConsumedQuantity);
-    item.cost += num(row.BilledCost);
+    item.quantity += signed(row.ConsumedQuantity);
+    item.cost += signed(row.BilledCost); // credits and discounts are negative
     services.set(key, item);
   }
   return [...services.values()].sort((a, b) => b.cost - a.cost || b.quantity - a.quantity);
@@ -252,13 +253,25 @@ export function storageUsageRoutes({
   clock,
 }) {
   const cache = new Map(); // source -> {at, value}
-  const cached = async (key, refresh, load) => {
+  const running = new Map(); // source -> in-flight promise, shared by concurrent requests
+  // A load that throws is never cached; `keep` also lets a partial result skip the cache.
+  const cached = (key, refresh, load, keep = () => true) => {
     const hit = cache.get(key);
     const age = hit ? clock() - hit.at : Infinity;
-    if (hit && (age < MIN_REFRESH_MS || (!refresh && age < CACHE_MS))) return hit.value;
-    const value = await load();
-    cache.set(key, {at: clock(), value});
-    return value;
+    if (hit && (age < MIN_REFRESH_MS || (!refresh && age < CACHE_MS)))
+      return Promise.resolve(hit.value);
+    if (running.has(key)) return running.get(key);
+    const promise = (async () => {
+      try {
+        const value = await load();
+        if (keep(value)) cache.set(key, {at: clock(), value});
+        return value;
+      } finally {
+        running.delete(key);
+      }
+    })();
+    running.set(key, promise);
+    return promise;
   };
   // One source failing must not hide the others: each becomes {ok:false, error}.
   const settle = async load => {
@@ -290,7 +303,14 @@ export function storageUsageRoutes({
       const refresh = url.searchParams.get('refresh') === '1';
       const [db, vercel, bundle] = await Promise.all([
         settle(() => cached('supabase', refresh, () => supabase(access))),
-        settle(() => cached('vercel', refresh, () => vercelUsage({environment, fetcher, clock}))),
+        settle(() =>
+          cached(
+            'vercel',
+            refresh,
+            () => vercelUsage({environment, fetcher, clock}),
+            v => !v.configured || (v.deployments.ok && v.usage.ok),
+          ),
+        ),
         settle(() => cached('bundle', refresh, () => bundleUsage(rootDir))),
       ]);
       send(res, 200, {supabase: db, vercel, bundle, checkedAt: new Date(clock()).toISOString()});

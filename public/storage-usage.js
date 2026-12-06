@@ -24,6 +24,20 @@
     return (value > 0 && value < 0.1 ? '<0.1' : value.toFixed(value >= 10 ? 0 : 1)) + '%';
   }
   const numberText = n => Math.round(Number(n) || 0).toLocaleString('ko-KR');
+  /** Usage quantities keep up to 2 decimals: 0.004 GB-Hrs must not read as 0. */
+  const decimalText = n => (Number(n) || 0).toLocaleString('ko-KR', {maximumFractionDigits: 2});
+  const BYTE_UNITS = {B: 0, KB: 1, MB: 2, GB: 3, TB: 4, BYTE: 0, BYTES: 0};
+  /** "GB"/"Bytes" quantities are shown through formatBytes, everything else as a plain number. */
+  function quantityText(quantity, unit) {
+    const power =
+      BYTE_UNITS[
+        String(unit || '')
+          .trim()
+          .toUpperCase()
+      ];
+    if (power !== undefined) return formatBytes(quantity * 1024 ** power);
+    return (decimalText(quantity) + ' ' + (unit || '')).trim();
+  }
   const bar = (part, whole, label) =>
     '<span class="storage-bar" role="img" aria-label="' +
     esc(label) +
@@ -209,14 +223,10 @@
                       '<tr><td>' +
                       esc(x.name) +
                       '</td><td>' +
-                      esc(
-                        (x.unit && /byte/i.test(x.unit)
-                          ? formatBytes(x.quantity)
-                          : numberText(x.quantity) + ' ' + x.unit
-                        ).trim(),
-                      ) +
-                      '</td><td>$' +
-                      x.cost.toFixed(2) +
+                      esc(quantityText(x.quantity, x.unit)) +
+                      '</td><td>' +
+                      (x.cost < 0 ? '-$' : '$') +
+                      Math.abs(x.cost).toFixed(2) +
                       '</td></tr>',
                   )
                   .join('') +
@@ -268,5 +278,5 @@
     window.addEventListener('hashchange', openIfShown);
     openIfShown();
   }
-  window.StorageUsage = {formatBytes, percent, render};
+  window.StorageUsage = {formatBytes, percent, quantityText, render};
 })();
