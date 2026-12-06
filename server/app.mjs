@@ -45,18 +45,32 @@ export function createHandler({
 } = {}) {
   const send = createSend({clock});
   const {redirect, page, serveFile} = createResponders(send);
-  const body = readBody;
   const auth = createAuth({environment, fetcher, clock, localPreview, send, redirect});
   const {authorize, authorizeOutsideSelectstar, authFetch, bearer} = auth;
   // What most route groups need. Paper, settings and travel refuse Selectstar-only accounts.
-  const shared = {authorize, authFetch, bearer, send, body, redirect, rootDir, environment};
+  const shared = {
+    authorize,
+    authFetch,
+    bearer,
+    send,
+    body: readBody,
+    redirect,
+    rootDir,
+    environment,
+  };
   const outsideSelectstar = {...shared, authorize: authorizeOutsideSelectstar};
 
   const calendar = calendarRoutes({...shared, fetcher, clock});
   const routes = [
     auth.handleAuth,
     pageRoutes({...shared, page, calendar, fetcher, clock}),
-    researchJournalRoutes({...shared, serveFile, ...auth}),
+    researchJournalRoutes({
+      ...shared,
+      serveFile,
+      preview: auth.preview,
+      localToken: auth.localToken,
+      setCookie: auth.setCookie,
+    }),
     calendar,
     todayRoutes({...shared, clock, calendar}),
     paperRoutes({...outsideSelectstar, fetcher}),

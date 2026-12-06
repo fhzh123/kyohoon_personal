@@ -3,7 +3,8 @@
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {isSelectstarReader, canManageHomeSettings, canAccessMarkdown} from './policy.mjs';
-import {HTML, METHOD_NOT_ALLOWED, JSON_TYPE, isRead} from './http.mjs';
+import {METHOD_NOT_ALLOWED, JSON_TYPE, isRead} from './http.mjs';
+import {kstDay} from './today/routes.mjs';
 import {loadHomeWeather, fetchSeoulForecast} from './home-weather.mjs';
 import {nextPersonalPlan, planMessage, planShortMessage} from './home-plan.mjs';
 import {
@@ -140,7 +141,7 @@ export function pageRoutes({
     if (!access) return send(res, 401, {error: '로그인 후 볼 수 있습니다.'});
     if (!canManageHomeSettings(access)) return send(res, 403, {error: '소유자만 볼 수 있습니다.'});
     const now = clock(),
-      date = new Date(now).toLocaleDateString('sv-SE', {timeZone: 'Asia/Seoul'});
+      date = kstDay(now);
     const start = Date.parse(date + 'T00:00:00+09:00');
     const schedule = await calendar.eventsBetween(access, start, start + 2 * DAY).catch(() => null);
     if (!schedule) return send(res, 503, {error: '일정을 불러올 수 없습니다.'});

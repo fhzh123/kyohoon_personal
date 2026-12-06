@@ -5,8 +5,9 @@ import {readFile, writeFile, rename, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {safeRelativePath, validState, isSelectstarReader} from './policy.mjs';
-import {HTML, MIME, METHOD_NOT_ALLOWED, isRead, contentVersion} from './http.mjs';
+import {HTML, MIME, METHOD_NOT_ALLOWED, NOT_FOUND, isRead, contentVersion} from './http.mjs';
 import {withWorkSiteBar} from '../views/pages.mjs';
+import {versionAssetLinks} from './assets.mjs';
 
 const CONFLICT = '다른 변경이 먼저 저장되었습니다.';
 
@@ -102,7 +103,9 @@ export function researchJournalRoutes({
   async function journalPage(req, res, access, authTiming) {
     const dataStart = performance.now();
     const [html, value] = await Promise.all([
-      readFile(path.join(rootDir, 'work/app/index.html'), 'utf8').then(versionAssets),
+      readFile(path.join(rootDir, 'work/app/index.html'), 'utf8')
+        .then(versionAssets)
+        .then(versionAssetLinks),
       bootstrapEnvelope(access),
     ]);
     // Escape script delimiters before embedding confidential JSON in an authorized response.
@@ -116,6 +119,8 @@ export function researchJournalRoutes({
     );
     const dataTiming = `data;dur=${(performance.now() - dataStart).toFixed(1)}`;
     res.setHeader('Server-Timing', `${authTiming}, ${dataTiming}`);
+    // Links were versioned above, before the (large) data went in; send need not scan it again.
+    res.assetsVersioned = true;
     return send(res, 200, req.method === 'HEAD' ? '' : document, HTML);
   }
 
@@ -178,7 +183,7 @@ export function researchJournalRoutes({
   async function attachment(req, res, access, relative) {
     if (access.mode === 'local') return serveFile(req, res, privateFile('assets'), relative);
     const safe = safeRelativePath(relative);
-    if (!safe) return send(res, 404, {error: '찾을 수 없습니다.'});
+    if (!safe) return send(res, 404, NOT_FOUND);
     const objectPath = safe.split('/').map(encodeURIComponent).join('/');
     const result = await authFetch(
       `/storage/v1/object/authenticated/work-attachments/research/${objectPath}`,
@@ -192,7 +197,7 @@ export function researchJournalRoutes({
   /** Opens the local copy without signing in (development only). */
   async function localPreview(req, res) {
     if (req.method !== 'GET') return send(res, 405, METHOD_NOT_ALLOWED);
-    if (!preview(req)) return send(res, 404, {error: '찾을 수 없습니다.'});
+    if (!preview(req)) return send(res, 404, NOT_FOUND);
     try {
       await localEnvelope();
     } catch {

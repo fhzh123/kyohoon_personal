@@ -9,6 +9,7 @@ import {pipeline} from 'node:stream/promises';
 import {safeRelativePath} from './policy.mjs';
 import {IDLE_MS} from './idle-session.mjs';
 import {asset, versionAssetLinks} from './assets.mjs';
+export {contentVersion} from './assets.mjs';
 
 export const HTML = 'text/html; charset=utf-8';
 export const JSON_TYPE = 'application/json; charset=utf-8';
@@ -32,7 +33,7 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'same-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
-const NOT_FOUND = {error: '찾을 수 없습니다.'};
+export const NOT_FOUND = {error: '찾을 수 없습니다.'};
 export const METHOD_NOT_ALLOWED = {error: '허용되지 않은 요청입니다.'};
 
 export const isRead = req => req.method === 'GET' || req.method === 'HEAD';
@@ -47,7 +48,8 @@ export function createSend({clock}) {
     if (contentType.startsWith('text/html') && value) {
       if (status === 200 && res.siteSession)
         value = withSessionScript(value, res.siteSession, clock(), extras['Content-Encoding']);
-      if (!extras['Content-Encoding'] && (typeof value === 'string' || Buffer.isBuffer(value)))
+      const text = typeof value === 'string' || Buffer.isBuffer(value);
+      if (text && !extras['Content-Encoding'] && !res.assetsVersioned)
         value = versionAssetLinks(String(value));
     }
     res.writeHead(status, {
@@ -163,5 +165,3 @@ export function secureEqual(a, b) {
   const right = Buffer.from(b || '');
   return left.length === right.length && timingSafeEqual(left, right);
 }
-
-export const contentVersion = data => createHash('sha256').update(data).digest('hex').slice(0, 12);

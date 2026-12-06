@@ -305,7 +305,6 @@ export function createAuth({environment, fetcher, clock, localPreview, send, red
   }
 
   return {
-    configured,
     preview,
     localToken,
     authFetch,

@@ -9,6 +9,9 @@ import {fileURLToPath} from 'node:url';
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
 const cache = new Map(); // path -> {modified, url}
 
+/** Short content hash used in ?v= (also by the research journal's own files). */
+export const contentVersion = data => createHash('sha256').update(data).digest('hex').slice(0, 12);
+
 // A deployment's files never change, so Vercel hashes each one once; the local server checks the
 // modified time so an edit shows up on the next reload.
 const DEPLOYED = Boolean(process.env.VERCEL);
@@ -26,8 +29,7 @@ export function asset(urlPath) {
     return urlPath; // A missing file keeps its plain address; the build checks required files.
   }
   if (known?.modified === modified) return known.url;
-  const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12);
-  const url = `${urlPath}?v=${hash}`;
+  const url = `${urlPath}?v=${contentVersion(readFileSync(file))}`;
   cache.set(urlPath, {modified, url});
   return url;
 }
