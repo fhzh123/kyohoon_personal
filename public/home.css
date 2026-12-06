@@ -92,13 +92,13 @@ html[data-theme] .home-header .wordmark {
   align-items: center;
   gap: clamp(18px, 2.8vw, 37px);
 }
-.home-spaces a {
+.home-spaces .space-item > a {
   padding-block: 10px;
   color: var(--desk-muted);
   font-size: 0.9375rem;
   font-weight: 600;
 }
-.home-spaces a:is(:hover, :focus-visible) {
+.home-spaces .space-item:is(:hover, :has(:focus-visible)) > a {
   color: var(--desk-blue);
 }
 
@@ -535,17 +535,10 @@ html[data-home-motion='on'] .is-poked .home-pose {
   .home-spaces::-webkit-scrollbar {
     display: none;
   }
-  .home-spaces a {
+  .home-spaces .space-item > a {
     flex: none;
   }
-  /* The owner also sees Today: six names fit by tightening the gaps before anything scrolls. */
-  .home-spaces:has(> a:nth-child(6)) {
-    gap: 8px;
-  }
-  .home-spaces:has(> a:nth-child(6)) a {
-    font-size: 0.8125rem;
-  }
-  .home-spaces a {
+  .home-spaces .space-item > a {
     min-height: 42px;
     display: grid;
     align-items: center;

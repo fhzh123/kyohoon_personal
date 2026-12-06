@@ -3,7 +3,19 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {JSDOM} from 'jsdom';
-import {workPage, demosPage, personalPage, loginPage, withWorkSiteBar} from '../views/pages.mjs';
+import {
+  homePage,
+  workPage,
+  demosPage,
+  personalPage,
+  markdownPage,
+  loginPage,
+  withWorkSiteBar,
+} from '../views/pages.mjs';
+import {siteSpaces, siteMenuId} from '../views/navigation.mjs';
+import {calendarPage} from '../views/calendar.mjs';
+import {todayPage} from '../views/today.mjs';
+import {galleryPage} from '../views/gallery.mjs';
 import {paperPage} from '../views/paper.mjs';
 import {settingsPage} from '../views/settings.mjs';
 import {travelPage} from '../views/travel.mjs';
@@ -47,15 +59,14 @@ const bar = (html, current, {selectstarOnly = false, owner = false, signedOut = 
     ...(selectstarOnly ? [] : ['/calendar']),
     '/work',
     ...(selectstarOnly ? [] : ['/paper']),
-    '/resume',
     '/personal',
   ];
   assert.deepEqual(
-    [...header.querySelectorAll('.home-spaces a')].map(a => a.getAttribute('href')),
+    [...header.querySelectorAll('.home-spaces .space-item > a')].map(a => a.getAttribute('href')),
     expected,
   );
   assert.deepEqual(
-    [...header.querySelectorAll('.home-spaces a[aria-current="page"]')].map(a =>
+    [...header.querySelectorAll('.home-spaces .space-item > a[aria-current]')].map(a =>
       a.getAttribute('href'),
     ),
     current ? [current] : [],
@@ -98,13 +109,19 @@ test('Work tool pages open with the site menu bar above their sidebar shell', as
       site = d.querySelector('.ws-site');
     assert.ok(site?.nextElementSibling?.matches('.ws-app'), name);
     assert.equal(
-      site.querySelector('.home-spaces a[aria-current="page"]')?.getAttribute('href'),
+      site.querySelector('.home-spaces .space-item > a[aria-current]')?.getAttribute('href'),
       '/work',
       name,
     );
+    // The demos page is itself one of Selectstar's pages, marked inside its dropdown.
+    assert.equal(
+      site.querySelector('.space-menu a[aria-current="page"]')?.getAttribute('href') ?? null,
+      name === '/work/demos' ? '/work/demos' : null,
+      name,
+    );
     assert.deepEqual(
-      [...site.querySelectorAll('.home-spaces a')].map(a => a.getAttribute('href')),
-      ['/today', '/calendar', '/work', '/paper', '/resume', '/personal'],
+      [...site.querySelectorAll('.home-spaces .space-item > a')].map(a => a.getAttribute('href')),
+      ['/today', '/calendar', '/work', '/paper', '/personal'],
       name,
     );
     assert.ok(site.querySelector('form[action="/api/auth/logout"]'), name);
@@ -115,8 +132,10 @@ test('Work tool pages open with the site menu bar above their sidebar shell', as
   const readerBar = new JSDOM(withWorkSiteBar(await source('work/expenses/index.html'), reader))
     .window.document;
   assert.deepEqual(
-    [...readerBar.querySelectorAll('.ws-site .home-spaces a')].map(a => a.getAttribute('href')),
-    ['/work', '/resume', '/personal'],
+    [...readerBar.querySelectorAll('.ws-site .home-spaces .space-item > a')].map(a =>
+      a.getAttribute('href'),
+    ),
+    ['/work', '/personal'],
   );
   // Signed-out visitors (the public demos page) get a log in button that comes back here.
   assert.ok(
@@ -126,11 +145,15 @@ test('Work tool pages open with the site menu bar above their sidebar shell', as
   );
 });
 test('Settings marks the space it was opened from, only for safe same-origin paths', async () => {
-  for (const [path, expected] of [
-    ['/work/app/index.html', '/work'],
-    ['/paper#review', '/paper'],
-    ['/personal/travel', '/personal'],
-    ['/resume', null],
+  // A space's home marks it as the page; one of its pages (Resume is Personal's) as inside it.
+  for (const [path, expected, mark] of [
+    ['/work', '/work', 'page'],
+    ['/work/app/index.html', '/work', 'true'],
+    ['/paper#review', '/paper', 'page'],
+    ['/personal/', '/personal', 'page'],
+    ['/personal/travel', '/personal', 'true'],
+    ['/resume', '/personal', 'true'],
+    ['/resume/extra', null],
     ['https://outside.invalid/work', null],
     ['//outside.invalid/paper', null],
   ]) {
@@ -139,9 +162,11 @@ test('Settings marks the space it was opened from, only for safe same-origin pat
       runScripts: 'outside-only',
     }).window;
     w.eval(await source('public/space-navigation.js'));
-    assert.equal(
-      w.document.querySelector('.home-spaces a[aria-current="page"]')?.getAttribute('href') || null,
-      expected,
+    const marked = [...w.document.querySelectorAll('.home-spaces a[aria-current]')];
+    assert.deepEqual(
+      marked.map(a => [a.getAttribute('href'), a.getAttribute('aria-current')]),
+      expected ? [[expected, mark]] : [],
+      path,
     );
     w.close();
   }
@@ -198,6 +223,10 @@ const paperLanding = async access => {
       status: [...d.querySelectorAll('#paper-app .space-status')].map(n => n.textContent.trim()),
       text: d.getElementById('paper-app').textContent,
       inHero: !!d.querySelector('.space-hero > div > .space-status'),
+      cards: [...d.querySelectorAll('#paper-app .space-cards .space-card')].map(c => [
+        '/paper#' + c.dataset.action.replace(/^choose-/, ''),
+        c.querySelector('.space-card-name').textContent,
+      ]),
     };
   w.close();
   return out;
@@ -224,4 +253,211 @@ test('Paper choice screen no longer shows the navigation hint', async () => {
   assert.ok(paper.text.includes('논문 리뷰 준비'));
   assert.equal(paper.text.includes('작업을 선택하면 해당 화면으로 이동합니다.'), false);
   assert.equal((await source('public/paper.js')).includes('작업을 선택하면'), false);
+});
+
+// Space dropdowns: each top-level space lists its own pages, the same for every visitor.
+const menus = html => {
+  const d = new JSDOM(html).window.document;
+  return Object.fromEntries(
+    [...d.querySelectorAll('.home-spaces .space-item')].map(item => [
+      item.querySelector(':scope > a').getAttribute('href'),
+      [...item.querySelectorAll('.space-menu a')].map(a => a.getAttribute('href')),
+    ]),
+  );
+};
+test('space dropdowns list the same pages for every visitor, signed in or not', () => {
+  const owner = {role: 'editor', mode: 'supabase', isOwner: true},
+    editor = {role: 'editor', mode: 'supabase'},
+    reader = {role: 'selectstar_reader', mode: 'supabase'};
+  const all = {
+    '/work': [
+      '/work/app/index.html',
+      '/work/team-resources',
+      '/work/demos',
+      '/work/expenses/',
+      '/work/council',
+    ],
+    '/paper': ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'],
+    '/personal': ['/personal/travel', '/personal/gallery', '/personal/markdown', '/resume'],
+  };
+  // Pages that need an account ask for a sign-in when opened; the menu hides nothing.
+  assert.deepEqual(menus(personalPage(owner)), {'/today': [], '/calendar': [], ...all});
+  assert.deepEqual(menus(personalPage(editor)), {'/calendar': [], ...all});
+  // The company reader still has no Paper or Calendar space at all.
+  const {'/paper': _paper, ...withoutPaper} = all;
+  assert.deepEqual(menus(personalPage(reader)), withoutPaper);
+  assert.deepEqual(menus(personalPage(null)), {'/today': [], '/calendar': [], ...all});
+  // A space without pages of its own gets no dropdown at all.
+  const d = new JSDOM(personalPage(owner)).window.document;
+  for (const href of ['/today', '/calendar'])
+    assert.equal(d.querySelector(`.space-item > a[href="${href}"]`).nextElementSibling, null);
+});
+test("each dropdown matches its space's home cards for the owner", () => {
+  const owner = {role: 'editor', mode: 'supabase', isOwner: true};
+  const cards = html =>
+    [...new JSDOM(html).window.document.querySelectorAll('.space-cards a.space-card')].map(a =>
+      a.getAttribute('href'),
+    );
+  assert.deepEqual(menus(personalPage(owner))['/personal'], cards(personalPage(owner)));
+  assert.deepEqual(menus(workPage(owner))['/work'], cards(workPage(owner)));
+});
+test("Paper's dropdown opens its views by hash, named and ordered as its landing cards", async () => {
+  const owner = {role: 'editor', mode: 'supabase', isOwner: true};
+  const d = new JSDOM(paperPage(owner)).window.document;
+  const links = [...d.querySelectorAll('.has-menu[data-space="paper"] .space-menu a')].map(a => [
+    a.getAttribute('href'),
+    a.textContent,
+  ]);
+  assert.deepEqual(links, (await paperLanding(owner)).cards);
+  // On Paper itself Paper is the current space; the hash views are not pages of their own.
+  assert.equal(siteMenuId('/paper'), 'paper');
+  assert.equal(
+    d.querySelector('.space-item > a[href="/paper"]').getAttribute('aria-current'),
+    'page',
+  );
+  assert.equal(d.querySelector('.space-menu a[aria-current]'), null);
+});
+test('Resume sits under Personal, keeps /resume and marks Personal as the space', () => {
+  assert.equal(siteMenuId('/resume'), 'resume');
+  assert.equal(siteMenuId('/work/expenses/index.html'), 'expenses');
+  assert.equal(siteMenuId('/personal/'), 'personal');
+  const d = new JSDOM(siteSpaces({current: 'resume', signedOut: true})).window.document;
+  assert.equal(d.querySelector('.space-item > a[href="/resume"]'), null);
+  assert.equal(d.querySelector('a[href="/personal"]').getAttribute('aria-current'), 'true');
+  const resume = d.querySelector(
+    '.space-item[data-space="personal"] .space-menu a[href="/resume"]',
+  );
+  assert.equal(resume.getAttribute('aria-current'), 'page');
+  assert.equal(d.querySelectorAll('[aria-current="page"]').length, 1);
+  // Personal's subpages work the same way.
+  const md = new JSDOM(siteSpaces({current: 'markdown', signedOut: true})).window.document;
+  assert.equal(md.querySelector('a[href="/personal"]').getAttribute('aria-current'), 'true');
+  assert.equal(
+    md.querySelector('a[href="/personal/markdown"]').getAttribute('aria-current'),
+    'page',
+  );
+  // The home mascot keeps its Resume pose, now on the link inside Personal.
+  const home = new JSDOM(siteSpaces({poses: true})).window.document;
+  assert.equal(
+    home.querySelector('.space-menu a[href="/resume"]').dataset.pose,
+    '/mascot/resume-hover.webp',
+  );
+  // The Personal home lists Resume like its other pages.
+  const hub = new JSDOM(personalPage()).window.document;
+  assert.ok(hub.querySelector('.personal-tools a.space-card[href="/resume"]'));
+});
+test('every page with the menu bar loads the dropdown styles and Esc script', async () => {
+  const owner = {role: 'editor', mode: 'supabase', isOwner: true};
+  const pages = {
+    home: homePage({authenticated: true, manageHome: true, access: owner}),
+    today: todayPage(owner),
+    calendar: calendarPage(owner),
+    work: workPage(owner),
+    demos: demosPage(owner),
+    paper: paperPage(owner),
+    personal: personalPage(owner),
+    travel: travelPage(owner),
+    gallery: galleryPage(owner),
+    markdown: markdownPage(owner),
+    settings: settingsPage({authenticated: true, manageHome: true}),
+    journal: withWorkSiteBar(await source('work/app/index.html'), owner),
+    expenses: withWorkSiteBar(await source('work/expenses/index.html'), owner),
+    team: withWorkSiteBar(await source('views/team-resources.html'), owner),
+    council: withWorkSiteBar(await source('views/council.html'), owner),
+  };
+  for (const [name, html] of Object.entries(pages)) {
+    assert.match(html, /<nav class="home-spaces"/, name);
+    assert.match(html, /href="\/site-bar\.css"/, name);
+    assert.equal(html.match(/src="\/site-bar\.js"/g)?.length, 1, name + ': loaded once');
+  }
+});
+test('dropdowns open on hover with fine pointers, on keyboard focus, and rest under reduced motion', async () => {
+  const css = await source('public/site-bar.css');
+  const block = css.slice(css.indexOf('/* Space dropdowns.'));
+  assert.match(block, /\.home-spaces \.space-menu \{\s*display: none;/, 'phones get plain links');
+  assert.match(block, /@media \(min-width: 761px\)/);
+  assert.match(
+    block,
+    /@media \(hover: hover\) and \(pointer: fine\)[\s\S]*\.has-menu:hover > \.space-menu/,
+  );
+  assert.match(block, /\.has-menu:has\(:focus-visible\) > \.space-menu/);
+  assert.match(block, /\[data-menu-closed\] > \.space-menu/);
+  // Pointing at another space hides a menu the keyboard opened, so two never overlap.
+  assert.match(
+    block,
+    /\.home-spaces:has\(\.space-item:hover\) \.has-menu:not\(:hover\):has\(:focus-visible\) > \.space-menu \{\s*opacity: 0;\s*pointer-events: none;/,
+  );
+  assert.match(block, /@media \(prefers-reduced-motion: reduce\)/);
+  // The space links themselves keep the bar's styles; the menu's links do not inherit them.
+  assert.doesNotMatch(css, /\.home-spaces a\b/);
+});
+const keyboard = async () => {
+  const w = new JSDOM(
+    `<body>${siteSpaces({signedOut: true})}<a id="out" href="/x">out</a></body>`,
+    {runScripts: 'outside-only'},
+  ).window;
+  w.eval(await source('public/site-bar.js'));
+  const d = w.document,
+    item = d.querySelector('.has-menu[data-space="personal"]'),
+    top = item.querySelector(':scope > a'),
+    press = (key, target = d.activeElement) => {
+      const event = new w.KeyboardEvent('keydown', {key, bubbles: true, cancelable: true});
+      target.dispatchEvent(event);
+      return event;
+    };
+  return {w, d, item, top, press};
+};
+test('Esc closes the open dropdown and returns focus to its space; ArrowDown opens it again', async () => {
+  const {w, d, item, top, press} = await keyboard();
+  item.querySelector('.space-menu a').focus();
+  press('Escape');
+  assert.ok(item.hasAttribute('data-menu-closed'));
+  assert.equal(d.activeElement, top, 'focus back on the space link, and the menu stays closed');
+  // ArrowDown on the space link reopens the menu and moves into it.
+  assert.ok(press('ArrowDown').defaultPrevented);
+  assert.equal(item.hasAttribute('data-menu-closed'), false);
+  assert.equal(d.activeElement, item.querySelector('.space-menu a'));
+  // Esc again, then leaving the space and coming back opens it on the way in.
+  press('Escape');
+  d.getElementById('out').focus();
+  assert.equal(item.hasAttribute('data-menu-closed'), false);
+  press('Escape', d.getElementById('out'));
+  top.focus();
+  assert.equal(item.hasAttribute('data-menu-closed'), false);
+  w.close();
+});
+test('Esc leaves the menu alone when something else handled it first', async () => {
+  const {w, item, press} = await keyboard();
+  const inner = item.querySelector('.space-menu a');
+  inner.focus();
+  inner.addEventListener('keydown', e => e.preventDefault(), {once: true});
+  press('Escape');
+  assert.equal(item.hasAttribute('data-menu-closed'), false);
+  w.close();
+});
+test('Paper puts the address back when it refuses a move made while another is still opening', async () => {
+  const w = new JSDOM(paperPage({mode: 'supabase', role: 'editor'}), {
+    url: 'https://fixture.invalid/paper',
+    runScripts: 'outside-only',
+  }).window;
+  w.PAPER_PREVIEW = {
+    projects: [],
+    settings: {provider: 'openai', models: {openai: 'x'}, keys: {openai: {configured: false}}},
+    defaults: {},
+  };
+  w.scrollTo = () => {};
+  w.eval(await source('public/kh-util.js'));
+  w.eval(await source('public/paper.js'));
+  await new Promise(r => setTimeout(r, 25));
+  const go = hash => {
+    w.history.pushState(null, '', hash);
+    w.dispatchEvent(new w.PopStateEvent('popstate'));
+  };
+  go('#review');
+  go('#deadlines'); // refused: the move to #review is still opening
+  assert.equal(w.location.hash, '#review');
+  await new Promise(r => setTimeout(r, 25));
+  assert.equal(w.location.hash, '#review');
+  assert.match(w.document.getElementById('paper-app').textContent, /논문 리뷰 준비/);
+  w.close();
 });

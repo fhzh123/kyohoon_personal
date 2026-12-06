@@ -15,6 +15,6 @@ export const homeMascotOptions = (data.items ?? []).flatMap(item => {
 });
 
 export function galleryPage(access = null) {
-  const header = access ? privateHeader('/personal', 'personal', access) : publicHeader('personal');
+  const header = access ? privateHeader('/personal', 'gallery', access) : publicHeader('gallery');
   return shell('갤러리', content.replace('<!--GALLERY_HEADER-->', header), 'gallery');
 }

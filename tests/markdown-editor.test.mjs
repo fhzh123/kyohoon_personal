@@ -40,7 +40,7 @@ test('markdown page: editor sees the full editor, reader reads only, visitors ge
   const app = d.querySelector('[data-md-app]');
   assert.equal(app.dataset.role, 'editor');
   assert.ok(
-    d.querySelector('.site-bar .home-spaces a[href="/personal"][aria-current="page"]'),
+    d.querySelector('.site-bar .home-spaces a[href="/personal"][aria-current]'),
     'shared menu bar marks Personal',
   );
   assert.ok(d.querySelector('textarea#md-source'));

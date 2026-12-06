@@ -157,4 +157,4 @@ export function workTopbar(active, {crumb = '', crumbId = '', actions = ''} = {}
 // site-bar.css and auth.css style the site menu bar the server puts above the shell.
 // The inline line applies a folded sidebar before the first paint, so it never flashes open.
 export const WORK_SHELL_ASSETS =
-  '<script>try{if(localStorage.getItem("kyohoon-work-sidebar")==="closed")document.documentElement.classList.add("ws-side-closed")}catch(e){}</script><link rel="stylesheet" href="/work-shell.css"><link rel="stylesheet" href="/kh-system.css"><link rel="stylesheet" href="/kh-site.css"><link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/site-bar.css"><script src="/work-shell.js" defer></script>';
+  '<script>try{if(localStorage.getItem("kyohoon-work-sidebar")==="closed")document.documentElement.classList.add("ws-side-closed")}catch(e){}</script><link rel="stylesheet" href="/work-shell.css"><link rel="stylesheet" href="/kh-system.css"><link rel="stylesheet" href="/kh-site.css"><link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/site-bar.css"><script src="/site-bar.js" defer></script><script src="/work-shell.js" defer></script>';

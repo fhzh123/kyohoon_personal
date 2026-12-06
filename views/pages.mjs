@@ -1,5 +1,5 @@
 import {canAccessMarkdown, isSelectstarReader, canManageHomeSettings} from '../server/policy.mjs';
-import {spaceNavigation, siteSpaces} from './navigation.mjs';
+import {spaceNavigation, siteSpaces, siteMenuId} from './navigation.mjs';
 import {
   workSidebar,
   workTopbar,
@@ -44,7 +44,7 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script type="module" src="/assets/taste/motion/motion.js"></script>
 <link rel="stylesheet" href="/atmosphere.css">
-<link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/space-navigation.css"><script src="/space-navigation.js" defer></script><link rel="stylesheet" href="/kh-system.css"><link rel="stylesheet" href="/kh-site.css">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css">` : ''}<link rel="stylesheet" href="/site-bar.css">${surface === 'home' ? '<link rel="stylesheet" href="/home.css">' + (manageHome ? '<script src="/home-title.js" defer></script>' : '') + '<script src="/home.js" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
+<link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/space-navigation.css"><script src="/space-navigation.js" defer></script><link rel="stylesheet" href="/kh-system.css"><link rel="stylesheet" href="/kh-site.css">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css">` : ''}<link rel="stylesheet" href="/site-bar.css">${surface === 'demos' ? '' : '<script src="/site-bar.js" defer></script>'}${surface === 'home' ? '<link rel="stylesheet" href="/home.css">' + (manageHome ? '<script src="/home-title.js" defer></script>' : '') + '<script src="/home.js" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
 </head><body data-surface="${surface}"${surface === 'demos' ? ' data-work-shell' : ''}><div class="ambient-sky" aria-hidden="true"></div><a class="skip-link" href="#main">본문으로 건너뛰기</a>${body}</body></html>`;
 
 const HOME_TOOLS = [
@@ -316,8 +316,11 @@ function privateHeader(back = '/', section = '', access = null) {
 // server fills it in on every request; static pages leave an empty marker for it.
 export function workSiteBar(access, next = '/work') {
   const header = access
-    ? privateHeader('/work', 'work', access)
-    : publicHeader('work', loginButton('/login?next=' + encodeURIComponent(next)));
+    ? privateHeader('/work', siteMenuId(next) || 'work', access)
+    : publicHeader(
+        siteMenuId(next) || 'work',
+        loginButton('/login?next=' + encodeURIComponent(next)),
+      );
   // Open-sidebar button, shown beside the wordmark only while the sidebar is folded on a wide screen.
   const open = `<button class="ws-site-open" type="button" data-ws-toggle aria-controls="ws-sidebar" aria-expanded="false" aria-label="사이드바 열기" title="사이드바 열기 (Ctrl+\\)">${shellIcon('panel')}</button>`;
   return `<div class="ws-site site-frame">${header.replace(/<\/header>$/, () => open + '</header>')}</div>`;
@@ -471,6 +474,15 @@ export function personalPage(access) {
       href: '/personal/markdown',
       action: '마크다운 에디터 열기',
     },
+    {
+      kicker: '경력',
+      title: 'Resume',
+      image: 'resume-hover.webp',
+      description: '경력과 논문, 프로젝트를<br>한 페이지에 모았습니다.',
+      meta: '경력 · 논문 · 프로젝트',
+      href: '/resume',
+      action: 'Resume 보기',
+    },
   ];
   return shell(
     'Personal',
@@ -536,7 +548,7 @@ export function accessDeniedPage({
 
 export function markdownPage(access) {
   if (!access) {
-    const header = publicHeader('personal', loginButton('/login?next=%2Fpersonal%2Fmarkdown'));
+    const header = publicHeader('markdown', loginButton('/login?next=%2Fpersonal%2Fmarkdown'));
     return shell(
       '마크다운 에디터',
       `${markdownHead()}<div class="hub-shell md-shell md-shell--gate site-frame">${header}${markdownGate()}${footer()}</div>`,
@@ -545,7 +557,7 @@ export function markdownPage(access) {
   }
   return shell(
     '마크다운 에디터',
-    `${markdownHead()}<div class="hub-shell md-shell">${privateHeader('/personal', 'personal', access)}${markdownEditorMain(access)}${footer()}</div>${markdownTail(access)}`,
+    `${markdownHead()}<div class="hub-shell md-shell">${privateHeader('/personal', 'markdown', access)}${markdownEditorMain(access)}${footer()}</div>${markdownTail(access)}`,
     'personal',
   );
 }
