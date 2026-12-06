@@ -116,10 +116,11 @@ export function canViewCouncil(access) {
   return access?.role === 'editor' && (access.mode === 'local' || access.isOwner === true);
 }
 
-/** The grade shown in the profile card: Owner, Editor or Reader.
+/** The grade shown in the profile card: Owner, Editor, Reader or Selectstar (company accounts).
  * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
 export function memberGrade(access) {
   if (!access) return null;
+  if (isSelectstarReader(access)) return 'selectstar';
   if (access.mode === 'local' || (access.isOwner === true && access.role === 'editor'))
     return 'owner';
   return access.role === 'editor' ? 'editor' : 'reader';

@@ -19,6 +19,11 @@
   --pm-band-a: #e2e6ee;
   --pm-band-b: #f2f4f7;
 }
+.profile-menu[data-grade='selectstar'] {
+  --pm-grade: #b4531a;
+  --pm-band-a: #fbe3d1;
+  --pm-band-b: #fdf1e8;
+}
 html[data-theme='dark'] .profile-menu {
   --pm-grade: #94acff;
   --pm-band-a: #1c2a52;
@@ -28,6 +33,11 @@ html[data-theme='dark'] .profile-menu[data-grade='editor'] {
   --pm-grade: #67d6b2;
   --pm-band-a: #12392f;
   --pm-band-b: #12241f;
+}
+html[data-theme='dark'] .profile-menu[data-grade='selectstar'] {
+  --pm-grade: #f0a877;
+  --pm-band-a: #3a2517;
+  --pm-band-b: #271a12;
 }
 html[data-theme='dark'] .profile-menu[data-grade='reader'] {
   --pm-grade: #b1bbcb;
@@ -192,7 +202,7 @@ html[data-theme='dark'] .profile-card {
 }
 .profile-grade-scale {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 4px;
   margin: 0;
   padding: 3px;
@@ -204,7 +214,8 @@ html[data-theme='dark'] .profile-card {
   padding: 6px 0;
   border-radius: 7px;
   color: var(--k-graphite, #535e70);
-  font-size: 12.5px;
+  font-size: 12px;
+  white-space: nowrap;
   font-weight: 600;
   line-height: 1.3;
   text-align: center;

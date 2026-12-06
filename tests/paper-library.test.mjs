@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile, mkdtemp, rm} from 'node:fs/promises';
+import {readFile, writeFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
@@ -53,6 +53,9 @@ test("a saved paper keeps only known fields, merges keywords that differ only in
   assert.deepEqual(v.keywords, ['Multi-agent', 'LLM judge']);
   assert.equal('extra' in v, false);
   assert.throws(() => validateLibraryPaper(paper({status: 'done'}), uid), /읽기 상태/);
+  for (const s of ['backlog', 'skimming', 'reading', 'review', 'author'])
+    assert.equal(validateLibraryPaper(paper({status: s}), uid).status, s);
+  assert.equal(validateLibraryPaper(paper({status: 'scheming'}), uid).status, 'skimming');
   assert.throws(() => validateLibraryPaper(paper({year: 20251}), uid), /연도/);
   assert.throws(() => validateLibraryPaper(paper({url: 'javascript:alert(1)'}), uid), /URL/);
   assert.equal(validateLibraryPaper(paper({year: ''}), uid).year, null);
@@ -336,6 +339,12 @@ test('library routes save with revisions, keep readers read-only and serve only 
       list.value.papers.map(r => r.data.title),
       ['Saved again'],
     );
+    // 예전에 오타로 저장된 scheming 행은 읽을 때 skimming으로 바뀐다.
+    const stored = path.join(root, 'private/paper/library.json');
+    const data = JSON.parse(await readFile(stored, 'utf8'));
+    data.papers[0].data.status = 'scheming';
+    await writeFile(stored, JSON.stringify(data));
+    assert.equal((await call('GET', '/api/paper/library')).value.papers[0].data.status, 'skimming');
     assert.equal(
       (
         await call(

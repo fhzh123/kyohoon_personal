@@ -6,7 +6,14 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fail, text, uuid} from './core.mjs';
 
-export const LIBRARY_STATUSES = ['backlog', 'scheming', 'reading', 'review'];
+export const LIBRARY_STATUSES = ['backlog', 'skimming', 'reading', 'review', 'author'];
+// 예전에 오타(scheming)로 저장된 값은 읽을 때와 저장할 때 skimming으로 바꿉니다. 저장소(jsonb)에는 제약이 없어 SQL 변경은 필요 없습니다.
+const LEGACY_STATUS = {scheming: 'skimming'};
+export const normalizeStatus = s => LEGACY_STATUS[s] ?? s;
+const normalizeRow = row =>
+  row?.data && LEGACY_STATUS[row.data.status]
+    ? {...row, data: {...row.data, status: normalizeStatus(row.data.status)}}
+    : row;
 export const MAX_FIGURE_BYTES = 5_000_000;
 export const MAX_REMOTE_FIGURE_BYTES = 8_000_000;
 const FIGURE_TYPES = {'image/webp': 'webp', 'image/png': 'png', 'image/jpeg': 'jpg'};
@@ -38,7 +45,9 @@ export function validateLibraryPaper(p, uid) {
   const url = text(p.url ?? '', 2000).trim();
   if (url && !/^https?:\/\/[^\s]+$/i.test(url))
     throw fail('URL은 http 또는 https 주소로 적어 주세요.');
-  const status = LIBRARY_STATUSES.includes(p.status) ? p.status : null;
+  const status = LIBRARY_STATUSES.includes(normalizeStatus(p.status))
+    ? normalizeStatus(p.status)
+    : null;
   if (!status) throw fail('읽기 상태를 확인해 주세요.');
   let year = null;
   if (p.year !== null && p.year !== undefined && p.year !== '') {
@@ -603,9 +612,15 @@ export function libraryRoutes({authFetch, bearer, send, body, rootDir, environme
                 '&select=id,data,revision,updated_at&order=updated_at.desc&limit=2000',
             )
           ).json();
-      send(res, 200, {papers, role: access.role, mode: access.mode}, json, {
-        'Cache-Control': 'private, no-store',
-      });
+      send(
+        res,
+        200,
+        {papers: papers.map(normalizeRow), role: access.role, mode: access.mode},
+        json,
+        {
+          'Cache-Control': 'private, no-store',
+        },
+      );
       return true;
     }
     if (p === '/api/paper/library/figure' && ['GET', 'HEAD'].includes(req.method)) {

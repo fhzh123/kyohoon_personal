@@ -550,7 +550,7 @@ html[data-theme] body[data-surface='paper'] .lib-grid[data-size='s'] .lib-card-k
   display: none;
 }
 
-/* 읽기 상태: Backlog → Scheming → Reading → Review 순서라, 칸을 몇 개 채웠는지로 보여 줍니다. */
+/* 읽기 상태: Backlog → Skimming → Reading → Review → Author 순서라, 칸을 몇 개 채웠는지로 보여 줍니다. */
 html[data-theme] body[data-surface='paper'] .lib-stage {
   display: inline-flex;
   align-items: center;
@@ -572,13 +572,15 @@ html[data-theme] body[data-surface='paper'] .lib-stage > span {
 html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='1'] > i:nth-of-type(-n + 1),
 html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='2'] > i:nth-of-type(-n + 2),
 html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='3'] > i:nth-of-type(-n + 3),
-html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='4'] > i {
+html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='4'] > i:nth-of-type(-n + 4),
+html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='5'] > i {
   background: var(--k-cobalt);
 }
 html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='1'] > i:first-of-type {
   background: var(--k-graphite);
 }
-html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='4'] {
+html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='4'],
+html[data-theme] body[data-surface='paper'] .lib-stage[data-stage='5'] {
   color: var(--k-cobalt-text);
 }
 

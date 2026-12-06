@@ -1,7 +1,7 @@
 // 상단바의 내 정보 버튼과 카드. 로그인한 화면에서 설정과 로그아웃 사이에 놓입니다.
-// 카드에는 프로필 사진, 닉네임, 로그인한 이메일, 회원 등급(Owner, Editor, Reader)이 나옵니다.
+// 카드에는 프로필 사진, 닉네임, 로그인한 이메일, 회원 등급(Owner, Editor, Reader, Selectstar)이 나옵니다.
 // 주인은 Resume 사진을 쓰고, 다른 계정은 사람 실루엣을 씁니다.
-import {memberGrade, isSelectstarReader} from '../server/policy.mjs';
+import {memberGrade} from '../server/policy.mjs';
 
 const OWNER_PHOTO = '/profile/owner.webp';
 const OWNER_NAME = '진교훈';
@@ -10,6 +10,7 @@ const GRADES = [
   {id: 'owner', label: 'Owner'},
   {id: 'editor', label: 'Editor'},
   {id: 'reader', label: 'Reader'},
+  {id: 'selectstar', label: 'Selectstar'},
 ];
 const GRADE_NOTES = {
   owner: '모든 공간을 쓰고 설정까지 바꿀 수 있습니다.',
@@ -38,7 +39,7 @@ export function profileOf(access) {
     email,
     nickname: String(access.nickname || '').trim() || fallback,
     photo: grade === 'owner' ? OWNER_PHOTO : '',
-    note: isSelectstarReader(access) ? GRADE_NOTES.selectstar : GRADE_NOTES[grade],
+    note: GRADE_NOTES[grade],
   };
 }
 

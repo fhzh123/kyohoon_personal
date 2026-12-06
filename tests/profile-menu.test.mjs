@@ -26,12 +26,13 @@ const reader = {mode: 'supabase', role: 'reader', email: 'reader@example.com'};
 const company = {mode: 'supabase', role: 'selectstar_reader', email: 'company@example.com'};
 const card = html => new JSDOM(html).window.document;
 
-test('grades map to Owner, Editor and Reader', () => {
+test('grades map to Owner, Editor, Reader and Selectstar', () => {
   assert.equal(memberGrade(owner), 'owner');
   assert.equal(memberGrade({mode: 'local', role: 'editor'}), 'owner');
   assert.equal(memberGrade(editor), 'editor');
   assert.equal(memberGrade(reader), 'reader');
-  assert.equal(memberGrade(company), 'reader');
+  assert.equal(memberGrade(company), 'selectstar');
+  assert.equal(memberGrade({...company, isOwner: true}), 'selectstar');
   assert.equal(
     memberGrade({role: 'reader', isOwner: true}),
     'reader',
@@ -61,7 +62,7 @@ test('the owner card shows the Resume photo, the owner name, the email and the O
   assert.equal(d.querySelector('.profile-grade-badge').textContent, 'Owner');
   assert.deepEqual(
     [...d.querySelectorAll('.profile-grade-scale li')].map(li => li.textContent),
-    ['Owner', 'Editor', 'Reader'],
+    ['Owner', 'Editor', 'Reader', 'Selectstar'],
   );
   assert.equal(
     d.querySelector('.profile-grade-scale li[aria-current="true"]').textContent,
@@ -82,6 +83,12 @@ test('other members get a silhouette, their nickname or email name, and their gr
   const r = card(profileMenu(reader));
   assert.equal(r.querySelector('.profile-card-name').textContent, 'reader');
   assert.equal(r.querySelector('.profile-grade-badge').textContent, 'Reader');
+  const c = card(profileMenu(company));
+  assert.equal(c.querySelector('.profile-grade-badge').textContent, 'Selectstar');
+  assert.equal(
+    c.querySelector('.profile-grade-scale li[aria-current="true"]').textContent,
+    'Selectstar',
+  );
   assert.match(profileOf(company).note, /Selectstar/);
   assert.equal(
     card(profileMenu({...editor, nickname: '<b>x</b>'})).querySelector('.profile-card-name b'),
