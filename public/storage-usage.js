@@ -162,7 +162,7 @@
                 '</b></div></li>',
             )
             .join('') +
-          '</ul><p class="storage-note">vercel.json의 includeFiles 기준이며 node_modules는 뺐습니다. Resume(public/resume)는 ' +
+          '</ul><p class="storage-note">vercel.json의 includeFiles 기준입니다(node_modules는 Chromium 바이너리만 포함). Resume(public/resume)는 ' +
           formatBytes(bundle.resumeBytes) +
           '입니다.</p>',
       );

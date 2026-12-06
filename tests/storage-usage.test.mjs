@@ -4,7 +4,15 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {createHandler} from '../server/app.mjs';
 import {canViewStorageUsage} from '../server/policy.mjs';
-import {groupTables, shapeSupabase, summarizeCharges} from '../server/storage-usage.mjs';
+import {
+  BUCKET_FEATURE,
+  BUNDLE_INCLUDES,
+  bundleUsage,
+  groupTables,
+  shapeSupabase,
+  summarizeCharges,
+  tableFeature,
+} from '../server/storage-usage.mjs';
 import {settingsPage} from '../views/settings.mjs';
 
 const SECRET = 'vercel-secret-token-value';
@@ -172,7 +180,17 @@ test('tables are grouped by feature in a fixed order, unknown tables fall into �
   const groups = groupTables(usage.tables);
   assert.deepEqual(
     groups.map(g => g.id),
-    ['paper', 'resume', 'markdown', 'calendar', 'travel', 'today', 'other'],
+    [
+      'paper',
+      'resume',
+      'markdown',
+      'calendar',
+      'travel',
+      'today',
+      'selectstar',
+      'background',
+      'other',
+    ],
   );
   const by = Object.fromEntries(groups.map(g => [g.id, g]));
   assert.equal(by.paper.bytes, 4000000);
@@ -278,7 +296,17 @@ test('the usage panel formats sizes, groups by feature and keeps a failed source
     assert.match(cards[0].textContent, /8\.0%/, 'DB share of the 500 MB Free plan');
     assert.deepEqual(
       [...cards[0].querySelectorAll('[data-storage-group]')].map(n => n.dataset.storageGroup),
-      ['paper', 'resume', 'markdown', 'calendar', 'travel', 'today', 'other'],
+      [
+        'paper',
+        'resume',
+        'markdown',
+        'calendar',
+        'travel',
+        'today',
+        'selectstar',
+        'background',
+        'other',
+      ],
     );
     assert.match(d.querySelector('[data-storage-group="resume"]').textContent, /정적 파일/);
     assert.match(cards[1].textContent, /paper-figures/);
@@ -331,4 +359,100 @@ test('the usage panel waits until its tab is opened', async () => {
   } finally {
     w.close();
   }
+});
+
+test('Selectstar and 배경 have their own groups; only membership and unknown tables are 기타', () => {
+  const expected = {
+    workspaces: 'selectstar',
+    team_resource_snapshots: 'selectstar',
+    card_ledger_months: 'selectstar',
+    card_ledger_settings: 'selectstar',
+    council_responses: 'selectstar',
+    council_reviews: 'selectstar',
+    council_settings: 'selectstar',
+    council_push_subscriptions: 'selectstar',
+    site_appearance: 'background',
+    workspace_members: 'other',
+    paper_library: 'paper',
+    calendar_google: 'calendar',
+  };
+  for (const [table, feature] of Object.entries(expected))
+    assert.equal(tableFeature(table), feature, table);
+  const groups = groupTables([
+    {name: 'workspaces', bytes: 216000},
+    {name: 'site_appearance', bytes: 16384},
+    {name: 'workspace_members', bytes: 8192},
+  ]);
+  const by = Object.fromEntries(groups.map(g => [g.id, g]));
+  assert.equal(by.selectstar.bytes, 216000);
+  assert.equal(by.background.bytes, 16384);
+  assert.deepEqual(
+    by.other.tables.map(t => t.name),
+    ['workspace_members'],
+  );
+});
+
+test('every table created in supabase/*.sql has a feature other than 기타, except membership', async () => {
+  const {readdir} = await import('node:fs/promises');
+  const dir = new URL('../supabase/', import.meta.url);
+  const tables = new Set();
+  for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')))
+    for (const m of (await readFile(new URL(file, dir), 'utf8')).matchAll(
+      /create table (?:if not exists )?public\.([a-z_]+)/gi,
+    ))
+      tables.add(m[1]);
+  assert.ok(tables.size > 20);
+  const leftovers = [...tables].filter(t => tableFeature(t) === 'other');
+  assert.deepEqual(leftovers, ['workspace_members']);
+});
+
+test('all six production buckets map to a feature, and the SQL buckets are covered', async () => {
+  const live = [
+    'markdown-images',
+    'paper-figures',
+    'paper-files',
+    'site-backgrounds',
+    'travel-photos',
+    'work-attachments',
+  ];
+  assert.deepEqual(Object.keys(BUCKET_FEATURE).sort(), live);
+  const shaped = shapeSupabase({
+    database_bytes: 1,
+    tables: [],
+    buckets: live.map(id => ({id, bytes: id === 'site-backgrounds' ? 16 * 1024 ** 2 : 1})),
+  });
+  assert.equal(shaped.buckets[0].id, 'site-backgrounds');
+  assert.equal(shaped.buckets[0].feature, '배경');
+  assert.equal(shaped.buckets.find(b => b.id === 'work-attachments').feature, 'Selectstar');
+  assert.equal(shaped.buckets.filter(b => b.feature === '기타').length, 0);
+  const {readdir} = await import('node:fs/promises');
+  const dir = new URL('../supabase/', import.meta.url);
+  const created = [];
+  for (const file of (await readdir(dir)).filter(f => f.endsWith('.sql')))
+    for (const m of (await readFile(new URL(file, dir), 'utf8')).matchAll(
+      /insert into storage\.buckets\s*\([^)]*\)\s*values\s*\(\s*'([a-z-]+)'/gi,
+    ))
+      created.push(m[1]);
+  assert.deepEqual([...new Set(created)].sort(), live);
+});
+
+test('the measured bundle folders are exactly vercel.json includeFiles, with work/ split', async () => {
+  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const include = config.functions['api/index.mjs'].includeFiles;
+  const match = /^\{(.+)\}\/\*\*\/\*$/.exec(include);
+  assert.ok(match, 'includeFiles keeps the {a,b}/**/* form: ' + include);
+  assert.deepEqual([...BUNDLE_INCLUDES].sort(), match[1].split(',').sort());
+
+  const root = new URL('../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+  const bundle = await bundleUsage(root);
+  const names = bundle.folders.map(f => f.name);
+  for (const name of ['server', 'views', 'public', 'work/app', 'work/demos', 'work/expenses'])
+    assert.ok(names.includes(name), name);
+  assert.ok(names.includes('node_modules/@sparticuz/chromium/bin'));
+  assert.equal(names.includes('work'), false, 'work/ has no loose files today');
+  assert.equal(
+    bundle.totalBytes,
+    bundle.folders.reduce((sum, f) => sum + f.bytes, 0),
+  );
+  assert.ok(bundle.folders.find(f => f.name === 'work/demos').bytes > 0);
 });

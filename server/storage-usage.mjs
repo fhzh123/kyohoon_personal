@@ -20,7 +20,7 @@ const VERCEL_DEFAULTS = {
 const CACHE_MS = 10 * 60 * 1000;
 const MIN_REFRESH_MS = 30 * 1000;
 
-// Which feature each table belongs to, from the supabase/*.sql file that creates it.
+// Which feature each table and bucket belongs to, from the supabase/*.sql file that creates it.
 // Resume has no tables: it is built into public/resume/ and shipped with the deployment.
 export const FEATURES = [
   {id: 'paper', label: '논문 아카이브 · Paper', files: 'paper.sql, paper-library.sql'},
@@ -29,7 +29,13 @@ export const FEATURES = [
   {id: 'calendar', label: '캘린더', files: 'calendar.sql, calendar-google.sql'},
   {id: 'travel', label: '여행', files: 'travel.sql'},
   {id: 'today', label: 'Today', files: 'today.sql'},
-  {id: 'other', label: '기타', files: 'schema.sql, appearance.sql, council.sql 등'},
+  {
+    id: 'selectstar',
+    label: 'Selectstar',
+    files: 'schema.sql(workspaces), card-ledger.sql, council.sql, team-resources.sql',
+  },
+  {id: 'background', label: '배경', files: 'appearance.sql'},
+  {id: 'other', label: '기타', files: 'workspace_members 등'},
 ];
 const TABLE_FEATURE = {
   paper_projects: 'paper',
@@ -46,13 +52,27 @@ const TABLE_FEATURE = {
   today_tasks: 'today',
   today_checks: 'today',
   today_settings: 'today',
+  workspaces: 'selectstar', // the research journal
+  team_resource_snapshots: 'selectstar',
+  site_appearance: 'background',
+  // workspace_members (sign-in membership) stays in 기타.
 };
-const BUCKET_FEATURE = {
-  'paper-files': 'paper',
-  'paper-figures': 'paper',
+const TABLE_PREFIX_FEATURE = [
+  ['card_ledger_', 'selectstar'],
+  ['council_', 'selectstar'],
+];
+export const BUCKET_FEATURE = {
   'markdown-images': 'markdown',
+  'paper-figures': 'paper',
+  'paper-files': 'paper',
+  'site-backgrounds': 'background',
   'travel-photos': 'travel',
+  'work-attachments': 'selectstar',
 };
+export const tableFeature = name =>
+  TABLE_FEATURE[name] ||
+  TABLE_PREFIX_FEATURE.find(([prefix]) => name.startsWith(prefix))?.[1] ||
+  'other';
 const featureLabel = id => FEATURES.find(f => f.id === id).label;
 
 const num = value => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
@@ -62,7 +82,7 @@ export function groupTables(tables) {
   const groups = FEATURES.map(f => ({...f, bytes: 0, tables: []}));
   for (const table of Array.isArray(tables) ? tables : []) {
     if (typeof table?.name !== 'string') continue;
-    const group = groups.find(g => g.id === (TABLE_FEATURE[table.name] || 'other'));
+    const group = groups.find(g => g.id === tableFeature(table.name));
     const item = {name: table.name, bytes: num(table.bytes), rows: num(table.rows)};
     group.tables.push(item);
     group.bytes += item.bytes;
@@ -110,13 +130,41 @@ export async function folderBytes(dir) {
   return total;
 }
 
-/** What this running deployment carries (vercel.json includeFiles, without node_modules). */
+// Must match functions["api/index.mjs"].includeFiles in vercel.json (a test checks it).
+export const BUNDLE_INCLUDES = [
+  'server',
+  'views',
+  'work',
+  'public',
+  'node_modules/@sparticuz/chromium/bin',
+];
+
+/** What this running deployment carries: every includeFiles folder, with work/ split into its
+ * subfolders (app, expenses, demos) so the large demo resources show on their own. */
 export async function bundleUsage(rootDir) {
-  const folders = ['public', 'work', 'server', 'views'];
-  const sizes = await Promise.all(folders.map(f => folderBytes(path.join(rootDir, f))));
+  const folders = [];
+  for (const name of BUNDLE_INCLUDES) {
+    const dir = path.join(rootDir, name);
+    if (name !== 'work') {
+      folders.push({name, bytes: await folderBytes(dir)});
+      continue;
+    }
+    let loose = 0;
+    const entries = await readdir(dir, {withFileTypes: true}).catch(e => {
+      if (e.code === 'ENOENT') return [];
+      throw e;
+    });
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory())
+        folders.push({name: 'work/' + entry.name, bytes: await folderBytes(full)});
+      else if (entry.isFile()) loose += (await stat(full)).size;
+    }
+    if (loose) folders.push({name: 'work', bytes: loose});
+  }
   return {
-    folders: folders.map((name, i) => ({name, bytes: sizes[i]})),
-    totalBytes: sizes.reduce((a, b) => a + b, 0),
+    folders,
+    totalBytes: folders.reduce((sum, f) => sum + f.bytes, 0),
     resumeBytes: await folderBytes(path.join(rootDir, 'public/resume')),
   };
 }
