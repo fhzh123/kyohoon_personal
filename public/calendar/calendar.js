@@ -486,16 +486,14 @@
       const agenda = view.querySelector('.cal-agenda');
       if (agenda) {
         agenda.querySelector('h2 span')?.remove();
-        agenda
-          .querySelector('.cal-agenda-empty, ol')
-          ?.replaceWith(
-            Object.assign(document.createElement('div'), {
-              className: 'cal-skel-list',
-              innerHTML: [70, 55, 80]
-                .map(w => `<div>${bar('--w:38px')}${bar(`--w:${w}%`)}</div>`)
-                .join(''),
-            }),
-          );
+        agenda.querySelector('.cal-agenda-empty, ol')?.replaceWith(
+          Object.assign(document.createElement('div'), {
+            className: 'cal-skel-list',
+            innerHTML: [70, 55, 80]
+              .map(w => `<div>${bar('--w:38px')}${bar(`--w:${w}%`)}</div>`)
+              .join(''),
+          }),
+        );
       }
     }
     view.setAttribute('aria-busy', 'true');

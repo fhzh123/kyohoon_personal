@@ -259,14 +259,12 @@
       if (!scheduled(range) || range.start > end || range.end < start) continue;
       for (const row of allocationsOf(task)) {
         if (!groups.has(row.owner)) groups.set(row.owner, []);
-        groups
-          .get(row.owner)
-          .push({
-            ...row,
-            id: task.id,
-            start: range.start < start ? start : range.start,
-            end: range.end > end ? end : range.end,
-          });
+        groups.get(row.owner).push({
+          ...row,
+          id: task.id,
+          start: range.start < start ? start : range.start,
+          end: range.end > end ? end : range.end,
+        });
       }
     }
     return [...groups]

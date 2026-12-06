@@ -93,7 +93,7 @@ test('Resume document resolves its own assets without main stylesheet or iframe'
   assert.equal(text.includes('/site.css'), false);
   assert.equal(/<iframe\b/i.test(text), false);
   const sources = new Set(
-    [...text.matchAll(/(?:src|href)="(\/resume\/[^"#]+)"/g)].map(match => match[1]),
+    [...text.matchAll(/(?:src|href)="(\/resume\/[^"#?]+)/g)].map(match => match[1]),
   );
   assert.ok(sources.has('/resume/resume.js'));
   assert.ok(sources.has('/resume/resume.css'));

@@ -117,18 +117,18 @@ test('markdown page: editor sees the full editor, reader reads only, visitors ge
   );
   const scripts = [...d.querySelectorAll('script[src]')].map(s => s.getAttribute('src'));
   assert.ok(
-    scripts.includes('/vendor/markdown-it-14.3.3.min.js') &&
-      scripts.includes('/vendor/purify-3.4.17.min.js'),
+    scripts.some(s => s.startsWith('/vendor/markdown-it-14.3.3.min.js')) &&
+      scripts.some(s => s.startsWith('/vendor/purify-3.4.17.min.js')),
   );
-  assert.ok(scripts.some(s => /^\/markdown-editor\.js\?v=\d{8}-\d+$/.test(s)));
+  assert.ok(scripts.some(s => /^\/markdown-editor\.js(\?|$)/.test(s)));
   assert.ok(
     scripts.every(s => s.startsWith('/')),
     'no runtime CDN',
   );
   const styles = [...d.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href'));
   assert.ok(
-    styles.some(s => /^\/markdown-themes\.css\?v=/.test(s)) &&
-      styles.some(s => /^\/markdown-editor\.css\?v=/.test(s)),
+    styles.some(s => /^\/markdown-themes\.css(\?|$)/.test(s)) &&
+      styles.some(s => /^\/markdown-editor\.css(\?|$)/.test(s)),
   );
   assert.equal(d.querySelectorAll('h1').length, 1);
 

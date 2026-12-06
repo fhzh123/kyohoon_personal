@@ -18,9 +18,6 @@ const brand = () =>
 const footer = () =>
   `<footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>`;
 // kh design system: shared tokens and bridge on every page, then one file per surface.
-const KH_V = '20261204-3';
-const SITE_BAR_V = '20261202-w1';
-const HOME_V = '20261204-1';
 export const DEFAULT_HOME_TITLE = '작업실.';
 const KH_PAGES = new Set([
   'login',
@@ -40,14 +37,14 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <meta property="og:title" content="${title} | Kyohoon Jin"><meta property="og:description" content="AI Research Engineer 진교훈의 경력과 연구 기록."><meta property="og:type" content="website"><meta property="og:image" content="/mascot/resume.png"><meta name="twitter:card" content="summary">
 <title>${title} | Kyohoon Jin</title><link rel="icon" href="/mascot/face-icon.png">
 
-<script src="/theme.js?v=20261129-1"></script><script src="/loading.js?v=20261205-l2" defer></script>
+<script src="/theme.js"></script><script src="/loading.js" defer></script>
 
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css"><link rel="stylesheet" href="/typography.css?v=20261205-1">
-<link rel="stylesheet" href="/taste.css?v=20261205-1"><link rel="stylesheet" href="/assets/taste/motion/motion.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="preload" as="style" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css"><link rel="stylesheet" href="/typography.css">
+<link rel="stylesheet" href="/taste.css"><link rel="stylesheet" href="/assets/taste/motion/motion.css">
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script type="module" src="/assets/taste/motion/motion.js"></script>
-<link rel="stylesheet" href="/atmosphere.css?v=20261115-2">
-<link rel="stylesheet" href="/auth.css?v=20261113-2"><link rel="stylesheet" href="/space-navigation.css?v=20261117-1"><script src="/space-navigation.js?v=20261201-1" defer></script><link rel="stylesheet" href="/kh-system.css?v=${KH_V}"><link rel="stylesheet" href="/kh-site.css?v=${KH_V}">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css?v=${KH_V}">` : ''}<link rel="stylesheet" href="/site-bar.css?v=${SITE_BAR_V}">${surface === 'home' ? '<link rel="stylesheet" href="/home.css?v=' + HOME_V + '">' + (manageHome ? '<script src="/home-title.js?v=1" defer></script>' : '') + '<script src="/home.js?v=' + HOME_V + '" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
+<link rel="stylesheet" href="/atmosphere.css">
+<link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/space-navigation.css"><script src="/space-navigation.js" defer></script><link rel="stylesheet" href="/kh-system.css"><link rel="stylesheet" href="/kh-site.css">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css">` : ''}<link rel="stylesheet" href="/site-bar.css">${surface === 'home' ? '<link rel="stylesheet" href="/home.css">' + (manageHome ? '<script src="/home-title.js" defer></script>' : '') + '<script src="/home.js" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
 </head><body data-surface="${surface}"${surface === 'demos' ? ' data-work-shell' : ''}><div class="ambient-sky" aria-hidden="true"></div><a class="skip-link" href="#main">본문으로 건너뛰기</a>${body}</body></html>`;
 
 const HOME_TOOLS = [
@@ -289,7 +286,7 @@ export function loginPage({configured, preview, message = '', next = '/'}) {
  <div class="contact-methods"><div class="contact-qr"><div class="qr-frame"><img src="https://i.ibb.co/VYhm8hmW/image.png" alt="관리자 카카오톡 QR코드" width="164" height="164"></div><strong>카카오톡으로 문의</strong><p>카카오톡 앱으로 QR코드를 스캔해 주세요.</p></div>
  <div class="contact-email"><span>관리자 이메일</span><a href="mailto:fhzh@naver.com">fhzh@naver.com</a><button type="button" class="btn" data-copy-email>이메일 주소 복사</button><p class="copy-status" role="status" aria-live="polite"></p></div></div>
  <button type="button" class="btn btn--primary contact-done" data-contact-close>확인</button></div>
-</dialog><script src="/auth.js?v=20261118-1" defer></script>`,
+</dialog><script src="/auth.js" defer></script>`,
     'login',
   );
 }
@@ -336,7 +333,7 @@ export function withWorkSiteBar(html, access, next) {
 
 // Space landing pages (Selectstar, Personal) share the Paper home layout: a large
 // title with its mascot, then big two-column cards that wrap as tools are added.
-const SPACE_HUB_CSS = '<link rel="stylesheet" href="/space-hub.css?v=20261118-1">';
+const SPACE_HUB_CSS = '<link rel="stylesheet" href="/space-hub.css">';
 function spaceHub({
   header,
   eyebrow,

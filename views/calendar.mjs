@@ -4,7 +4,6 @@ import {shell, privateHeader, publicHeader, footer} from './pages.mjs';
 // Selectstar is read from Outlook; Personal and Paper are written here. Until the events arrive the
 // page shows a skeleton; sample events from public/calendar/calendar-data.js appear only when the
 // server has nothing to show (the local dev server without signing in).
-const CAL_V = '20261205-fast';
 const close = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
 const plus = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`;
 
@@ -53,7 +52,7 @@ export function calendarPage(access) {
   return shell(
     'Calendar',
     `
-<link rel="stylesheet" href="/calendar/calendar.css?v=${CAL_V}">
+<link rel="stylesheet" href="/calendar/calendar.css">
 <div class="cal-shell site-frame">${header}
 <main id="main" class="cal-app" data-cal-app data-view="month">
   <aside class="cal-side" aria-label="날짜와 캘린더">
@@ -105,9 +104,9 @@ export function calendarPage(access) {
   <div class="cal-toast" data-cal-toast role="status" aria-live="polite" hidden></div>
 </main>
 ${footer()}</div>
-<script src="/calendar/calendar-palette.js?v=${CAL_V}" defer></script>
-<script src="/calendar/calendar-data.js?v=${CAL_V}" defer></script>
-<script src="/calendar/calendar.js?v=${CAL_V}" defer></script>`,
+<script src="/calendar/calendar-palette.js" defer></script>
+<script src="/calendar/calendar-data.js" defer></script>
+<script src="/calendar/calendar.js" defer></script>`,
     'calendar',
   );
 }

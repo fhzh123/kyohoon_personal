@@ -169,7 +169,7 @@ test('research journal code is versioned by content and kept only in the signed-
   const bundle = page.text.match(/workspace\.bundle\.js\?v=([0-9a-f]{12})"/)?.[1];
   assert.ok(bundle, 'bundle URL carries a content hash');
   assert.match(page.text, /lab\.css\?v=[0-9a-f]{12}"/);
-  assert.match(page.text, /\/loading\.js\?v=keep"/, 'public files keep their own version');
+  assert.match(page.text, /\/loading\.js\?v=[0-9a-f]{12}"/, 'public files carry their own hash');
   const cached = await request(handler, '/work/app/workspace.bundle.js?v=' + bundle, {
     headers: {cookie},
   });

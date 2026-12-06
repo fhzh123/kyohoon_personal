@@ -3,7 +3,6 @@
 // 주인은 Resume 사진을 쓰고, 다른 계정은 사람 실루엣을 씁니다.
 import {memberGrade, isSelectstarReader} from '../server/policy.mjs';
 
-const PROFILE_V = '20261202-1';
 const OWNER_PHOTO = '/profile/owner.webp';
 const OWNER_NAME = '진교훈';
 
@@ -58,13 +57,13 @@ export function profileMenu(access) {
   ).join('');
   const current = GRADES.find(g => g.id === profile.grade).label;
   return (
-    `<link rel="stylesheet" href="/profile-menu.css?v=${PROFILE_V}"><div class="profile-menu" data-profile-menu data-grade="${profile.grade}">` +
+    `<link rel="stylesheet" href="/profile-menu.css"><div class="profile-menu" data-profile-menu data-grade="${profile.grade}">` +
     `<button class="profile-trigger" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}" aria-label="내 정보" title="내 정보" data-profile-trigger>${avatar(profile, 28, 'profile-trigger-avatar')}</button>` +
     `<section class="profile-card" id="${id}" role="dialog" aria-labelledby="${id}-name" hidden data-profile-card>` +
     `<div class="profile-card-band" aria-hidden="true"></div>` +
     `<div class="profile-card-head">${avatar(profile, 76, 'profile-card-avatar')}<span class="profile-grade-badge">${current}</span></div>` +
     `<div class="profile-card-body"><p class="profile-card-name" id="${id}-name">${esc(profile.nickname)}</p><p class="profile-card-email">${esc(profile.email)}</p></div>` +
     `<div class="profile-card-grade"><p class="profile-card-label">회원 등급</p><ol class="profile-grade-scale" aria-label="회원 등급: ${current}">${steps}</ol><p class="profile-card-note">${profile.note}</p></div>` +
-    `</section></div><script src="/profile-menu.js?v=${PROFILE_V}" defer></script>`
+    `</section></div><script src="/profile-menu.js" defer></script>`
   );
 }

@@ -42,7 +42,10 @@ test('Resume projects link the ontology and document parsing demos inside Select
   );
   // The demo is a button in the project's 추가 정보, not a link on the card.
   assert.match(data, /externalLinks: \[\{\s*name: '데모', url: '\/work\/demos\/ontology\/'\s*\}\]/);
-  assert.match(data, /externalLinks: \[\{\s*name:\s*'데모', url:\s*'\/work\/demos\/document-parsing\/'\s*\}\]/);
+  assert.match(
+    data,
+    /externalLinks: \[\{\s*name:\s*'데모', url:\s*'\/work\/demos\/document-parsing\/'\s*\}\]/,
+  );
   assert.doesNotMatch(data, /\bdemo: '/);
   assert.doesNotMatch(data, /document-parsing\.kyohoon-jin\.chatgpt\.site/);
   const experience = await readFile(

@@ -5,9 +5,6 @@
 import {MARKDOWN_THEMES, DEFAULT_MARKDOWN_THEME} from './markdown-themes.mjs';
 import {MARKDOWN_ICONS} from './markdown-icons.mjs';
 
-export const MARKDOWN_ASSET_VERSION = '20261204-1';
-const V = MARKDOWN_ASSET_VERSION;
-
 const esc = value =>
   String(value).replace(
     /[&<>"']/g,
@@ -23,7 +20,7 @@ const sprite = () =>
     .join('')}</svg>`;
 
 export const markdownHead = () =>
-  `<link rel="stylesheet" href="/markdown-themes.css?v=${V}"><link rel="stylesheet" href="/markdown-editor.css?v=20261204-images-1"><link rel="stylesheet" href="/kh/markdown.css?v=20261124-1">`;
+  `<link rel="stylesheet" href="/markdown-themes.css"><link rel="stylesheet" href="/markdown-editor.css"><link rel="stylesheet" href="/kh/markdown.css">`;
 
 // Toolbar: [command, label, icon, shortcut]. Shortcuts follow GitHub and Google Docs.
 const TOOL_GROUPS = [
@@ -201,7 +198,7 @@ ${editor ? `<div class="md-pane md-pane--editor" data-pane="editor"><label class
 }
 
 export const markdownTail = access =>
-  `${dialogs(access.role === 'editor')}<script src="/vendor/markdown-it-14.3.3.min.js" defer></script><script src="/vendor/purify-3.4.17.min.js" defer></script><script type="module" src="/markdown-editor.js?v=${V}"></script>`;
+  `${dialogs(access.role === 'editor')}<script src="/vendor/markdown-it-14.3.3.min.js" defer></script><script src="/vendor/purify-3.4.17.min.js" defer></script><script type="module" src="/markdown-editor.js"></script>`;
 
 export const markdownGate = () =>
   `<main id="main" class="md-gate" aria-labelledby="md-gate-title"><img src="/mascot/markdown-editor.webp" alt="연필로 공책에 글을 쓰는 마스코트" width="220" height="220" decoding="async"><p class="space-eyebrow">Personal / 글쓰기</p><h1 id="md-gate-title">마크다운 에디터</h1><p>폴더를 만들고 마크다운 문서를 씁니다.<br>로그인하면 문서를 열고 고칠 수 있습니다.</p><div class="md-gate-actions"><a class="btn btn--primary" href="/login?next=%2Fpersonal%2Fmarkdown">로그인하고 열기</a><a class="btn btn--secondary" href="/personal">Personal로 돌아가기</a></div></main>`;

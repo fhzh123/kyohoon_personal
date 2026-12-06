@@ -1,0 +1,36 @@
+// asset('/home.js') -> '/home.js?v=3f2a9c1b7e04'
+// Every script and stylesheet link carries a short hash of the file's content, so a browser can
+// keep the file for a year and still gets the new one the moment it changes. Nobody has to bump
+// a version number by hand.
+import {readFileSync, statSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+
+const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
+const cache = new Map(); // path -> {modified, url}
+
+export function asset(urlPath) {
+  if (urlPath.includes('..')) return urlPath;
+  const file = PUBLIC_DIR + urlPath;
+  let modified;
+  try {
+    modified = statSync(file).mtimeMs;
+  } catch {
+    return urlPath; // A missing file keeps its plain address; the build checks required files.
+  }
+  const known = cache.get(urlPath);
+  if (known?.modified === modified) return known.url;
+  const hash = createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12);
+  const url = `${urlPath}?v=${hash}`;
+  cache.set(urlPath, {modified, url});
+  return url;
+}
+
+// Rewrites every local script and stylesheet link in a page to its current hashed address.
+// Pages can therefore link plain paths ("/home.js"), and old hand-written ?v= values are ignored.
+const LOCAL_ASSET = /\b(href|src)="(\/[^"?#]+\.(?:css|js))(?:\?v=[^"]*)?"/g;
+export const versionAssetLinks = html =>
+  html.replace(LOCAL_ASSET, (all, attribute, urlPath) => {
+    const url = asset(urlPath);
+    return url === urlPath ? all : `${attribute}="${url}"`;
+  });
