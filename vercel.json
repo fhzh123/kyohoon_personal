@@ -18,7 +18,26 @@
       "has": [
         {
           "type": "query",
-          "key": "v"
+          "key": "v",
+          "value": {
+            "re": "^[0-9a-f]{12}$"
+          }
+        }
+      ],
+      "headers": {
+        "Cache-Control": "public, max-age=604800"
+      },
+      "continue": true
+    },
+    {
+      "src": "^/(?!work/|api/|resume/?$)[^?]*\\.(?:css|js)$",
+      "has": [
+        {
+          "type": "query",
+          "key": "v",
+          "value": {
+            "re": "^\\d{8}"
+          }
         }
       ],
       "headers": {

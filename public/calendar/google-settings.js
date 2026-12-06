@@ -5,9 +5,10 @@
   'use strict';
   const root = document.querySelector('[data-google-settings]');
   if (!root) return;
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const {esc} = KH;
   const RESULTS = {
-    connected: '구글 캘린더를 연결했습니다. 사이트의 일정을 kyohoon.app 캘린더로 보내기 시작했습니다.',
+    connected:
+      '구글 캘린더를 연결했습니다. 사이트의 일정을 kyohoon.app 캘린더로 보내기 시작했습니다.',
     denied: '구글에서 연결을 허용하지 않았습니다.',
     expired: '연결 요청이 만료되었습니다. 다시 눌러 주세요.',
     failed: '구글 캘린더를 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
@@ -17,24 +18,46 @@
   };
   const params = new URLSearchParams(location.search);
   let notice = RESULTS[params.get('google')] || '';
-  if (params.has('google')) { params.delete('google'); history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash); }
-  let state = null, busy = false, confirmDisconnect = false;
-  const fTime = new Intl.DateTimeFormat('ko-KR', {month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
-
-  async function api(method, path = '', payload) {
-    const response = await fetch('/api/calendar/google' + path, {method, credentials: 'same-origin', headers: {'Content-Type': 'application/json', accept: 'application/json'}, body: payload ? JSON.stringify(payload) : undefined});
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || '구글 캘린더 연동을 처리하지 못했습니다.');
-    return result;
+  if (params.has('google')) {
+    params.delete('google');
+    history.replaceState(
+      null,
+      '',
+      location.pathname + (params.size ? '?' + params : '') + location.hash,
+    );
   }
-  const lastSync = s => !s?.at ? '아직 맞춘 적이 없습니다.' : s.ok ? `${fTime.format(new Date(s.at))}에 맞췄습니다.` : `${fTime.format(new Date(s.at))}: ${s.message || '맞추지 못했습니다.'}`;
+  let state = null,
+    busy = false,
+    confirmDisconnect = false;
+  const fTime = new Intl.DateTimeFormat('ko-KR', {
+    month: 'long',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  const api = (method, path = '', body) =>
+    KH.fetchJson('/api/calendar/google' + path, {
+      method,
+      body,
+      error: '구글 캘린더 연동을 처리하지 못했습니다.',
+    });
+  const lastSync = s =>
+    !s?.at
+      ? '아직 맞춘 적이 없습니다.'
+      : s.ok
+        ? `${fTime.format(new Date(s.at))}에 맞췄습니다.`
+        : `${fTime.format(new Date(s.at))}: ${s.message || '맞추지 못했습니다.'}`;
 
   function body() {
     const s = state;
-    if (!s.configured) return `<p class="paper-subtle">서버에 구글 OAuth 클라이언트(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)가 아직 없습니다. README의 "구글 캘린더 연동" 순서대로 넣으면 이 자리에 연결 버튼이 생깁니다.</p>`;
-    if (!s.connected) return `${s.message ? `<p class="cal-google-warn">${esc(s.message)}</p>` : ''}${s.encryptionReady ? '' : '<p class="cal-google-warn">서버에 PAPER_ENCRYPTION_KEY가 없어 연결 정보를 저장할 수 없습니다.</p>'}
+    if (!s.configured)
+      return `<p class="paper-subtle">서버에 구글 OAuth 클라이언트(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET)가 아직 없습니다. README의 "구글 캘린더 연동" 순서대로 넣으면 이 자리에 연결 버튼이 생깁니다.</p>`;
+    if (!s.connected)
+      return `${s.message ? `<p class="cal-google-warn">${esc(s.message)}</p>` : ''}${s.encryptionReady ? '' : '<p class="cal-google-warn">서버에 PAPER_ENCRYPTION_KEY가 없어 연결 정보를 저장할 수 없습니다.</p>'}
       <a class="paper-btn primary" href="/api/calendar/google/connect" data-google-connect>구글 계정 연결</a>`;
-    const push = s.push || {personal: true, paper: false}, imports = new Set(s.imports || []);
+    const push = s.push || {personal: true, paper: false},
+      imports = new Set(s.imports || []);
     const calendars = s.calendars || [];
     return `<p class="cal-google-account">연결된 계정 <b>${esc(s.account || '구글 계정')}</b></p>
       ${s.message ? `<p class="cal-google-warn">${esc(s.message)}</p>` : ''}
@@ -60,12 +83,26 @@
       ${body()}
       <p class="paper-subtle" role="status" data-google-status>${esc(notice)}</p>`;
   }
-  const status = text => { notice = text; const n = root.querySelector('[data-google-status]'); if (n) n.textContent = text; };
+  const status = text => {
+    notice = text;
+    const n = root.querySelector('[data-google-status]');
+    if (n) n.textContent = text;
+  };
   const draft = () => ({
-    push: {personal: !!root.querySelector('[data-google-push="personal"]')?.checked, paper: !!root.querySelector('[data-google-push="paper"]')?.checked},
-    imports: [...root.querySelectorAll('[data-google-import]:checked')].map(x => x.dataset.googleImport),
+    push: {
+      personal: !!root.querySelector('[data-google-push="personal"]')?.checked,
+      paper: !!root.querySelector('[data-google-push="paper"]')?.checked,
+    },
+    imports: [...root.querySelectorAll('[data-google-import]:checked')].map(
+      x => x.dataset.googleImport,
+    ),
   });
-  const savedDraft = () => ({push: {personal: state.push?.personal !== false, paper: state.push?.paper === true}, imports: (state.calendars || []).map(c => c.id).filter(id => (state.imports || []).includes(id))});
+  const savedDraft = () => ({
+    push: {personal: state.push?.personal !== false, paper: state.push?.paper === true},
+    imports: (state.calendars || [])
+      .map(c => c.id)
+      .filter(id => (state.imports || []).includes(id)),
+  });
 
   root.addEventListener('change', () => {
     const save = root.querySelector('[data-google-save]');
@@ -78,22 +115,57 @@
     const t = event.target.closest('button');
     if (!t || busy) return;
     const run = async (label, work, done) => {
-      busy = true; root.querySelectorAll('button').forEach(b => { b.disabled = true; }); status(label);
-      try { state = await work(); confirmDisconnect = false; notice = done; }
-      catch (error) { notice = error.message; }
-      finally { busy = false; render(); }
+      busy = true;
+      root.querySelectorAll('button').forEach(b => {
+        b.disabled = true;
+      });
+      status(label);
+      try {
+        state = await work();
+        confirmDisconnect = false;
+        notice = done;
+      } catch (error) {
+        notice = error.message;
+      } finally {
+        busy = false;
+        render();
+      }
     };
-    if (t.matches('[data-google-save]')) return run('저장하고 구글과 맞추는 중입니다.', () => api('PUT', '', draft()), '저장했습니다.');
-    if (t.matches('[data-google-sync]')) return run('구글 캘린더와 맞추는 중입니다.', () => api('POST', '/sync'), '구글 캘린더와 맞췄습니다.');
+    if (t.matches('[data-google-save]'))
+      return run(
+        '저장하고 구글과 맞추는 중입니다.',
+        () => api('PUT', '', draft()),
+        '저장했습니다.',
+      );
+    if (t.matches('[data-google-sync]'))
+      return run(
+        '구글 캘린더와 맞추는 중입니다.',
+        () => api('POST', '/sync'),
+        '구글 캘린더와 맞췄습니다.',
+      );
     if (t.matches('[data-google-disconnect]')) {
-      if (!confirmDisconnect) { confirmDisconnect = true; render(); root.querySelector('[data-google-disconnect]')?.focus(); return; }
-      return run('연결을 끊는 중입니다.', () => api('POST', '/disconnect'), '연결을 끊었습니다. 구글에 있는 kyohoon.app 캘린더는 남아 있으니 필요 없으면 구글 캘린더에서 지워 주세요.');
+      if (!confirmDisconnect) {
+        confirmDisconnect = true;
+        render();
+        root.querySelector('[data-google-disconnect]')?.focus();
+        return;
+      }
+      return run(
+        '연결을 끊는 중입니다.',
+        () => api('POST', '/disconnect'),
+        '연결을 끊었습니다. 구글에 있는 kyohoon.app 캘린더는 남아 있으니 필요 없으면 구글 캘린더에서 지워 주세요.',
+      );
     }
   });
 
   (async () => {
-    try { state = await api('GET'); render(); }
-    catch (error) { root.innerHTML = `<h3>구글 캘린더 연동</h3><p class="paper-subtle">${esc(error.message)}</p>`; }
-    finally { root.setAttribute('aria-busy', 'false'); }
+    try {
+      state = await api('GET');
+      render();
+    } catch (error) {
+      root.innerHTML = `<h3>구글 캘린더 연동</h3><p class="paper-subtle">${esc(error.message)}</p>`;
+    } finally {
+      root.setAttribute('aria-busy', 'false');
+    }
   })();
 })();

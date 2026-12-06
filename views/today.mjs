@@ -2,21 +2,33 @@ import {shell, privateHeader, footer} from './pages.mjs';
 
 // Today: one day on one screen. today.js fills every list from /api/today; until then each list
 // shows a skeleton line so the page keeps its shape while it loads.
-const TODAY_V = '20261205-fast';
-const icon = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const icon = d =>
+  `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLUS = 'M12 5v14M5 12h14';
 const CLOSE = 'M18 6 6 18M6 6l12 12';
-const skeleton = n => Array.from({length: n}, () => '<li class="td-skel" aria-hidden="true"><span></span></li>').join('');
+const skeleton = n =>
+  Array.from({length: n}, () => '<li class="td-skel" aria-hidden="true"><span></span></li>').join(
+    '',
+  );
 
-const section = ({id, title, action = '', body, extra = ''}) => `<section class="td-section td-${id}" aria-labelledby="td-${id}-title" data-td-section="${id}">
+const section = ({
+  id,
+  title,
+  action = '',
+  body,
+  extra = '',
+}) => `<section class="td-section td-${id}" aria-labelledby="td-${id}-title" data-td-section="${id}">
   <div class="td-section-head"><h2 id="td-${id}-title">${title}</h2>${action}</div>${body}${extra}</section>`;
 
-const editButton = (what, label) => `<button type="button" class="td-text-btn" data-td-edit="${what}">${label}</button>`;
+const editButton = (what, label) =>
+  `<button type="button" class="td-text-btn" data-td-edit="${what}">${label}</button>`;
 
 export function todayPage(access) {
-  return shell('Today', `
-<link rel="stylesheet" href="/calendar/calendar.css?v=${TODAY_V}">
-<link rel="stylesheet" href="/today/today.css?v=${TODAY_V}">
+  return shell(
+    'Today',
+    `
+<link rel="stylesheet" href="/calendar/calendar.css">
+<link rel="stylesheet" href="/today/today.css">
 <div class="cal-shell td-shell site-frame">${privateHeader('/', 'today', access)}
 <main id="main" class="td-app" data-td-app aria-busy="true">
   <header class="td-head">
@@ -39,20 +51,40 @@ export function todayPage(access) {
 
   <div class="td-grid">
     <div class="td-col td-col-do">
-      ${section({id: 'routine', title: '<span data-td-routine-title>요일 할 일</span>', action: `<span class="td-count" data-td-routine-count></span>${editButton('routines', '편집')}`,
-        body: `<ul class="td-list" data-td-routines>${skeleton(3)}</ul>`})}
-      ${section({id: 'morning', title: '아침 할 일', action: '<span class="td-count" data-td-morning-count></span>',
+      ${section({
+        id: 'routine',
+        title: '<span data-td-routine-title>요일 할 일</span>',
+        action: `<span class="td-count" data-td-routine-count></span>${editButton('routines', '편집')}`,
+        body: `<ul class="td-list" data-td-routines>${skeleton(3)}</ul>`,
+      })}
+      ${section({
+        id: 'morning',
+        title: '아침 할 일',
+        action: '<span class="td-count" data-td-morning-count></span>',
         body: `<p class="td-carry" data-td-carry hidden></p><ul class="td-list" data-td-morning>${skeleton(2)}</ul>`,
-        extra: `<form class="td-add" data-td-add="morning"><label class="sr-only" for="td-morning-input">아침 할 일 추가</label><input id="td-morning-input" name="title" maxlength="300" autocomplete="off" placeholder="오늘 아침에 할 일을 적고 Enter"><button type="submit" class="td-icon-btn" aria-label="아침 할 일 추가">${icon(PLUS)}</button></form>`})}
-      ${section({id: 'dated', title: '기한 있는 할 일', action: '<span class="td-count" data-td-dated-count></span>',
+        extra: `<form class="td-add" data-td-add="morning"><label class="sr-only" for="td-morning-input">아침 할 일 추가</label><input id="td-morning-input" name="title" maxlength="300" autocomplete="off" placeholder="오늘 아침에 할 일을 적고 Enter"><button type="submit" class="td-icon-btn" aria-label="아침 할 일 추가">${icon(PLUS)}</button></form>`,
+      })}
+      ${section({
+        id: 'dated',
+        title: '기한 있는 할 일',
+        action: '<span class="td-count" data-td-dated-count></span>',
         body: `<ul class="td-list" data-td-dated>${skeleton(2)}</ul>`,
-        extra: `<form class="td-add td-add-dated" data-td-add="dated"><label class="sr-only" for="td-dated-input">기한 있는 할 일 추가</label><input id="td-dated-input" name="title" maxlength="300" autocomplete="off" placeholder="잊으면 안 되는 일"><label class="sr-only" for="td-dated-day">기한</label><input id="td-dated-day" name="day" type="date" required><button type="submit" class="td-icon-btn" aria-label="기한 있는 할 일 추가">${icon(PLUS)}</button></form>`})}
+        extra: `<form class="td-add td-add-dated" data-td-add="dated"><label class="sr-only" for="td-dated-input">기한 있는 할 일 추가</label><input id="td-dated-input" name="title" maxlength="300" autocomplete="off" placeholder="잊으면 안 되는 일"><label class="sr-only" for="td-dated-day">기한</label><input id="td-dated-day" name="day" type="date" required><button type="submit" class="td-icon-btn" aria-label="기한 있는 할 일 추가">${icon(PLUS)}</button></form>`,
+      })}
     </div>
     <div class="td-col td-col-see">
-      ${section({id: 'schedule', title: '오늘 일정', action: '<a class="td-text-btn" href="/calendar">Calendar</a>',
-        body: `<div class="td-allday" data-td-allday hidden></div><div class="td-timeline" data-td-timeline><div class="td-lanes-head"><span data-cal="work">Outlook</span><span data-cal="personal">Personal</span></div><div class="td-skel-block" aria-hidden="true"></div></div><p class="td-note" data-td-schedule-note hidden></p>`})}
-      ${section({id: 'deadlines', title: '관심 학회 마감', action: '<a class="td-text-btn" href="/paper#deadlines">전체 마감</a>',
-        body: `<p class="td-sub">별표한 학회 중 2주 안에 마감이 있는 곳</p><ul class="td-dl-list" data-td-deadlines>${skeleton(1)}</ul>`})}
+      ${section({
+        id: 'schedule',
+        title: '오늘 일정',
+        action: '<a class="td-text-btn" href="/calendar">Calendar</a>',
+        body: `<div class="td-allday" data-td-allday hidden></div><div class="td-timeline" data-td-timeline><div class="td-lanes-head"><span data-cal="work">Outlook</span><span data-cal="personal">Personal</span></div><div class="td-skel-block" aria-hidden="true"></div></div><p class="td-note" data-td-schedule-note hidden></p>`,
+      })}
+      ${section({
+        id: 'deadlines',
+        title: '관심 학회 마감',
+        action: '<a class="td-text-btn" href="/paper#deadlines">전체 마감</a>',
+        body: `<p class="td-sub">별표한 학회 중 2주 안에 마감이 있는 곳</p><ul class="td-dl-list" data-td-deadlines>${skeleton(1)}</ul>`,
+      })}
     </div>
   </div>
 
@@ -80,6 +112,8 @@ export function todayPage(access) {
   <div class="td-toast" role="status" aria-live="polite" data-td-toast hidden></div>
 </main>
 ${footer()}</div>
-<script src="/calendar/calendar-palette.js?v=${TODAY_V}" defer></script>
-<script src="/today/today.js?v=${TODAY_V}" defer></script>`, 'today');
+<script src="/calendar/calendar-palette.js" defer></script>
+<script src="/today/today.js" defer></script>`,
+    'today',
+  );
 }

@@ -9,21 +9,37 @@ test('team resource data is available to active members only and renders as a pr
   const payload = {
     people: [{id: 'person-1', name: 'Fixture member', index: 0}],
     projects: [{id: 'fixture-project', name: 'Fixture task </script>', category: '연구', url: ''}],
-    rows: [{
-      person: 'person-1', title: 'Fixture week', url: '', start: '2026-10-01', end: '2026-10-02',
-      days: ['2026-10-01', '2026-10-02'],
-      tasks: [{project: 'fixture-project', hours: 16}],
-    }],
-    months: ['2026-10'], snapshot: '2026-11-18', latest: '2026-10-02',
+    rows: [
+      {
+        person: 'person-1',
+        title: 'Fixture week',
+        url: '',
+        start: '2026-10-01',
+        end: '2026-10-02',
+        days: ['2026-10-01', '2026-10-02'],
+        tasks: [{project: 'fixture-project', hours: 16}],
+      },
+    ],
+    months: ['2026-10'],
+    snapshot: '2026-11-18',
+    latest: '2026-10-02',
   };
   let reads = 0;
   const handler = createHandler({
-    environment: {NODE_ENV: 'production', SUPABASE_URL: 'https://fixture.invalid', SUPABASE_ANON_KEY: 'fixture-key'},
+    environment: {
+      NODE_ENV: 'production',
+      SUPABASE_URL: 'https://fixture.invalid',
+      SUPABASE_ANON_KEY: 'fixture-key',
+    },
     fetcher: async (address, options) => {
       const url = new URL(address);
       if (url.pathname === '/auth/v1/user') return Response.json({id: 'fixture'});
       if (url.pathname === '/rest/v1/workspace_members') {
-        return Response.json(options.headers.Authorization === 'Bearer member' ? [{user_id: 'fixture', role: 'reader'}] : []);
+        return Response.json(
+          options.headers.Authorization === 'Bearer member'
+            ? [{user_id: 'fixture', role: 'reader'}]
+            : [],
+        );
       }
       assert.equal(url.pathname, '/rest/v1/team_resource_snapshots');
       assert.equal(options.headers.Authorization, 'Bearer member');
@@ -50,13 +66,26 @@ test('team resource data is available to active members only and renders as a pr
     assert.match(response.headers.get('cache-control'), /private, no-store/);
     const dom = new JSDOM(await response.text(), {url: origin, runScripts: 'outside-only'});
     try {
-      assert.deepEqual(JSON.parse(dom.window.document.querySelector('#resource-data').textContent), payload);
-      dom.window.eval(await readFile(new URL('../public/team-resources.js', import.meta.url), 'utf8'));
+      assert.deepEqual(
+        JSON.parse(dom.window.document.querySelector('#resource-data').textContent),
+        payload,
+      );
+      dom.window.eval(
+        await readFile(new URL('../public/team-resources.js', import.meta.url), 'utf8'),
+      );
       assert.equal(dom.window.document.querySelectorAll('.tr-seg').length, 1);
-      assert.match(dom.window.document.querySelector('.tr-lead-name').textContent, /Fixture task <\/script>/);
+      assert.match(
+        dom.window.document.querySelector('.tr-lead-name').textContent,
+        /Fixture task <\/script>/,
+      );
       // Tabs live in the shared Work sidebar as sub-menu links.
       assert.equal(dom.window.document.querySelectorAll('.ws-sidebar [data-tab]').length, 3);
-      assert.equal(dom.window.document.querySelector('.ws-sidebar [data-tab="overview"]').getAttribute('aria-current'), 'page');
+      assert.equal(
+        dom.window.document
+          .querySelector('.ws-sidebar [data-tab="overview"]')
+          .getAttribute('aria-current'),
+        'page',
+      );
       dom.window.document.querySelector('#tab-people').click();
       assert.ok(dom.window.document.querySelector('.allocation-area'));
       assert.doesNotMatch(dom.window.document.querySelector('.allocation-area').innerHTML, /NaN/);
@@ -66,7 +95,10 @@ test('team resource data is available to active members only and renders as a pr
       const period = dom.window.document.querySelector('#month');
       assert.equal(period.value, '2026-09-28');
       assert.equal(period.selectedOptions[0].textContent, '2026년 10월 1주차 · 9.28–10.2');
-      assert.equal(dom.window.document.querySelector('[data-unit="week"]').getAttribute('aria-pressed'), 'true');
+      assert.equal(
+        dom.window.document.querySelector('[data-unit="week"]').getAttribute('aria-pressed'),
+        'true',
+      );
       assert.match(dom.window.document.querySelector('.tr-lead-value').textContent, /100/);
       dom.window.document.querySelector('[data-unit="month"]').click();
       assert.equal(period.value, '2026-10');

@@ -1,0 +1,17 @@
+# Third-party, generated or data files keep their original form.
+node_modules/
+public/resume/
+public/vendor/
+public/travel/*.min.js
+public/assets/taste/
+public/markdown-themes.css
+work/demos/
+work/app/workspace.bundle.*
+work/app/research-tone.css
+resume/public/
+server/deadlines/*.json
+*.html
+*.json
+*.md
+*.sql
+*.yml

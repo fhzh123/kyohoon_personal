@@ -1,14 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { Readable } from 'node:stream';
-import { MARKDOWN_THEMES, MARKDOWN_THEME_KEYS, DEFAULT_MARKDOWN_THEME } from '../views/markdown-themes.mjs';
-import { createHandler } from '../server/app.mjs';
+import {readFile} from 'node:fs/promises';
+import {Readable} from 'node:stream';
+import {
+  MARKDOWN_THEMES,
+  MARKDOWN_THEME_KEYS,
+  DEFAULT_MARKDOWN_THEME,
+} from '../views/markdown-themes.mjs';
+import {createHandler} from '../server/app.mjs';
 
 const LEGACY_KEYS = ['ivory', 'github-dark', 'chrome', 'sprinkles'];
 const EXPECTED_KEYS = [
   'ivory',
-  'github-light', 'github-dark',
+  'github-light',
+  'github-dark',
   'chrome',
   'sprinkles',
   'print',
@@ -16,14 +21,22 @@ const EXPECTED_KEYS = [
   'newsprint',
   'night',
   'pixyll',
-  'whitey', 'whitey-dark',
-  'monospace-light', 'monospace-dark',
-  'ursine-polar', 'ursine-umbra',
-  'xylight', 'xydark',
-  'vue-light', 'vue-dark',
-  'lapis-light', 'lapis-dark',
-  'everforest-light', 'everforest-dark',
-  'notion-light', 'notion-dark',
+  'whitey',
+  'whitey-dark',
+  'monospace-light',
+  'monospace-dark',
+  'ursine-polar',
+  'ursine-umbra',
+  'xylight',
+  'xydark',
+  'vue-light',
+  'vue-dark',
+  'lapis-light',
+  'lapis-dark',
+  'everforest-light',
+  'everforest-dark',
+  'notion-light',
+  'notion-dark',
 ];
 
 const cssPath = new URL('../public/markdown-themes.css', import.meta.url);
@@ -56,12 +69,22 @@ function stripComments(source) {
 
 test('MARKDOWN_THEMES keeps the original four keys and exports valid metadata for every theme', () => {
   assert.equal(DEFAULT_MARKDOWN_THEME, 'ivory');
-  assert.deepEqual(MARKDOWN_THEMES.map(theme => theme.key), EXPECTED_KEYS);
+  assert.deepEqual(
+    MARKDOWN_THEMES.map(theme => theme.key),
+    EXPECTED_KEYS,
+  );
   assert.deepEqual([...MARKDOWN_THEME_KEYS], EXPECTED_KEYS);
-  assert.equal(new Set(MARKDOWN_THEME_KEYS).size, MARKDOWN_THEME_KEYS.length, 'Theme keys must be unique');
+  assert.equal(
+    new Set(MARKDOWN_THEME_KEYS).size,
+    MARKDOWN_THEME_KEYS.length,
+    'Theme keys must be unique',
+  );
 
   for (const key of LEGACY_KEYS) {
-    assert.ok(MARKDOWN_THEME_KEYS.includes(key), `Original theme key "${key}" must remain unchanged`);
+    assert.ok(
+      MARKDOWN_THEME_KEYS.includes(key),
+      `Original theme key "${key}" must remain unchanged`,
+    );
   }
 
   for (const theme of MARKDOWN_THEMES) {
@@ -70,12 +93,19 @@ test('MARKDOWN_THEMES keeps the original four keys and exports valid metadata fo
       ['description', 'family', 'key', 'name', 'source', 'variant'],
       `${theme.key} must expose the shared metadata contract fields`,
     );
-    assert.match(theme.key, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${theme.key} must be lowercase kebab-case`);
+    assert.match(
+      theme.key,
+      /^[a-z0-9]+(-[a-z0-9]+)*$/,
+      `${theme.key} must be lowercase kebab-case`,
+    );
     assert.ok(theme.key.length <= 40, `${theme.key} must fit the 40-char DB constraint`);
     assert.match(theme.name, /[가-힣]/, `${theme.key} name must include Korean`);
     assert.match(theme.description, /[가-힣]/, `${theme.key} description must be Korean`);
     assert.ok(theme.name.length >= 2 && theme.name.length <= 20, `${theme.key} name length`);
-    assert.ok(theme.description.length >= 8 && theme.description.length <= 60, `${theme.key} description length`);
+    assert.ok(
+      theme.description.length >= 8 && theme.description.length <= 60,
+      `${theme.key} description length`,
+    );
     assert.equal(typeof theme.family, 'string');
     assert.ok(theme.family.trim().length > 0, `${theme.key} family must be non-empty`);
     assert.ok(
@@ -86,10 +116,24 @@ test('MARKDOWN_THEMES keeps the original four keys and exports valid metadata fo
   }
 
   // Light/dark families share a single family name across variants.
-  const pairedFamilies = ['GitHub', 'Whitey', 'Monospace', 'Ursine', 'XyDark', 'Vue', 'Lapis', 'Everforest', 'Notion'];
+  const pairedFamilies = [
+    'GitHub',
+    'Whitey',
+    'Monospace',
+    'Ursine',
+    'XyDark',
+    'Vue',
+    'Lapis',
+    'Everforest',
+    'Notion',
+  ];
   for (const family of pairedFamilies) {
     const variants = new Set(MARKDOWN_THEMES.filter(t => t.family === family).map(t => t.variant));
-    assert.deepEqual(variants, new Set(['light', 'dark']), `Family "${family}" must provide both light and dark variants`);
+    assert.deepEqual(
+      variants,
+      new Set(['light', 'dark']),
+      `Family "${family}" must provide both light and dark variants`,
+    );
   }
 });
 
@@ -100,10 +144,25 @@ test('markdown-themes.css uses LF endings, balanced braces, no @import/Typora UI
   const closes = (uncommented.match(/\}/g) || []).length;
   assert.equal(opens, closes, 'CSS braces must be balanced');
 
-  assert.equal(/@import\b/i.test(uncommented), false, 'CSS must not use @import (blocked in PDF renderer)');
-  assert.equal(/url\(\s*['"]?https?:/i.test(uncommented), false, 'CSS must not load remote assets via url()');
+  assert.equal(
+    /@import\b/i.test(uncommented),
+    false,
+    'CSS must not use @import (blocked in PDF renderer)',
+  );
+  assert.equal(
+    /url\(\s*['"]?https?:/i.test(uncommented),
+    false,
+    'CSS must not load remote assets via url()',
+  );
 
-  for (const forbidden of ['#write', '#typora-source', '#typora-sidebar', '.md-fences', '.CodeMirror', '.megamenu']) {
+  for (const forbidden of [
+    '#write',
+    '#typora-source',
+    '#typora-sidebar',
+    '.md-fences',
+    '.CodeMirror',
+    '.megamenu',
+  ]) {
     assert.equal(
       uncommented.includes(forbidden),
       false,
@@ -124,11 +183,30 @@ test('markdown-themes.css uses LF endings, balanced braces, no @import/Typora UI
 
 test('every theme is scoped under .md-doc[data-md-theme="<key>"], sets article bg+color, and covers all elements', () => {
   const requiredElements = [
-    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-    'p', 'a', 'strong', 'em', 'u', 'del',
-    'blockquote', 'ul', 'ol', 'li',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'p',
+    'a',
+    'strong',
+    'em',
+    'u',
+    'del',
+    'blockquote',
+    'ul',
+    'ol',
+    'li',
     'li.task-list-item input[type="checkbox"]',
-    'code', 'pre > code', 'table', 'th', 'td', 'hr', 'img',
+    'code',
+    'pre > code',
+    'table',
+    'th',
+    'td',
+    'hr',
+    'img',
   ];
 
   const screenCss = css.slice(0, css.indexOf('@media print'));
@@ -137,7 +215,11 @@ test('every theme is scoped under .md-doc[data-md-theme="<key>"], sets article b
     const scope = `.md-doc[data-md-theme="${theme.key}"]`;
     const containerRule = extractRuleBlock(screenCss, scope);
     assert.ok(containerRule, `Missing container rule for ${scope}`);
-    assert.match(containerRule, /background-color\s*:/, `${scope} must set background-color on the article`);
+    assert.match(
+      containerRule,
+      /background-color\s*:/,
+      `${scope} must set background-color on the article`,
+    );
     assert.match(containerRule, /(?:^|\s)color\s*:/, `${scope} must set text color on the article`);
     assert.match(
       containerRule,
@@ -162,24 +244,35 @@ test('every theme is scoped under .md-doc[data-md-theme="<key>"], sets article b
 test('signature aesthetic details are preserved across legacy and new themes', () => {
   // ivory: warm off-white page, serif body, sans headings, h1 dark rule
   assert.match(css, /\.md-doc\[data-md-theme="ivory"\][\s\S]*?#efeae5/i);
-  assert.match(css, /\.md-doc\[data-md-theme="ivory"\] h1\s*\{[\s\S]*?border-bottom:\s*2px solid #2c2926/i);
+  assert.match(
+    css,
+    /\.md-doc\[data-md-theme="ivory"\] h1\s*\{[\s\S]*?border-bottom:\s*2px solid #2c2926/i,
+  );
 
   // github-dark: #1e1e1e background, code block with gutter & border
   assert.match(css, /\.md-doc\[data-md-theme="github-dark"\][\s\S]*?#1e1e1e/i);
-  assert.match(css, /\.md-doc\[data-md-theme="github-dark"\] pre\s*\{[\s\S]*?linear-gradient[\s\S]*?border:/);
+  assert.match(
+    css,
+    /\.md-doc\[data-md-theme="github-dark"\] pre\s*\{[\s\S]*?linear-gradient[\s\S]*?border:/,
+  );
 
   // chrome: graphite #0f1113, soft silver #c5cad2, uppercase headings, #8fd3ff ice-blue accent
   assert.match(css, /\.md-doc\[data-md-theme="chrome"\][\s\S]*?#0f1113/i);
   assert.match(css, /\.md-doc\[data-md-theme="chrome"\][\s\S]*?#c5cad2/i);
   assert.match(css, /\.md-doc\[data-md-theme="chrome"\][\s\S]*?#8fd3ff/i);
   assert.match(css, /\.md-doc\[data-md-theme="chrome"\] h1,[\s\S]*?text-transform:\s*uppercase/);
-  assert.match(css, /\.md-doc\[data-md-theme="chrome"\] th\s*\{[\s\S]*?text-transform:\s*uppercase/);
+  assert.match(
+    css,
+    /\.md-doc\[data-md-theme="chrome"\] th\s*\{[\s\S]*?text-transform:\s*uppercase/,
+  );
 
   // sprinkles: emoji heading prefixes, rainbow link prefix + hover color change
   for (const level of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']) {
     assert.match(
       css,
-      new RegExp(`\\.md-doc\\[data-md-theme="sprinkles"\\] ${level}::before\\s*\\{\\s*content:\\s*"[^"]+"`),
+      new RegExp(
+        `\\.md-doc\\[data-md-theme="sprinkles"\\] ${level}::before\\s*\\{\\s*content:\\s*"[^"]+"`,
+      ),
       `sprinkles must set an emoji ::before prefix on ${level}`,
     );
   }
@@ -188,17 +281,28 @@ test('signature aesthetic details are preserved across legacy and new themes', (
 
   // monospace-light & monospace-dark: markdown # heading prefixes
   for (const key of ['monospace-light', 'monospace-dark']) {
-    assert.match(css, new RegExp(`\\.md-doc\\[data-md-theme="${key}"\\] h1::before\\s*\\{\\s*content:\\s*"# "`));
+    assert.match(
+      css,
+      new RegExp(`\\.md-doc\\[data-md-theme="${key}"\\] h1::before\\s*\\{\\s*content:\\s*"# "`),
+    );
   }
 
   // whitey & whitey-dark: centered h2 rule
   for (const key of ['whitey', 'whitey-dark']) {
-    assert.match(css, new RegExp(`\\.md-doc\\[data-md-theme="${key}"\\] h2::after\\s*\\{[\\s\\S]*?width:\\s*100px`));
+    assert.match(
+      css,
+      new RegExp(`\\.md-doc\\[data-md-theme="${key}"\\] h2::after\\s*\\{[\\s\\S]*?width:\\s*100px`),
+    );
   }
 
   // lapis-light & lapis-dark: filled inline-block h2 pill
   for (const key of ['lapis-light', 'lapis-dark']) {
-    assert.match(css, new RegExp(`\\.md-doc\\[data-md-theme="${key}"\\] h2\\s*\\{[\\s\\S]*?display:\\s*inline-block`));
+    assert.match(
+      css,
+      new RegExp(
+        `\\.md-doc\\[data-md-theme="${key}"\\] h2\\s*\\{[\\s\\S]*?display:\\s*inline-block`,
+      ),
+    );
   }
 
   // vue-light & vue-dark: emerald #42b983 accent
@@ -233,29 +337,35 @@ test('CSS includes A4 @page rules and @media print surface+color rules for every
     );
     assert.match(
       printBlock,
-      new RegExp(`\\.md-doc\\[data-md-theme="${key}"\\]\\s*\\{[\\s\\S]*?background-color:[\\s\\S]*?color:`),
+      new RegExp(
+        `\\.md-doc\\[data-md-theme="${key}"\\]\\s*\\{[\\s\\S]*?background-color:[\\s\\S]*?color:`,
+      ),
       `@media print must include explicit background-color and color rules for theme "${key}"`,
     );
   }
 });
 
 test('public/markdown-themes.css is served at /markdown-themes.css with text/css content type', async () => {
-  const handler = createHandler({ environment: { NODE_ENV: 'development' } });
+  const handler = createHandler({environment: {NODE_ENV: 'development'}});
   const req = Readable.from([]);
   req.url = '/markdown-themes.css';
   req.method = 'GET';
-  req.headers = { host: 'localhost:3000' };
-  req.socket = { remoteAddress: '127.0.0.1' };
+  req.headers = {host: 'localhost:3000'};
+  req.socket = {remoteAddress: '127.0.0.1'};
   const res = {
     status: 0,
     headers: {},
     body: '',
-    setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
+    setHeader(k, v) {
+      this.headers[k.toLowerCase()] = v;
+    },
     writeHead(status, values) {
       this.status = status;
       for (const [k, v] of Object.entries(values)) this.setHeader(k, v);
     },
-    end(value) { this.body = Buffer.isBuffer(value) ? value.toString('utf8') : String(value ?? ''); },
+    end(value) {
+      this.body = Buffer.isBuffer(value) ? value.toString('utf8') : String(value ?? '');
+    },
   };
   await handler(req, res);
   assert.equal(res.status, 200);

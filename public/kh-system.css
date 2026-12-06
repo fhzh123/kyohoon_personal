@@ -1,7 +1,7 @@
 /* Kyohoon Jin site system (2026-11 redesign trial: home and research journal).
    Cool paper ground, blue-black ink and the mascot's cobalt. One family, Wanted Sans,
    the face the original Resume was set in. Pages opt in by loading this file. */
-@import url("https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css");
+@import url('https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css');
 
 :root {
   --k-paper-light: #eef1f4;
@@ -31,14 +31,15 @@
   --k-cobalt: var(--k-cobalt-light);
   --k-cobalt-text: var(--k-cobalt-text-light);
 
-  --k-font: "Wanted Sans Variable", "Wanted Sans", -apple-system, BlinkMacSystemFont,
-    "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
-  --k-ease: cubic-bezier(.16, 1, .3, 1);
+  --k-font:
+    'Wanted Sans Variable', 'Wanted Sans', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Malgun Gothic', 'Segoe UI', sans-serif;
+  --k-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --k-radius: 14px;
 }
 
 /* The site's own theme switch (theme.js) writes data-theme on <html>. */
-html[data-theme="dark"] {
+html[data-theme='dark'] {
   --k-paper: var(--k-paper-dark);
   --k-sheet: var(--k-sheet-dark);
   --k-sunk: var(--k-sunk-dark);

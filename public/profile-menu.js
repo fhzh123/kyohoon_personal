@@ -20,12 +20,25 @@
     trigger.setAttribute('aria-expanded', 'false');
     card.removeAttribute('data-open');
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    closeTimer = setTimeout(() => { card.hidden = true; }, reduce ? 0 : 180);
+    closeTimer = setTimeout(
+      () => {
+        card.hidden = true;
+      },
+      reduce ? 0 : 180,
+    );
     if (focus) trigger.focus();
   }
 
-  trigger.addEventListener('click', () => (trigger.getAttribute('aria-expanded') === 'true' ? close() : open()));
-  document.addEventListener('pointerdown', event => { if (!menu.contains(event.target)) close(); });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !card.hidden) close({focus: true}); });
-  menu.addEventListener('focusout', event => { if (event.relatedTarget && !menu.contains(event.relatedTarget)) close(); });
+  trigger.addEventListener('click', () =>
+    trigger.getAttribute('aria-expanded') === 'true' ? close() : open(),
+  );
+  document.addEventListener('pointerdown', event => {
+    if (!menu.contains(event.target)) close();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !card.hidden) close({focus: true});
+  });
+  menu.addEventListener('focusout', event => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) close();
+  });
 })();

@@ -2,9 +2,12 @@
   const date = document.querySelector('[data-desk-date]');
   const now = new Date();
   const today = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long',
+    timeZone: 'Asia/Seoul',
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
   });
-  date.dateTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(now);
+  date.dateTime = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Asia/Seoul'}).format(now);
   date.textContent = today.format(now);
 
   const weatherLine = document.querySelector('[data-desk-weather]');
@@ -30,10 +33,19 @@
   };
   // Tomorrow sits right after today's line: "내일 흐림 -2°~5°".
   const showTomorrow = tomorrow => {
-    if (!tomorrow?.condition) { tomorrowLine.hidden = true; return; }
+    if (!tomorrow?.condition) {
+      tomorrowLine.hidden = true;
+      return;
+    }
     const {low, high} = tomorrow;
-    const range = Number.isFinite(low) && Number.isFinite(high) ? ' ' + low + '°~' + high + '°'
-      : Number.isFinite(high) ? ' 최고 ' + high + '°' : Number.isFinite(low) ? ' 최저 ' + low + '°' : '';
+    const range =
+      Number.isFinite(low) && Number.isFinite(high)
+        ? ' ' + low + '°~' + high + '°'
+        : Number.isFinite(high)
+          ? ' 최고 ' + high + '°'
+          : Number.isFinite(low)
+            ? ' 최저 ' + low + '°'
+            : '';
     tomorrowLine.textContent = '내일 ' + tomorrow.condition + range;
     tomorrowLine.hidden = false;
   };
@@ -42,12 +54,13 @@
   const weatherUrl = '/api/home-weather?date=' + encodeURIComponent(date.dateTime);
   // Protected Vercel previews require the same-origin cookie on the API request.
   fetch(weatherUrl, {credentials: 'same-origin', signal: AbortSignal.timeout?.(8000)})
-    .then(response => response.ok ? response.json() : null)
+    .then(response => (response.ok ? response.json() : null))
     .then(weather => {
       if (weather?.date !== date.dateTime) throw new Error('Weather unavailable');
-      const line = weather.condition && Number.isFinite(weather.temperature)
-        ? weather.city + ' · ' + weather.condition + ' ' + weather.temperature + '°'
-        : '서울 현재 날씨를 확인할 수 없어요';
+      const line =
+        weather.condition && Number.isFinite(weather.temperature)
+          ? weather.city + ' · ' + weather.condition + ' ' + weather.temperature + '°'
+          : '서울 현재 날씨를 확인할 수 없어요';
       showWeather(line, weather.message || '내일 날씨를 아직 못 가져왔어요.', true);
       showTomorrow(weather.tomorrow);
     })
@@ -55,16 +68,24 @@
 
   // Only the owner's page asks; the answer is private and never cached.
   if (document.documentElement.hasAttribute('data-manage-home')) {
-    fetch('/api/home-plan', {credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout?.(10000)})
-      .then(response => response.ok ? response.json() : null)
+    fetch('/api/home-plan', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: AbortSignal.timeout?.(10000),
+    })
+      .then(response => (response.ok ? response.json() : null))
       .then(plan => {
-        if (plan?.date !== date.dateTime || typeof plan.message !== 'string' || !plan.message) return;
+        if (plan?.date !== date.dateTime || typeof plan.message !== 'string' || !plan.message)
+          return;
         planShown = true;
         // Phones get the short line, since the bubble sits over a small mascot there.
         const narrow = window.matchMedia?.('(max-width: 580px)');
         const showPlan = () => {
           if (forecastDismissed) return;
-          forecastBubble.textContent = narrow?.matches && typeof plan.short === 'string' && plan.short ? plan.short : plan.message;
+          forecastBubble.textContent =
+            narrow?.matches && typeof plan.short === 'string' && plan.short
+              ? plan.short
+              : plan.message;
           forecastBubble.hidden = false;
         };
         showPlan();
@@ -98,11 +119,15 @@
       edit.hidden = false;
       edit.addEventListener('click', () => {
         const visible = Array.from(list.children, tool => tool.dataset.tool);
-        choices.forEach(choice => { choice.checked = visible.includes(choice.value); });
+        choices.forEach(choice => {
+          choice.checked = visible.includes(choice.value);
+        });
         error.textContent = '';
         dialog.showModal();
       });
-      dialog.addEventListener('change', () => { error.textContent = ''; });
+      dialog.addEventListener('change', () => {
+        error.textContent = '';
+      });
       dialog.querySelector('form').addEventListener('submit', event => {
         if (event.submitter?.value === 'cancel') return;
         const selected = choices.filter(choice => choice.checked).map(choice => choice.value);
@@ -126,20 +151,31 @@
   const recent = document.querySelector('[data-desk-recent]');
   if (recent) {
     const link = recent.querySelector('a');
-    fetch('/api/paper/recent', { cache: 'no-store' })
-      .then(response => response.ok ? response.json() : null)
+    fetch('/api/paper/recent', {cache: 'no-store'})
+      .then(response => (response.ok ? response.json() : null))
       .then(result => {
         const project = result?.project;
-        if (!project || !['review', 'rebuttal'].includes(project.type) ||
-            !/^[0-9a-f-]{36}$/i.test(project.id) || !project.title) return;
+        if (
+          !project ||
+          !['review', 'rebuttal'].includes(project.type) ||
+          !/^[0-9a-f-]{36}$/i.test(project.id) ||
+          !project.title
+        )
+          return;
         const updated = new Date(project.updated_at);
         const format = new Intl.DateTimeFormat('ko-KR', {
-          timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: 'numeric', minute: 'numeric',
+          timeZone: 'Asia/Seoul',
+          month: 'long',
+          day: 'numeric',
+          hour: 'numeric',
+          minute: 'numeric',
         });
         const label = project.type === 'review' ? '논문 리뷰' : '논문 리뷰탈';
         link.href = '/paper#' + project.type + '/' + project.id;
         link.querySelector('strong').textContent = project.title;
-        link.querySelector('small').textContent = Number.isNaN(updated.valueOf()) ? label : label + ' · ' + format.format(updated) + ' 저장';
+        link.querySelector('small').textContent = Number.isNaN(updated.valueOf())
+          ? label
+          : label + ' · ' + format.format(updated) + ' 저장';
       })
       .catch(() => {});
   }
@@ -155,7 +191,9 @@
   const original = mascot.getAttribute('src');
   const wardrobe = [original, ...links.map(link => link.dataset.pose)];
   const poseKey = 'kyohoon-home-mascot';
-  const validPose = src => typeof src === 'string' && /^\/(?:mascot|gallery\/assets)\/[\w-]+\.(?:png|webp|jpg)$/i.test(src);
+  const validPose = src =>
+    typeof src === 'string' &&
+    /^\/(?:mascot|gallery\/assets)\/[\w-]+\.(?:png|webp|jpg)$/i.test(src);
   const poseCache = new Map();
   let selectedPose = original;
   let requestedPose = original;
@@ -167,12 +205,18 @@
     if (!poseCache.has(src)) {
       const image = new Image();
       image.src = src;
-      poseCache.set(src, image.decode().then(() => true, () => {
-        poseCache.delete(src);
-        return false;
-      }));
+      poseCache.set(
+        src,
+        image.decode().then(
+          () => true,
+          () => {
+            poseCache.delete(src);
+            return false;
+          },
+        ),
+      );
     }
-    if (await poseCache.get(src) && requestedPose === src) mascot.src = src;
+    if ((await poseCache.get(src)) && requestedPose === src) mascot.src = src;
   }
 
   if (changePose) {
@@ -212,7 +256,10 @@
     });
     link.addEventListener('focus', previewPose);
   }
-  nav.addEventListener('pointerleave', () => void showPose(document.activeElement?.dataset.pose || selectedPose));
+  nav.addEventListener(
+    'pointerleave',
+    () => void showPose(document.activeElement?.dataset.pose || selectedPose),
+  );
   nav.addEventListener('focusout', event => {
     if (!nav.contains(event.relatedTarget)) void showPose(selectedPose);
   });
@@ -221,10 +268,10 @@
   poke.addEventListener('click', event => {
     dismissForecast();
     const bounds = poke.getBoundingClientRect();
-    const x = event.detail ? (event.clientX - bounds.left) / bounds.width : .76;
-    const y = event.detail ? (event.clientY - bounds.top) / bounds.height : .3;
-    poke.style.setProperty('--poke-x', Math.min(.83, Math.max(.17, x)) * 100 + '%');
-    poke.style.setProperty('--poke-y', Math.max(.24, y) * 100 + '%');
+    const x = event.detail ? (event.clientX - bounds.left) / bounds.width : 0.76;
+    const y = event.detail ? (event.clientY - bounds.top) / bounds.height : 0.3;
+    poke.style.setProperty('--poke-x', Math.min(0.83, Math.max(0.17, x)) * 100 + '%');
+    poke.style.setProperty('--poke-y', Math.max(0.24, y) * 100 + '%');
     clearTimeout(feedbackTimer);
     poke.classList.remove('is-poked');
     void poke.offsetWidth;

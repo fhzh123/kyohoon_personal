@@ -4,8 +4,11 @@ import {withWorkSiteBar} from '../../views/pages.mjs';
 
 const route = '/work/team-resources';
 const htmlType = 'text/html; charset=utf-8';
-const sourceHref = value => /^https:\/\/app\.notion\.com\/(p\/)?[0-9a-f]{32}$/.test(value) ? value : 'https://app.notion.com/';
-const dateText = date => /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replaceAll('-', '.') : '—';
+const sourceHref = value =>
+  /^https:\/\/app\.notion\.com\/(p\/)?[0-9a-f]{32}$/.test(value)
+    ? value
+    : 'https://app.notion.com/';
+const dateText = date => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? date.replaceAll('-', '.') : '—');
 
 export function teamResourceRoutes({authorize, authFetch, bearer, redirect, rootDir, send}) {
   return async (req, res, url) => {
@@ -32,15 +35,24 @@ export function teamResourceRoutes({authorize, authFetch, bearer, redirect, root
           return null;
         });
     } else {
-      const result = await authFetch('/rest/v1/team_resource_snapshots?id=eq.current&select=payload', {
-        headers: bearer(access.token),
-      });
+      const result = await authFetch(
+        '/rest/v1/team_resource_snapshots?id=eq.current&select=payload',
+        {
+          headers: bearer(access.token),
+        },
+      );
       if (result.ok) [data] = (await result.json()).map(row => row.payload);
     }
 
     if (!data?.months?.length || !data.people?.length || !Array.isArray(data.rows)) {
-      send(res, 503, req.method === 'HEAD' ? '' :
-        '<!doctype html><html lang="ko"><meta charset="utf-8"><title>팀 리소스</title><main><h1>팀 리소스를 불러올 수 없습니다</h1><p>잠시 후 다시 시도해 주세요.</p><a href="/work">Selectstar 홈</a></main></html>', htmlType);
+      send(
+        res,
+        503,
+        req.method === 'HEAD'
+          ? ''
+          : '<!doctype html><html lang="ko"><meta charset="utf-8"><title>팀 리소스</title><main><h1>팀 리소스를 불러올 수 없습니다</h1><p>잠시 후 다시 시도해 주세요.</p><a href="/work">Selectstar 홈</a></main></html>',
+        htmlType,
+      );
       return true;
     }
 
@@ -51,7 +63,10 @@ export function teamResourceRoutes({authorize, authFetch, bearer, redirect, root
       LATEST: dateText(data.latest),
       RECORDS: String(data.rows.length),
     };
-    const html = withWorkSiteBar(template, access, route).replace(/\{\{(DATA|SOURCE|SNAPSHOT|LATEST|RECORDS)\}\}/g, (_, key) => values[key]);
+    const html = withWorkSiteBar(template, access, route).replace(
+      /\{\{(DATA|SOURCE|SNAPSHOT|LATEST|RECORDS)\}\}/g,
+      (_, key) => values[key],
+    );
     send(res, 200, req.method === 'HEAD' ? '' : html, htmlType);
     return true;
   };

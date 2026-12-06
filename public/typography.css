@@ -1,9 +1,10 @@
 /* One typography system for the public pages, Resume and private workspaces. */
-@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
 
 :root {
-  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
-    "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Malgun Gothic', 'Segoe UI', sans-serif;
   --font-weight-body: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -89,7 +90,7 @@ th,
 }
 
 .nav-item.active,
-.workspace-toolbar nav button[aria-pressed="true"] {
+.workspace-toolbar nav button[aria-pressed='true'] {
   font-weight: var(--font-weight-semibold);
 }
 
@@ -101,7 +102,7 @@ th,
 }
 
 /* The archived Resume source stays intact; its document opts into this system. */
-body[data-typography="resume"] #root > div > div:first-child > span {
+body[data-typography='resume'] #root > div > div:first-child > span {
   font-weight: var(--font-weight-display);
   letter-spacing: -0.025em;
 }
