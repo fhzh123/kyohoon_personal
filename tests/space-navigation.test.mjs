@@ -145,11 +145,15 @@ test('Work tool pages open with the site menu bar above their sidebar shell', as
   );
 });
 test('Settings marks the space it was opened from, only for safe same-origin paths', async () => {
-  for (const [path, expected] of [
-    ['/work/app/index.html', '/work'],
-    ['/paper#review', '/paper'],
-    ['/personal/travel', '/personal'],
-    ['/resume', null],
+  // A space's home marks it as the page; one of its pages (Resume is Personal's) as inside it.
+  for (const [path, expected, mark] of [
+    ['/work', '/work', 'page'],
+    ['/work/app/index.html', '/work', 'true'],
+    ['/paper#review', '/paper', 'page'],
+    ['/personal/', '/personal', 'page'],
+    ['/personal/travel', '/personal', 'true'],
+    ['/resume', '/personal', 'true'],
+    ['/resume/extra', null],
     ['https://outside.invalid/work', null],
     ['//outside.invalid/paper', null],
   ]) {
@@ -158,9 +162,11 @@ test('Settings marks the space it was opened from, only for safe same-origin pat
       runScripts: 'outside-only',
     }).window;
     w.eval(await source('public/space-navigation.js'));
-    assert.equal(
-      w.document.querySelector('.home-spaces a[aria-current="page"]')?.getAttribute('href') || null,
-      expected,
+    const marked = [...w.document.querySelectorAll('.home-spaces a[aria-current]')];
+    assert.deepEqual(
+      marked.map(a => [a.getAttribute('href'), a.getAttribute('aria-current')]),
+      expected ? [[expected, mark]] : [],
+      path,
     );
     w.close();
   }
@@ -368,7 +374,7 @@ test('every page with the menu bar loads the dropdown styles and Esc script', as
   for (const [name, html] of Object.entries(pages)) {
     assert.match(html, /<nav class="home-spaces"/, name);
     assert.match(html, /href="\/site-bar\.css"/, name);
-    assert.match(html, /src="\/site-bar\.js"/, name);
+    assert.equal(html.match(/src="\/site-bar\.js"/g)?.length, 1, name + ': loaded once');
   }
 });
 test('dropdowns open on hover with fine pointers, on keyboard focus, and rest under reduced motion', async () => {
@@ -382,29 +388,82 @@ test('dropdowns open on hover with fine pointers, on keyboard focus, and rest un
   );
   assert.match(block, /\.has-menu:has\(:focus-visible\) > \.space-menu/);
   assert.match(block, /\[data-menu-closed\] > \.space-menu/);
+  // Pointing at another space hides a menu the keyboard opened, so two never overlap.
+  assert.match(
+    block,
+    /\.home-spaces:has\(\.space-item:hover\) \.has-menu:not\(:hover\):has\(:focus-visible\) > \.space-menu \{\s*opacity: 0;\s*pointer-events: none;/,
+  );
   assert.match(block, /@media \(prefers-reduced-motion: reduce\)/);
   // The space links themselves keep the bar's styles; the menu's links do not inherit them.
   assert.doesNotMatch(css, /\.home-spaces a\b/);
 });
-test('Esc closes the open dropdown and returns focus to its space', async () => {
+const keyboard = async () => {
   const w = new JSDOM(
     `<body>${siteSpaces({signedOut: true})}<a id="out" href="/x">out</a></body>`,
     {runScripts: 'outside-only'},
   ).window;
   w.eval(await source('public/site-bar.js'));
-  w.eval(await source('public/site-bar.js')); // the demos page loads it twice
   const d = w.document,
     item = d.querySelector('.has-menu[data-space="personal"]'),
-    inner = item.querySelector('.space-menu a');
-  inner.focus();
-  let handled = 0;
-  d.addEventListener('keydown', () => handled++);
-  d.activeElement.dispatchEvent(new w.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
-  assert.equal(handled, 1);
+    top = item.querySelector(':scope > a'),
+    press = (key, target = d.activeElement) => {
+      const event = new w.KeyboardEvent('keydown', {key, bubbles: true, cancelable: true});
+      target.dispatchEvent(event);
+      return event;
+    };
+  return {w, d, item, top, press};
+};
+test('Esc closes the open dropdown and returns focus to its space; ArrowDown opens it again', async () => {
+  const {w, d, item, top, press} = await keyboard();
+  item.querySelector('.space-menu a').focus();
+  press('Escape');
   assert.ok(item.hasAttribute('data-menu-closed'));
-  assert.equal(d.activeElement, item.querySelector(':scope > a'));
-  // Leaving the space lets it open again next time.
+  assert.equal(d.activeElement, top, 'focus back on the space link, and the menu stays closed');
+  // ArrowDown on the space link reopens the menu and moves into it.
+  assert.ok(press('ArrowDown').defaultPrevented);
+  assert.equal(item.hasAttribute('data-menu-closed'), false);
+  assert.equal(d.activeElement, item.querySelector('.space-menu a'));
+  // Esc again, then leaving the space and coming back opens it on the way in.
+  press('Escape');
   d.getElementById('out').focus();
   assert.equal(item.hasAttribute('data-menu-closed'), false);
+  press('Escape', d.getElementById('out'));
+  top.focus();
+  assert.equal(item.hasAttribute('data-menu-closed'), false);
+  w.close();
+});
+test('Esc leaves the menu alone when something else handled it first', async () => {
+  const {w, item, press} = await keyboard();
+  const inner = item.querySelector('.space-menu a');
+  inner.focus();
+  inner.addEventListener('keydown', e => e.preventDefault(), {once: true});
+  press('Escape');
+  assert.equal(item.hasAttribute('data-menu-closed'), false);
+  w.close();
+});
+test('Paper puts the address back when it refuses a move made while another is still opening', async () => {
+  const w = new JSDOM(paperPage({mode: 'supabase', role: 'editor'}), {
+    url: 'https://fixture.invalid/paper',
+    runScripts: 'outside-only',
+  }).window;
+  w.PAPER_PREVIEW = {
+    projects: [],
+    settings: {provider: 'openai', models: {openai: 'x'}, keys: {openai: {configured: false}}},
+    defaults: {},
+  };
+  w.scrollTo = () => {};
+  w.eval(await source('public/kh-util.js'));
+  w.eval(await source('public/paper.js'));
+  await new Promise(r => setTimeout(r, 25));
+  const go = hash => {
+    w.history.pushState(null, '', hash);
+    w.dispatchEvent(new w.PopStateEvent('popstate'));
+  };
+  go('#review');
+  go('#deadlines'); // refused: the move to #review is still opening
+  assert.equal(w.location.hash, '#review');
+  await new Promise(r => setTimeout(r, 25));
+  assert.equal(w.location.hash, '#review');
+  assert.match(w.document.getElementById('paper-app').textContent, /논문 리뷰 준비/);
   w.close();
 });

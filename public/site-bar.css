@@ -221,6 +221,15 @@ html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) {
     transform: translate(-50%, 0);
     transition-delay: 0s;
   }
+  /* One menu at a time: pointing at another space fades out the one the keyboard
+     opened. Only faded, never visibility: hidden, which would drop the focus in it. */
+  @media (hover: hover) and (pointer: fine) {
+    .home-spaces:has(.space-item:hover) .has-menu:not(:hover):has(:focus-visible) > .space-menu {
+      opacity: 0;
+      pointer-events: none;
+      transition-delay: 0s;
+    }
+  }
   .home-spaces .has-menu[data-menu-closed] > .space-menu {
     visibility: hidden;
     opacity: 0;

@@ -1363,6 +1363,8 @@
       for (const node of app.querySelectorAll('textarea,input,select')) node.readOnly = false;
     }
   }
+  // The address of what the screen shows (or is opening), so a refused move can put it back.
+  let shownUrl = location.pathname + location.search + location.hash;
   function route(kind, projectId = null, replace = false) {
     const hash =
       kind === 'landing'
@@ -1377,6 +1379,7 @@
     const url = location.pathname + location.search + hash;
     if (url !== location.pathname + location.search + location.hash)
       history[replace ? 'replaceState' : 'pushState']({paper: true}, '', url);
+    shownUrl = url;
     window.AtlasTheme?.refresh();
   }
   async function restoreRoute() {
@@ -1402,17 +1405,28 @@
     }
   }
   window.addEventListener('popstate', async () => {
-    if (routeBusy) return;
+    // A move that is not taken leaves the address on the screen that stays.
+    if (routeBusy) {
+      history.replaceState(history.state, '', shownUrl);
+      return;
+    }
     routeBusy = true;
+    const previousUrl = shownUrl;
+    shownUrl = location.pathname + location.search + location.hash;
+    let moved = false;
     try {
       if (busy) throw Error('진행 중인 작업을 마친 뒤 이동해 주세요.');
       await save();
       if (view === 'library') await window.PaperLibrary?.leave();
+      moved = true;
       await restoreRoute();
     } catch (e) {
       if (current) {
         workspace = current.data.type;
         route('editor', current.id, true);
+      } else if (!moved) {
+        shownUrl = previousUrl;
+        history.replaceState(history.state, '', previousUrl);
       }
       notice(e.message, true);
     } finally {

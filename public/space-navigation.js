@@ -3,20 +3,24 @@
   // Settings belongs to the space from which it was opened. Keep every
   // destination on this origin and select from a fixed set of root paths.
   if (document.body?.dataset.surface !== 'settings') return;
-  let section = '';
+  let section = '',
+    inside = false;
   try {
     const u = new URL(new URLSearchParams(location.search).get('returnTo') || '/', location.origin);
     if (u.origin === location.origin) {
       if (/^\/work(?:\/|$)/.test(u.pathname)) section = 'work';
       else if (/^\/paper(?:\/|$)/.test(u.pathname)) section = 'paper';
-      else if (/^\/personal(?:\/|$)/.test(u.pathname)) section = 'personal';
+      else if (/^\/(?:personal(?:\/|$)|resume\/?$)/.test(u.pathname)) section = 'personal';
+      // Opened from one of the space's own pages (Resume sits under Personal).
+      inside = !!section && !new RegExp('^/' + section + '/?$').test(u.pathname);
     }
   } catch {}
-  // The menu bar marks the space Settings was opened from.
+  // The menu bar marks the space Settings was opened from: as the page for the space's
+  // home, as the space you are inside for one of its pages.
   if (section)
     document
-      .querySelector('.site-bar .home-spaces a[href="/' + section + '"]')
-      ?.setAttribute('aria-current', 'page');
+      .querySelector('.site-bar .home-spaces .space-item > a[href="/' + section + '"]')
+      ?.setAttribute('aria-current', inside ? 'true' : 'page');
   const host = document.querySelector('[data-space-navigation]');
   if (!host) return;
   const spaces = {
