@@ -63,7 +63,7 @@ html[data-theme] body .site-bar:not(#sb) .home-spaces {
   align-items: center;
   gap: clamp(18px, 2.8vw, 37px);
 }
-html[data-theme] body .site-bar:not(#sb) .home-spaces a {
+html[data-theme] body .site-bar:not(#sb) .home-spaces .space-item > a {
   position: relative;
   padding-block: 10px;
   color: var(--bar-muted);
@@ -72,14 +72,14 @@ html[data-theme] body .site-bar:not(#sb) .home-spaces a {
   line-height: 1.25;
   text-decoration: none;
 }
-html[data-theme] body .site-bar:not(#sb) .home-spaces a:is(:hover, :focus-visible) {
+html[data-theme] body .site-bar:not(#sb) .home-spaces .space-item > a:is(:hover, :focus-visible) {
   color: var(--bar-blue);
 }
 /* The page you are on: its link in ink with a short rule under it. */
-html[data-theme] body .site-bar:not(#sb) .home-spaces a[aria-current='page'] {
+html[data-theme] body .site-bar:not(#sb) .home-spaces .space-item > a[aria-current] {
   color: var(--bar-ink);
 }
-html[data-theme] body .site-bar:not(#sb) .home-spaces a[aria-current='page']::after {
+html[data-theme] body .site-bar:not(#sb) .home-spaces .space-item > a[aria-current]::after {
   content: '';
   position: absolute;
   left: 0;
@@ -133,16 +133,16 @@ html[data-theme] body .site-bar:not(#sb) .space-nav-button {
   html[data-theme] body .site-bar:not(#sb) .home-spaces::-webkit-scrollbar {
     display: none;
   }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces a {
+  html[data-theme] body .site-bar:not(#sb) .home-spaces .space-item > a {
     flex: none;
     min-height: 42px;
     display: grid;
     align-items: center;
   }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> a:nth-child(6)) {
+  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> :nth-child(6)) {
     gap: 8px;
   }
-  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> a:nth-child(6)) a {
+  html[data-theme] body .site-bar:not(#sb) .home-spaces:has(> :nth-child(6)) .space-item > a {
     font-size: 0.8125rem;
   }
 }
@@ -169,5 +169,130 @@ html[data-theme] body .site-frame > .settings-main:not(#sb):not(#sb2) {
 @media (max-width: 480px) {
   html[data-theme] body .cal-shell.site-frame:not(#sf):not(#sf2):not(.td-shell) {
     padding-inline: 16px;
+  }
+}
+
+/* Space dropdowns. Pointing at a space (or reaching it with Tab) opens only that
+   space's own pages under it. Pure CSS: a short delay before opening so sweeping
+   across the bar does not flash every menu, a longer one before closing so the
+   pointer can travel down to the list, and the padding above the list bridges
+   the gap. Touch screens and narrow windows get plain links: the first tap goes
+   to the space, whose home lists the same pages. site-bar.js adds Esc. */
+.home-spaces .space-item {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.home-spaces .space-menu {
+  display: none;
+}
+@media (min-width: 761px) {
+  .home-spaces .space-menu {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    z-index: 60;
+    display: block;
+    /* Starts just under the bar's rule; the padding is the bridge the pointer crosses. */
+    padding-top: 22px;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate(-50%, -4px);
+    transition:
+      opacity 140ms var(--k-ease) 140ms,
+      transform 140ms var(--k-ease) 140ms,
+      visibility 0s linear 280ms;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .home-spaces .has-menu:hover > .space-menu {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, 0);
+      transition-delay: 90ms, 90ms, 90ms;
+    }
+    /* Moving on to another space closes this one at once instead of overlapping. */
+    .home-spaces:hover .has-menu:not(:hover) > .space-menu {
+      transition-delay: 0s, 0s, 140ms;
+    }
+  }
+  .home-spaces .has-menu:has(:focus-visible) > .space-menu {
+    visibility: visible;
+    opacity: 1;
+    transform: translate(-50%, 0);
+    transition-delay: 0s;
+  }
+  .home-spaces .has-menu[data-menu-closed] > .space-menu {
+    visibility: hidden;
+    opacity: 0;
+    transition: none;
+  }
+}
+.home-spaces .space-menu ul {
+  min-width: 176px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--k-line);
+  border-radius: 12px;
+  background: var(--k-sheet);
+  box-shadow:
+    0 14px 32px -14px rgb(21 27 38 / 0.24),
+    0 2px 6px -2px rgb(21 27 38 / 0.08);
+}
+html[data-theme='dark'] .home-spaces .space-menu ul {
+  box-shadow:
+    0 16px 36px -12px rgb(0 0 0 / 0.6),
+    0 2px 6px -2px rgb(0 0 0 / 0.4);
+}
+.home-spaces .space-menu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--k-ink);
+  font-size: 14.5px;
+  font-weight: 560;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+.home-spaces .space-menu a:hover {
+  background: var(--k-sunk);
+  color: var(--k-cobalt-text);
+}
+.home-spaces .space-menu a:focus-visible {
+  outline: 2px solid var(--k-cobalt);
+  outline-offset: -2px;
+  background: var(--k-sunk);
+}
+.home-spaces .space-menu a:active {
+  transform: translateY(1px);
+}
+/* The page you are on, inside its space: cobalt text and a small dot. */
+.home-spaces .space-menu a[aria-current='page'] {
+  color: var(--k-cobalt-text);
+}
+.home-spaces .space-menu a[aria-current='page']::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--k-cobalt);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-spaces .space-menu,
+  .home-spaces .has-menu:is(:hover, :has(:focus-visible)) > .space-menu {
+    transform: translate(-50%, 0);
+    transition-property: visibility;
+    transition-duration: 0s;
+  }
+  .home-spaces .space-menu a {
+    transition: none;
   }
 }

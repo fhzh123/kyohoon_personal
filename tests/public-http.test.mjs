@@ -34,11 +34,13 @@ test('public direct routes return independent HTML documents', async () => {
   }
 });
 
-test('home has four keyboard-native space links with their own mascot pose', async () => {
+test('home has keyboard-native space links with their own mascot pose', async () => {
   const {text} = await get('/');
   const nav = text.match(/<nav class="home-spaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
   const spaces = [
-    ...nav.matchAll(/<a href="([^"]+)" data-pose="(\/mascot\/[a-z-]+\.webp)">([^<]+)<\/a>/g),
+    ...nav.matchAll(
+      /<div class="space-item[^"]*"[^>]*><a href="([^"]+)" data-pose="(\/mascot\/[a-z-]+\.webp)">([^<]+)<\/a>/g,
+    ),
   ];
   assert.deepEqual(
     spaces.map(space => [space[1], space[3]]),
@@ -47,7 +49,6 @@ test('home has four keyboard-native space links with their own mascot pose', asy
       ['/calendar', 'Calendar'],
       ['/work', 'Selectstar'],
       ['/paper', 'Paper'],
-      ['/resume', 'Resume'],
       ['/personal', 'Personal'],
     ],
   );

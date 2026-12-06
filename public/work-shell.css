@@ -387,7 +387,7 @@ body[data-work-shell] .ws-site {
   z-index: 45;
 }
 /* The research page sets a 14px root size; keep the menu links at the home page's px size. */
-html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces a {
+html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces .space-item > a {
   font-size: 15px;
 }
 @media (max-width: 760px) {
@@ -395,8 +395,9 @@ html[data-theme] body[data-work-shell] .ws-site .site-bar:not(#sb) .home-spaces 
     body[data-work-shell]
     .ws-site
     .site-bar:not(#sb)
-    .home-spaces:has(> a:nth-child(6))
-    a {
+    .home-spaces:has(> :nth-child(6))
+    .space-item
+    > a {
     font-size: 13px;
   }
 }

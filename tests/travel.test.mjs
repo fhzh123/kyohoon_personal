@@ -210,7 +210,7 @@ test('travel HTTP writes reject foreign origins before auth or storage, public p
   assert.equal(res.status, 403);
   assert.equal(calls, 0);
   const d = new JSDOM(personalPage()).window.document;
-  assert.equal(d.querySelectorAll('.personal-tools .tool-card').length, 3);
+  assert.equal(d.querySelectorAll('.personal-tools .tool-card').length, 4);
   assert.equal(d.querySelectorAll('.personal-tools .is-pending').length, 0);
   const t = new JSDOM(travelPage()).window.document;
   assert.equal(t.querySelector('[data-role=editor]'), null);
@@ -682,12 +682,16 @@ test('stale editor saves never adopt an unseen newer revision for a retry', asyn
     w.close();
   }
 });
-test('Owner sees all three Personal tools and travel links back to Personal', () => {
+test('Owner sees all four Personal tools and travel links back to Personal', () => {
   const d = new JSDOM(personalPage({mode: 'supabase', role: 'editor', isOwner: true})).window
     .document;
   assert.deepEqual(
     [...d.querySelectorAll('.personal-tools h2')].map(n => n.textContent),
-    ['여행의 흔적', '갤러리', '마크다운 에디터'],
+    ['여행의 흔적', '갤러리', '마크다운 에디터', 'Resume'],
+  );
+  assert.equal(
+    d.querySelector('a.space-card[href="/resume"] img').getAttribute('src'),
+    '/mascot/resume-hover.webp',
   );
   assert.equal(
     d.querySelector('a.space-card[href="/personal/markdown"] img').getAttribute('src'),
@@ -699,7 +703,11 @@ test('Owner sees all three Personal tools and travel links back to Personal', ()
   assert.doesNotMatch(m.body.textContent, /공사 중/);
   const t = new JSDOM(travelPage({role: 'editor'})).window.document;
   assert.equal(
-    t.querySelector('.site-bar .home-spaces a[aria-current="page"]').getAttribute('href'),
+    t.querySelector('.site-bar .home-spaces .space-item > a[aria-current]').getAttribute('href'),
     '/personal',
+  );
+  assert.equal(
+    t.querySelector('.site-bar .home-spaces a[aria-current="page"]').getAttribute('href'),
+    '/personal/travel',
   );
 });

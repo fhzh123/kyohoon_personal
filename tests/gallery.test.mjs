@@ -67,7 +67,7 @@ test('gallery is public, has both home destinations and uses the common settings
   }
   const d = new JSDOM(html).window.document;
   assert.equal(
-    d.querySelector('.site-bar .home-spaces a[aria-current="page"]').getAttribute('href'),
+    d.querySelector('.site-bar .home-spaces .space-item > a[aria-current]').getAttribute('href'),
     '/personal',
   );
   assert.ok(d.querySelector('.site-bar .wordmark[href="/"]'));

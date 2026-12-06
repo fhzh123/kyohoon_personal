@@ -140,13 +140,18 @@ test('production refuses preview despite local flag and does not show authentica
   for (const demo of demos) assert.ok(!result.text.includes(demo));
 });
 
-test('the home header links Today, Calendar, then the four spaces, each space with a mascot pose', async () => {
+test('the home header links Today, Calendar, then the three spaces, each space with a mascot pose', async () => {
   const {text} = await request(production, '/');
   const nav = text.match(/<nav class="home-spaces"[^>]*>([\s\S]*?)<\/nav>/)[1];
-  const links = [...nav.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
+  const links = [...nav.matchAll(/<div class="space-item[^"]*"[^>]*><a href="([^"]+)"([^>]*)>/g)];
   assert.deepEqual(
     links.map(link => link[1]),
-    ['/today', '/calendar', '/work', '/paper', '/resume', '/personal'],
+    ['/today', '/calendar', '/work', '/paper', '/personal'],
   );
   for (const link of links.slice(2)) assert.match(link[2], /data-pose="\/mascot\//);
+  // Resume moved under Personal and keeps its own pose there.
+  assert.match(
+    nav,
+    /<li><a href="\/resume" data-pose="\/mascot\/resume-hover\.webp">Resume<\/a><\/li>/,
+  );
 });

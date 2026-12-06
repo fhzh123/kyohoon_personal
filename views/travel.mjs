@@ -1,8 +1,8 @@
 import {shell, privateHeader, publicHeader, footer, escapeHtml, loginButton} from './pages.mjs';
 export function travelPage(access) {
   const header = access
-    ? privateHeader('/personal', 'personal', access)
-    : publicHeader('personal', loginButton('/login?next=%2Fpersonal%2Ftravel'));
+    ? privateHeader('/personal', 'travel', access)
+    : publicHeader('travel', loginButton('/login?next=%2Fpersonal%2Ftravel'));
   return shell(
     '여행의 흔적',
     `<link rel="stylesheet" href="/personal.css"><link rel="stylesheet" href="/travel/travel.css"><div class="hub-shell travel-shell site-frame">${header}<main id="main" class="travel-main"><div class="travel-title"><div><a class="travel-back link" href="/personal">← Personal</a><h1>여행의 흔적</h1><p>다녀온 곳의 사진과 이야기를 남깁니다.</p></div>${access ? '<button type="button" class="text-link link travel-colors-open" data-travel-colors-open aria-haspopup="dialog">지구본 색상 설정</button>' : ''}</div><div id="travel-app" data-role="${escapeHtml(access?.role || 'reader')}"><div class="tg-nav"><div class="tg-presets"><button type="button" data-preset="korea">대한민국</button><button type="button" data-preset="japan">일본</button><button type="button" data-preset="europe">유럽</button><button type="button" data-preset="china">중국</button></div><label class="tg-region-search" for="travel-region">지역 찾기<select id="travel-region" data-region-select><option value="">지역 선택</option></select></label></div>

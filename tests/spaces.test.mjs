@@ -8,10 +8,15 @@ const source = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 test('all home destinations and tools use unique illustrations', () => {
   const d = new JSDOM(homePage()).window.document;
   assert.deepEqual(
-    [...d.querySelectorAll('.home-spaces a')].map(a => a.getAttribute('href')),
-    ['/today', '/calendar', '/work', '/paper', '/resume', '/personal'],
+    [...d.querySelectorAll('.home-spaces .space-item > a')].map(a => a.getAttribute('href')),
+    ['/today', '/calendar', '/work', '/paper', '/personal'],
   );
-  const links = [...d.querySelectorAll('.home-spaces a')];
+  // Every link that changes the mascot: the spaces, and Resume inside Personal's menu.
+  const links = [...d.querySelectorAll('.home-spaces a[data-pose]')];
+  assert.deepEqual(
+    links.map(a => a.getAttribute('href')),
+    ['/today', '/calendar', '/work', '/paper', '/personal', '/resume'],
+  );
   const poses = links.map(link => link.dataset.pose);
   assert.ok(poses.every(Boolean), 'each destination has a mascot pose');
   assert.equal(new Set(poses).size, links.length, 'each destination has a different mascot pose');
@@ -42,7 +47,7 @@ test('all home destinations and tools use unique illustrations', () => {
     5,
   );
   const personal = new JSDOM(personalPage()).window.document;
-  assert.equal(personal.querySelectorAll('.personal-tools .tool-card').length, 3);
+  assert.equal(personal.querySelectorAll('.personal-tools .tool-card').length, 4);
   assert.equal(personal.querySelectorAll('.personal-tools .is-pending').length, 0);
   assert.equal(
     personal.querySelector('.personal-tools a').getAttribute('href'),
