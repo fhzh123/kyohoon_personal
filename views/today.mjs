@@ -59,10 +59,10 @@ export function todayPage(access) {
       })}
       ${section({
         id: 'morning',
-        title: '아침 할 일',
+        title: '할 일',
         action: '<span class="td-count" data-td-morning-count></span>',
-        body: `<p class="td-carry" data-td-carry hidden></p><ul class="td-list" data-td-morning>${skeleton(2)}</ul>`,
-        extra: `<form class="td-add" data-td-add="morning"><label class="sr-only" for="td-morning-input">아침 할 일 추가</label><input id="td-morning-input" name="title" maxlength="300" autocomplete="off" placeholder="오늘 아침에 할 일을 적고 Enter"><button type="submit" class="td-icon-btn" aria-label="아침 할 일 추가">${icon(PLUS)}</button></form>`,
+        body: `<ul class="td-list" data-td-morning>${skeleton(2)}</ul>`,
+        extra: `<form class="td-add" data-td-add="morning"><label class="sr-only" for="td-morning-input">할 일 추가</label><input id="td-morning-input" name="title" maxlength="300" autocomplete="off" placeholder="오늘 할 일을 적고 Enter"><button type="submit" class="td-icon-btn" aria-label="할 일 추가">${icon(PLUS)}</button></form>`,
       })}
       ${section({
         id: 'dated',

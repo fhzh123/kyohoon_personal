@@ -456,25 +456,6 @@ img.td-link-mark.is-brand {
   font-weight: 500;
 }
 
-.td-carry {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  flex-wrap: wrap;
-  padding: 10px 12px 10px 14px;
-  border-radius: 10px;
-  background: var(--k-sunk);
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-.td-carry[hidden] {
-  display: none;
-}
-.td-carry .td-text-btn {
-  margin-right: 0;
-}
-
 .td-add {
   display: flex;
   align-items: center;

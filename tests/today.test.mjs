@@ -180,8 +180,21 @@ test('the owner ticks routines, writes to-dos, carries yesterday over and stars 
       .status,
     400,
   );
-  r = await call('/api/today/tasks/carry', 'POST', {ids: [old.id]});
-  assert.equal(r.value.tasks[0].day, '2026-11-30');
+  const doneOld = (
+    await call('/api/today/tasks', 'POST', {kind: 'morning', title: '끝낸 일', day: '2026-11-29'})
+  ).value.task;
+  assert.equal((await call('/api/today/tasks/' + doneOld.id, 'PATCH', {done: true})).status, 200);
+  // Opening Today moves yesterday's unfinished to-do onto today by itself, and only once.
+  for (let i = 0; i < 2; i++) {
+    r = await call('/api/today');
+    const mine = r.value.tasks.filter(x => x.kind === 'morning');
+    assert.deepEqual(
+      mine.map(x => [x.title, x.day]),
+      [['어제 일', '2026-11-30']],
+      'the unfinished one comes along once; the finished one stays on its day',
+    );
+  }
+  assert.equal((await call('/api/today/tasks/carry', 'POST', {ids: [old.id]})).status, 404);
   r = await call('/api/today/tasks/' + due.id, 'PATCH', {done: true});
   assert.equal(r.value.task.done, true);
 
