@@ -187,6 +187,30 @@ async function confirmProvider(ctx) {
   return {confirmedProvider: latest.provider, confirmedModel: latest.model};
 }
 
+/**
+ * The server answers 409 (code llm_changed, with llm {provider, model}) when its setting moved on
+ * after the confirm. The notice is redrawn for that provider and nothing is sent until the person
+ * sends again. KH.fetchJson keeps only .status, so the llm is read from the error when present
+ * and from the settings API otherwise. Answers true when it handled the error.
+ */
+async function llmChanged(ctx, error) {
+  if (error?.status !== 409) return false;
+  let llm = error.llm?.provider ? {configured: true, ...error.llm} : null;
+  if (!llm)
+    try {
+      llm = await latestLlm(ctx);
+    } catch {
+      llm = null;
+    }
+  if (llm) ctx.llm = llm;
+  ctx.ui.ai.shownKey = '';
+  ctx.toast(
+    `AI 설정이 바뀌었습니다${llm ? ` (${providerInfo(llm).name})` : ''}. 위 안내를 확인한 뒤 다시 보내 주세요.`,
+    {error: true},
+  );
+  return true;
+}
+
 function notice(ctx) {
   // Always the latest ctx.llm, never a copy kept from an earlier render.
   const p = providerInfo(ctx.llm);
@@ -289,7 +313,7 @@ export default {
         });
         ui.report = r.markdown || '';
       } catch (error) {
-        ctx.toast(error.message, {error: true});
+        if (!(await llmChanged(ctx, error))) ctx.toast(error.message, {error: true});
       } finally {
         ui.reportBusy = false;
         ctx.render();
@@ -325,10 +349,24 @@ async function ask(ctx, text) {
     });
     ui.history.push({role: 'assistant', text: r.answer || '(빈 답)'});
   } catch (error) {
+    if (await llmChanged(ctx, error)) {
+      // Not sent after all: the question goes back into the box, off the log.
+      ui.history.pop();
+      ui.busy = false;
+      ctx.render();
+      const box = ctx.root.querySelector('#lg-ai-q');
+      if (box) {
+        box.value = question;
+        box.focus();
+      }
+      return;
+    }
     ui.history.push({role: 'assistant', text: error.message, error: true});
   } finally {
-    ui.busy = false;
-    ctx.render();
-    ctx.root.querySelector('#lg-ai-q')?.focus();
+    if (ui.busy) {
+      ui.busy = false;
+      ctx.render();
+      ctx.root.querySelector('#lg-ai-q')?.focus();
+    }
   }
 }

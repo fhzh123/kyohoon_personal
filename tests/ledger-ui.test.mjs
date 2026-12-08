@@ -999,3 +999,62 @@ test('final C: restore checks the server limit of 4,400,000 bytes before sending
   assert.equal(ui.calls.filter(c => c.url === '/api/ledger/restore').length, 0);
   assert.match(ui.doc.body.textContent, /4,400,000바이트/);
 });
+
+test('final A8: a 409 llm_changed redraws the notice for the new provider and keeps the question', async () => {
+  let provider = 'openai';
+  const ui = await mount({
+    llm: {provider: 'openai', model: 'gpt', configured: true},
+    handle: ({url}) => {
+      if (url === '/api/settings/llm')
+        return {
+          settings: {provider, models: {[provider]: 'm'}, keys: {[provider]: {configured: true}}},
+        };
+      if (url === '/api/ledger/assistant') {
+        provider = 'anthropic'; // changed on the server between the confirm and the call
+        throw Object.assign(new Error('AI 설정이 바뀌었습니다.'), {
+          status: 409,
+          llm: {provider: 'anthropic', model: 'claude'},
+        });
+      }
+      return undefined;
+    },
+  });
+  ui.root.querySelector('#lg-tab-ai').click();
+  ui.app.ctx.llm = {provider: 'openai', model: 'm', configured: true};
+  ui.app.ctx.render();
+  const form = ui.root.querySelector('[data-form="ai-ask"]');
+  form.elements.question.value = '식비?';
+  submit(ui.window, form);
+  for (let i = 0; i < 8; i++) await tick();
+  assert.match(ui.root.querySelector('.lg-ai-notice').textContent, /Anthropic \(claude\)/);
+  assert.equal(ui.root.querySelector('#lg-ai-q').value, '식비?');
+  assert.equal(ui.app.ctx.ui.ai.history.length, 0, 'not in the log');
+  assert.doesNotMatch(ui.root.querySelector('.lg-chat-log').textContent, /AI 설정이 바뀌었습니다/);
+});
+
+test('final A8: with only a 409 status (as KH.fetchJson gives it), the notice is rebuilt from the settings', async () => {
+  let provider = 'openai';
+  const ui = await mount({
+    llm: {provider: 'openai', model: 'm', configured: true},
+    handle: ({url}) => {
+      if (url === '/api/settings/llm')
+        return {
+          settings: {provider, models: {[provider]: 'm'}, keys: {[provider]: {configured: true}}},
+        };
+      if (url === '/api/ledger/report') {
+        provider = 'gemini';
+        throw Object.assign(new Error('AI 설정이 바뀌었습니다.'), {status: 409});
+      }
+      return undefined;
+    },
+  });
+  ui.root.querySelector('#lg-tab-ai').click();
+  submit(ui.window, ui.root.querySelector('[data-form="ai-report"]'));
+  for (let i = 0; i < 8; i++) await tick();
+  assert.match(ui.root.querySelector('.lg-ai-notice').textContent, /Google Gemini/);
+  assert.equal(
+    ui.calls.filter(c => c.url === '/api/ledger/report').length,
+    1,
+    'not resent by itself',
+  );
+});
