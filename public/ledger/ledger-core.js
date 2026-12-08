@@ -193,12 +193,13 @@ const sortedEntries = map =>
 // ---------------------------------------------------------------- 잔액·순자산
 
 /**
- * 계좌별 잔액 (asOf 날짜가 끝났을 때). 부채 계좌는 갚을 돈이 양수.
- * - openingBalance는 openingDate 시작 시점 잔액. 그 전 거래는 이미 들어 있다고 보고 무시한다.
- * - valuation은 그 날짜가 끝났을 때의 잔액이다. 그 날짜까지의 거래는 덮어쓰고 다음 날부터 다시 쌓는다.
- * - trade는 계좌 안에서 현금과 종목이 바뀌는 것이라 잔액에는 배당(+amount)과 수수료(-fee)만 반영한다.
- *   시세 변화는 valuation으로 맞추고, 종목별 평가는 holdings()가 한다.
- * - 제외(excluded) 거래도 잔액에는 반영한다 (리포트에서만 빠짐).
+ * 계좌별 잔액 (asOf 날짜가 끝났을 때). 자산 계좌는 가진 돈, 부채 계좌는 갚을 돈(양수). SPEC 8장 3번 부호표.
+ * - openingBalance는 openingDate 일초 잔액. 그 전 거래는 이미 들어 있다고 보고 무시한다.
+ * - valuation은 그 날짜 일말 잔액이다. 그 날짜까지의 거래는 이미 포함된 것으로 보고 다음 날부터 다시 쌓는다.
+ * - trade(SPEC 8장 12번): 매수 −amount, 매도·배당 +amount가 계좌 현금에 반영되고,
+ *   계좌 잔액 = 현금 + 보유 종목 평가액 (prices 기준, 없으면 평균 단가).
+ *   valuation이 있는 투자 계좌는 그날 총액이 valuation이 되도록 현금을 맞춘다.
+ * - 제외(excluded) 거래도 잔액에는 반영한다 (리포트에서만 빠짐). 부채 잔액이 음수여도 자르지 않는다.
  */
 export function accountBalances(book, txs, asOf) {
   const balances = {};
@@ -208,11 +209,13 @@ export function accountBalances(book, txs, asOf) {
     const opened = !account.openingDate || account.openingDate <= asOf;
     balances[account.id] = opened ? won(account.openingBalance) : 0;
   }
+  const counts = tx => {
+    const account = accounts.get(tx.accountId);
+    return account && !(account.openingDate && tx.date < account.openingDate);
+  };
   const lastValuation = new Map();
   for (const tx of txs || []) {
-    if (tx.kind !== 'valuation' || tx.date > asOf || !accounts.has(tx.accountId)) continue;
-    const opening = accounts.get(tx.accountId).openingDate;
-    if (opening && tx.date < opening) continue;
+    if (tx.kind !== 'valuation' || tx.date > asOf || !counts(tx)) continue;
     const current = lastValuation.get(tx.accountId);
     if (
       !current ||
@@ -223,6 +226,20 @@ export function accountBalances(book, txs, asOf) {
     }
   }
   for (const [id, tx] of lastValuation) balances[id] = won(tx.amount);
+
+  // 보유 종목 평가액: 지금(asOf)과 valuation 날짜 기준.
+  const tradesByAccount = new Map();
+  for (const tx of txs || []) {
+    if (tx.kind !== 'trade' || !tx.trade?.symbol || tx.date > asOf || !counts(tx)) continue;
+    if (!tradesByAccount.has(tx.accountId)) tradesByAccount.set(tx.accountId, []);
+    tradesByAccount.get(tx.accountId).push(tx);
+  }
+  for (const [accountId, trades] of tradesByAccount) {
+    const valuation = lastValuation.get(accountId);
+    const now = positionsValue(book, trades, asOf);
+    const then = valuation ? positionsValue(book, trades, valuation.date) : 0;
+    balances[accountId] += now - then;
+  }
 
   // money: 그 계좌로 들어온 돈(+) / 나간 돈(-). 부채 계좌는 들어온 돈만큼 빚이 준다.
   const apply = (accountId, money, date) => {
@@ -242,8 +259,7 @@ export function accountBalances(book, txs, asOf) {
       apply(tx.accountId, -amount, tx.date);
       apply(tx.toAccountId, amount, tx.date);
     } else if (tx.kind === 'trade') {
-      if (tx.trade?.side === 'dividend') apply(tx.accountId, amount, tx.date);
-      else if (num(tx.trade?.fee)) apply(tx.accountId, -won(tx.trade.fee), tx.date);
+      apply(tx.accountId, tx.trade?.side === 'buy' ? -amount : amount, tx.date);
     }
   }
   return balances;
@@ -312,8 +328,6 @@ export function dailyCumulativeSpend(book, txs, month) {
   const series = target => {
     const days = daysInMonth(target);
     const perDay = new Array(days + 1).fill(0);
-    const {byExpense} = {byExpense: null};
-    void byExpense;
     for (const tx of txs || []) {
       if (monthOf(tx.date) !== target) continue;
       const {expense} = flows(book, [tx], null, null, ctx);
@@ -374,7 +388,8 @@ export function budgetStatus(book, txs, month, today) {
   const lines = Object.keys(budget.lines || {}).map(categoryId => {
     const state = lineState(month, categoryId, 0);
     const available = state.budget + state.carried;
-    const used = available > 0 ? round1((state.spent / available) * 100) : state.spent > 0 ? 100 : 0;
+    const used =
+      available > 0 ? round1((state.spent / available) * 100) : state.spent > 0 ? 100 : 0;
     const status = state.remaining < 0 ? 'over' : used >= 80 ? 'warn' : 'ok';
     return {categoryId, ...state, pct: used, status};
   });
@@ -425,7 +440,8 @@ function* billDates(bill, until) {
       const year = Number(start.slice(0, 4)) + k * interval;
       date = dateInMonth(`${String(year).padStart(4, '0')}-${start.slice(5, 7)}`, dayOf(start));
     } else if (bill.cadence === 'weekly') {
-      const weekday = bill.day == null ? weekdayOf(start) : ((Math.floor(num(bill.day)) % 7) + 7) % 7;
+      const weekday =
+        bill.day == null ? weekdayOf(start) : ((Math.floor(num(bill.day)) % 7) + 7) % 7;
       const first = addDays(start, (weekday - weekdayOf(start) + 7) % 7);
       date = addDays(first, k * 7 * interval);
     } else if (bill.cadence === 'every_n_days') {
@@ -576,7 +592,7 @@ export function goalProgress(goal, book, txs, today) {
   const left = Math.max(0, target - saved);
   let monthlyNeeded = null;
   if (goal?.targetDate && isDate(goal.targetDate)) {
-    const months = Math.max(1, Math.ceil(daysBetween(today, goal.targetDate) / 30));
+    const months = Math.max(1, Math.round(daysBetween(today, goal.targetDate) / 30.44));
     monthlyNeeded = Math.ceil(left / months);
   }
   let eta = null;
@@ -588,7 +604,15 @@ export function goalProgress(goal, book, txs, today) {
   else if (monthlyNeeded == null) status = 'no_deadline';
   else if (goal.targetDate < today) status = 'behind';
   else status = pace90d >= monthlyNeeded ? 'on_track' : 'behind';
-  return {saved, target, pct: target > 0 ? Math.min(100, pct(saved, target)) : 0, monthlyNeeded, pace90d, eta, status};
+  return {
+    saved,
+    target,
+    pct: target > 0 ? Math.min(100, pct(saved, target)) : 0,
+    monthlyNeeded,
+    pace90d,
+    eta,
+    status,
+  };
 }
 
 // ---------------------------------------------------------------- 대출
@@ -608,7 +632,8 @@ export function loanSchedule(account, today) {
   const n = Math.max(1, Math.floor(num(loan.termMonths)) || 1);
   const r = num(loan.rate) / 100 / 12;
   const day = loan.paymentDay || dayOf(loan.startDate);
-  const annuity = r > 0 ? Math.round((principal * r) / (1 - (1 + r) ** -n)) : Math.round(principal / n);
+  const annuity =
+    r > 0 ? Math.round((principal * r) / (1 - (1 + r) ** -n)) : Math.round(principal / n);
   const flatPrincipal = Math.round(principal / n);
   let balance = principal;
   let totalInterest = 0;
@@ -625,20 +650,25 @@ export function loanSchedule(account, today) {
     totalInterest += interest;
     const paid = date <= today;
     if (paid) currentBalance = balance;
-    rows.push({n: i, date, payment: principalPart + interest, principal: principalPart, interest, balance, paid});
+    rows.push({
+      n: i,
+      date,
+      payment: principalPart + interest,
+      principal: principalPart,
+      interest,
+      balance,
+      paid,
+    });
   }
   return {rows, payoffDate: rows[rows.length - 1].date, totalInterest, currentBalance};
 }
 
 // ---------------------------------------------------------------- 투자
 
-/**
- * 보유 종목 (FIFO 원가). 매수 원가에는 수수료를 더한다. 시세가 없으면 마지막 거래 가격을 쓴다.
- * 반환: {items: [...], total: {costBasis, value, pnl, roi, realized, dividends}}
- */
-export function holdings(book, txs) {
+/** 매매 거래를 날짜순으로 FIFO 처리한 계좌·종목별 포지션 (asOf까지, null이면 전체). */
+function buildPositions(txs, asOf) {
   const trades = (txs || [])
-    .filter(tx => tx.kind === 'trade' && tx.trade?.symbol)
+    .filter(tx => tx.kind === 'trade' && tx.trade?.symbol && (!asOf || tx.date <= asOf))
     .map((tx, index) => ({tx, index}))
     .sort((a, b) => (a.tx.date < b.tx.date ? -1 : a.tx.date > b.tx.date ? 1 : a.index - b.index))
     .map(({tx}) => tx);
@@ -647,7 +677,7 @@ export function holdings(book, txs) {
     const symbol = String(tx.trade.symbol).trim().toUpperCase();
     const key = `${tx.accountId}\u0000${symbol}`;
     if (!positions.has(key)) {
-      positions.set(key, {accountId: tx.accountId, symbol, lots: [], realized: 0, dividends: 0, lastPrice: 0});
+      positions.set(key, {accountId: tx.accountId, symbol, lots: [], realized: 0, dividends: 0});
     }
     const position = positions.get(key);
     const quantity = num(tx.trade.quantity);
@@ -657,10 +687,10 @@ export function holdings(book, txs) {
       position.dividends += won(tx.amount);
       continue;
     }
-    if (price > 0) position.lastPrice = price;
     if (quantity <= 0) continue;
     if (tx.trade.side === 'buy') {
-      position.lots.push({quantity, cost: price + fee / quantity});
+      const total = won(tx.amount) || quantity * price + fee;
+      position.lots.push({quantity, cost: total / quantity});
     } else if (tx.trade.side === 'sell') {
       let left = quantity;
       let cost = 0;
@@ -672,19 +702,46 @@ export function holdings(book, txs) {
         left -= used;
         if (lot.quantity <= 1e-12) position.lots.shift();
       }
-      position.realized += (quantity - left) * price - fee - cost;
+      const proceeds = won(tx.amount) || quantity * price - fee;
+      position.realized += (proceeds * (quantity - left)) / quantity - cost;
     }
   }
+  for (const position of positions.values()) {
+    position.quantity = position.lots.reduce((sum, lot) => sum + lot.quantity, 0);
+    position.costBasis = position.lots.reduce((sum, lot) => sum + lot.quantity * lot.cost, 0);
+  }
+  return positions;
+}
+
+const positionPrice = (book, position) =>
+  num(book?.prices?.[position.symbol]?.price) ||
+  (position.quantity > 0 ? position.costBasis / position.quantity : 0);
+
+/** asOf 기준 보유 종목 평가액 합 (시세는 현재 prices, 없으면 평균 단가). */
+function positionsValue(book, txs, asOf) {
+  let value = 0;
+  for (const position of buildPositions(txs, asOf).values()) {
+    if (position.quantity > 1e-9) value += position.quantity * positionPrice(book, position);
+  }
+  return Math.round(value);
+}
+
+/**
+ * 보유 종목 (FIFO 원가). 매수 원가 = 매수 amount(수량×가격+수수료). 시세가 없으면 평균 단가로 평가.
+ * 반환: {items: [{accountId, symbol, quantity, avgCost, costBasis, price, value, pnl, roi, weight,
+ *                 realized, dividends}], total: {costBasis, value, pnl, roi, realized, dividends}}
+ */
+export function holdings(book, txs) {
   const items = [];
   let realized = 0;
   let dividends = 0;
-  for (const position of positions.values()) {
+  for (const position of buildPositions(txs, null).values()) {
     realized += position.realized;
     dividends += position.dividends;
-    const quantity = position.lots.reduce((sum, lot) => sum + lot.quantity, 0);
+    const quantity = position.quantity;
     if (quantity <= 1e-9) continue;
-    const costBasis = Math.round(position.lots.reduce((sum, lot) => sum + lot.quantity * lot.cost, 0));
-    const price = num(book?.prices?.[position.symbol]?.price) || position.lastPrice;
+    const costBasis = Math.round(position.costBasis);
+    const price = positionPrice(book, position);
     const value = Math.round(quantity * price);
     items.push({
       accountId: position.accountId,
@@ -692,7 +749,7 @@ export function holdings(book, txs) {
       quantity: Math.round(quantity * 1e8) / 1e8,
       avgCost: Math.round(costBasis / quantity),
       costBasis,
-      price,
+      price: Math.round(price * 100) / 100,
       value,
       pnl: value - costBasis,
       roi: costBasis > 0 ? round1(((value - costBasis) / costBasis) * 100) : 0,
@@ -828,7 +885,9 @@ function conditionMatches(condition, tx) {
       return needle !== '' && text.endsWith(needle);
     case 'regex':
       try {
-        return String(value).length <= 200 && new RegExp(String(value), 'i').test(String(raw ?? ''));
+        return (
+          String(value).length <= 200 && new RegExp(String(value), 'i').test(String(raw ?? ''))
+        );
       } catch {
         return false;
       }
@@ -878,7 +937,8 @@ function classifierTokens(tx) {
   const tokens = [];
   for (const word of words) {
     tokens.push(`w:${word}`);
-    if (word.length > 2) for (let i = 0; i < word.length - 1; i += 1) tokens.push(`b:${word.slice(i, i + 2)}`);
+    if (word.length > 2)
+      for (let i = 0; i < word.length - 1; i += 1) tokens.push(`b:${word.slice(i, i + 2)}`);
   }
   if (!tokens.length) return tokens;
   tokens.push(`a:${Math.floor(Math.log10(won(tx.amount) + 1) * 2)}`);
@@ -978,11 +1038,19 @@ export function detectRecurring(txs, today) {
     let nextDate = last.date;
     for (let i = 0; i < 1000 && nextDate <= last.date; i += 1) {
       if (rule.cadence === 'weekly') nextDate = addDays(nextDate, 7);
-      else nextDate = dateInMonth(addMonths(monthOf(nextDate), rule.cadence === 'yearly' ? 12 : 1), dayOf(last.date));
+      else
+        nextDate = dateInMonth(
+          addMonths(monthOf(nextDate), rule.cadence === 'yearly' ? 12 : 1),
+          dayOf(last.date),
+        );
     }
     for (let i = 0; i < 1000 && nextDate < today; i += 1) {
       if (rule.cadence === 'weekly') nextDate = addDays(nextDate, 7);
-      else nextDate = dateInMonth(addMonths(monthOf(nextDate), rule.cadence === 'yearly' ? 12 : 1), dayOf(last.date));
+      else
+        nextDate = dateInMonth(
+          addMonths(monthOf(nextDate), rule.cadence === 'yearly' ? 12 : 1),
+          dayOf(last.date),
+        );
     }
     out.push({
       name: last.name || last.merchant || '',
@@ -1016,7 +1084,8 @@ export function findDuplicates(txs) {
       for (let j = i + 1; j < list.length; j += 1) {
         const a = normalizeName(`${list[i].merchant || ''}${list[i].name || ''}`);
         const b = normalizeName(`${list[j].merchant || ''}${list[j].name || ''}`);
-        if (a === b || (a && b && (a.includes(b) || b.includes(a)))) pairs.push([list[i].id, list[j].id]);
+        if (a === b || (a && b && (a.includes(b) || b.includes(a))))
+          pairs.push([list[i].id, list[j].id]);
       }
     }
   }
@@ -1085,7 +1154,8 @@ export function insights(book, txs, today) {
 
   // subscription_audit
   const subscriptions = (book?.bills || []).filter(
-    bill => bill.kind === 'subscription' && !bill.paused && (!bill.endDate || bill.endDate >= today),
+    bill =>
+      bill.kind === 'subscription' && !bill.paused && (!bill.endDate || bill.endDate >= today),
   );
   if (subscriptions.length >= 3) {
     const yearly = subscriptions.reduce((sum, bill) => sum + billYearlyCost(bill), 0);
@@ -1252,7 +1322,10 @@ export function parseCsv(text) {
   const source = String(text || '').replace(/^﻿/, '');
   const firstLine = source.split(/\r?\n/, 1)[0] || '';
   const count = ch => firstLine.split(ch).length - 1;
-  const delimiter = [',', '\t', ';'].reduce((best, ch) => (count(ch) > count(best) ? ch : best), ',');
+  const delimiter = [',', '\t', ';'].reduce(
+    (best, ch) => (count(ch) > count(best) ? ch : best),
+    ',',
+  );
   const rows = [];
   let row = [];
   let cell = '';
@@ -1281,9 +1354,7 @@ export function parseCsv(text) {
     row.push(cell);
     rows.push(row);
   }
-  return rows
-    .map(r => r.map(c => c.trim()))
-    .filter(r => r.some(c => c !== ''));
+  return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
 }
 
 /** '12,300', '-12,300', '₩12,300', '12,300원', '(12,300)', '12,300-' → 숫자. 빈칸·'-'는 null. */
@@ -1342,7 +1413,16 @@ export function mapCsv(rows, mapping = {}, defaults = {}) {
     return index >= 0 ? index : /^\d+$/.test(String(ref)) ? Number(ref) : -1;
   };
   const cols = {};
-  for (const key of ['date', 'amount', 'withdrawal', 'deposit', 'name', 'merchant', 'memo', 'category']) {
+  for (const key of [
+    'date',
+    'amount',
+    'withdrawal',
+    'deposit',
+    'name',
+    'merchant',
+    'memo',
+    'category',
+  ]) {
     cols[key] = column(mapping[key]);
   }
   const cell = (row, key) => (cols[key] >= 0 ? String(row[cols[key]] ?? '').trim() : '');
@@ -1367,7 +1447,7 @@ export function mapCsv(rows, mapping = {}, defaults = {}) {
       const value = parseAmount(cell(row, 'amount'));
       if (value) {
         const positiveIsExpense = mapping.sign === 'positive_expense';
-        kind = (value > 0) === positiveIsExpense ? 'expense' : 'income';
+        kind = value > 0 === positiveIsExpense ? 'expense' : 'income';
         amount = Math.abs(value);
       }
     }
