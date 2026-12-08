@@ -685,12 +685,12 @@ test('stale editor saves never adopt an unseen newer revision for a retry', asyn
     w.close();
   }
 });
-test('Owner sees all four Personal tools and travel links back to Personal', () => {
+test('Owner sees all five Personal tools and travel links back to Personal', () => {
   const d = new JSDOM(personalPage({mode: 'supabase', role: 'editor', isOwner: true})).window
     .document;
   assert.deepEqual(
     [...d.querySelectorAll('.personal-tools h2')].map(n => n.textContent),
-    ['여행의 흔적', '갤러리', '마크다운 에디터', '이력서'],
+    ['여행의 흔적', '갤러리', '마크다운 에디터', '가계부', '이력서'],
   );
   assert.equal(
     d.querySelector('a.space-card[href="/resume"] img').getAttribute('src'),
