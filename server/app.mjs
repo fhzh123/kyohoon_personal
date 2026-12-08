@@ -26,16 +26,18 @@ import {travelRoutes} from './travel-routes.mjs';
 import {markdownRoutes} from './markdown/routes.mjs';
 import {calendarRoutes} from './calendar/routes.mjs';
 import {todayRoutes} from './today/routes.mjs';
+import {ledgerRoutes} from './ledger/routes.mjs';
 import {storageUsageRoutes} from './storage-usage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
-// PATCH and DELETE are only used for single documents, calendar entries and Today tasks.
+// PATCH and DELETE are only used for single documents, calendar entries, Today tasks and ledger transactions.
 const allowsPatchAndDelete = p =>
   p === '/api/markdown' ||
   p.startsWith('/api/markdown/') ||
   p.startsWith('/api/calendar/entries/') ||
-  p.startsWith('/api/today/tasks/');
+  p.startsWith('/api/today/tasks/') ||
+  p.startsWith('/api/ledger/transactions/');
 
 export function createHandler({
   localPreview = false,
@@ -76,6 +78,7 @@ export function createHandler({
     }),
     calendar,
     todayRoutes({...shared, clock, calendar}),
+    ledgerRoutes({...shared, fetcher, clock}),
     appearanceRoutes(outsideSelectstar),
     travelRoutes(outsideSelectstar),
     storageUsageRoutes({...outsideSelectstar, fetcher, clock}),

@@ -94,6 +94,17 @@ export function pageRoutes({
       return page(req, res, 200, () => personalPage(access));
     },
 
+    // The ledger (가계부) is the owner's money: only the owner gets in.
+    async '/personal/ledger'(req, res) {
+      const access = await visitor(req, res);
+      if (!access) return redirect(res, '/login?next=%2Fpersonal%2Fledger');
+      if (!canManageHomeSettings(access)) return denied(req, res, access, 'ledger');
+      // views/ledger.mjs comes from the front-end branch; it is loaded here so the rest of the site
+      // keeps working until it is merged.
+      const {ledgerPage} = await import('../views/ledger.mjs');
+      return page(req, res, 200, () => ledgerPage(access));
+    },
+
     async '/personal/gallery'(req, res) {
       const access = await visitor(req, res);
       return page(req, res, 200, () => galleryPage(access));
