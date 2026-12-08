@@ -220,3 +220,14 @@ Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문�
 11. **문서·응답.** README 설치 순서에 `ledger.sql`(calendar.sql 다음) 추가. CSV는 `text/csv; charset=utf-8`, `ledger-YYYY-MM-DD.csv`, 백업은 `application/json`, `ledger-backup-YYYY-MM-DD.json`. 모두 `private, no-store`.
 12. **trade 금액 규칙** (Junior 시드에서 확정). `amount` = 매수: 수량×가격+수수료 (투자 계좌 현금 −), 매도: 수량×가격−수수료 (현금 +), 배당: 수량×1주당 배당금 (현금 +, `trade.quantity`는 보유 수량, `trade.price`는 1주당 배당금). 투자 계좌 잔액 = 현금 + 보유 종목 평가액 (평가액은 `prices` 기준, 없으면 평균 단가).
 13. **카테고리 아이콘.** 대분류는 이모지 한 글자, 하위 분류는 `''` (상위 아이콘을 물려받아 표시).
+14. **ledger-core 반환 모양 확정** (백엔드 b3de61b 기준, 3장 표보다 우선).
+    - `holdings(book, txs)` → `{items: [{..., realized, dividends}], total: {costBasis, value, pnl, roi, realized, dividends}}`.
+    - `applyRules(rules, tx)` → `{tx, matched}` (tx는 새 객체, locked면 원본).
+    - `mapCsv(rows, mapping, defaults)` → `{items, errors: [{row, message}]}`. mapping: `{header=true, date, amount | withdrawal+deposit, name, merchant, memo, category, sign: 'negative_expense'(은행, 기본)|'positive_expense'(카드)}`; 열은 번호나 머리글 이름.
+    - 비율(savingsRate, pct, roi, weight, changePct)은 **퍼센트(0~100, 소수 1자리)**. `classify`의 confidence만 0~1.
+    - 추가 필드: `cashflow.incomeByCategory`, `paycheckPlan.cardsDue`, `loanSchedule.rows[].paid`·`currentBalance`, `billSchedule.items[]`의 `kind·accountId·categoryId`, `detectRecurring[]`의 `kind·accountId·categoryId·lastDate`.
+    - 선택 인자: `netWorth(..., {reportsOnly})`, `netWorthSeries(..., step, {reportsOnly})`, `trainClassifier(txs, {minSamples})`.
+    - 추가 export: `parseAmount, parseDate, isDate, isMonth, addDays, addMonths, daysBetween, daysInMonth, dateInMonth, monthOf, isLiability, ASSET_KINDS, LIABILITY_KINDS, TX_KINDS`.
+    - 지난 `due` 회차는 overdue, 단 autopay면 paid로 봄. paused 청구서는 납부 기록이 있는 회차만. 예산 80% 이상 warn. insights의 `link`는 탭 해시(`#overview` 등).
+    - 과거 날짜의 투자 평가도 현재 `prices` 사용 (시세 이력 없음).
+15. **예산 이월은 남은 금액(양수)만 넘김.** 초과분(음수)은 다음 달에서 빼지 않음 (Sure와 같음).
