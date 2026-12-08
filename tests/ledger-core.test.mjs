@@ -679,3 +679,11 @@ test('재리뷰 5: 머리글 없는 CSV도 거래 5,000행까지', () => {
     5000,
   );
 });
+
+test('최종 리뷰 B: 분류 기준은 반올림 전 신뢰도로 비교', () => {
+  const entry = docs => ({docs, total: 0, tokens: {}, kinds: {expense: docs}});
+  const model = {version: 1, n: 10000, vocabSize: 1, categories: {a: entry(6999), b: entry(3001)}};
+  const tx = {kind: 'expense', name: '커피 원두', amount: 1};
+  assert.equal(classify(model, tx), null, '0.6999는 0.7 기준 미달 (표시값은 0.7이어도)');
+  assert.deepEqual(classify(model, tx, {threshold: 0.69}), {categoryId: 'a', confidence: 0.7});
+});

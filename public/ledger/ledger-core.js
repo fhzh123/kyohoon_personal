@@ -1044,9 +1044,10 @@ export function classify(model, tx, {threshold = model?.threshold ?? 0.7} = {}) 
   if (!scores.length) return null;
   const best = scores.reduce((a, b) => (b.score > a.score ? b : a));
   const sum = scores.reduce((total, s) => total + Math.exp(s.score - best.score), 0);
-  const confidence = Math.round((1 / sum) * 1000) / 1000;
-  if (confidence < threshold) return null;
-  return {categoryId: best.categoryId, confidence};
+  // 기준은 반올림 전 값으로 비교한다 (0.6999가 0.7 기준을 넘지 않도록). 표시값만 반올림.
+  const raw = 1 / sum;
+  if (raw < threshold) return null;
+  return {categoryId: best.categoryId, confidence: Math.round(raw * 1000) / 1000};
 }
 
 // ---------------------------------------------------------------- 반복·중복 탐지

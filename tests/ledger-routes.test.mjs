@@ -892,7 +892,15 @@ test('재리뷰 3: 납부 거래를 지우면 청구서 연결도 함께 정리�
 test('프론트 리뷰 6: 청구서 url은 http(s)만 (저장·복원)', () => {
   const {book, transactions} = demoLedger('2026-12-08');
   const withUrl = url => ({...book, bills: [{...book.bills[0], url}]});
-  for (const url of ['javascript:alert(1)', 'data:text/html,x', '//evil.test', ' JAVASCRIPT:x']) {
+  for (const url of [
+    'javascript:alert(1)',
+    'data:text/html,x',
+    '//evil.test',
+    ' JAVASCRIPT:x',
+    'https://',
+    'http:// ',
+    'ftp://a.b',
+  ]) {
     assert.throws(() => validateBook(withUrl(url)), /http/);
     assert.throws(
       () =>
