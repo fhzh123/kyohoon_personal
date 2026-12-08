@@ -232,7 +232,7 @@ function dataCard(ctx) {
         )
         .join(
           '',
-        )}</tbody></table><p class="lg-warn-text">지금 가계부의 모든 내용이 백업 내용으로 바뀝니다. 되돌리려면 먼저 지금 상태를 백업해 두세요.</p><div class="lg-row-actions"><button type="button" class="btn btn--secondary" data-act="restore-cancel">취소</button><button type="button" class="btn btn--primary lg-danger-fill" data-act="restore-confirm">복원 확정</button></div></div>`
+        )}</tbody></table>${pending.unlinked ? `<p class="lg-small">연결이 끊긴 납부 기록 ${pending.unlinked.toLocaleString('ko-KR')}건은 납부 상태만 남깁니다.</p>` : ''}<p class="lg-warn-text">지금 가계부의 모든 내용이 백업 내용으로 바뀝니다. 되돌리려면 먼저 지금 상태를 백업해 두세요.</p><div class="lg-row-actions"><button type="button" class="btn btn--secondary" data-act="restore-cancel">취소</button><button type="button" class="btn btn--primary lg-danger-fill" data-act="restore-confirm">복원 확정</button></div></div>`
     : '';
   return card({
     title: '백업·복원·내보내기',
@@ -453,6 +453,10 @@ export default {
         counts,
         fileName: file.name,
         exportedAt: data.exportedAt || '',
+        // Bill payments whose transaction is not in the backup keep only their paid state.
+        unlinked: Array.isArray(pv.unlinkedPayments)
+          ? pv.unlinkedPayments.length
+          : Number(pv.unlinkedPayments) || 0,
       };
       ctx.render();
       ctx.root.querySelector('#lg-restore-title')?.focus?.();
