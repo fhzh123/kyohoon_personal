@@ -239,3 +239,4 @@ Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문�
     - bulk patch 허용 필드: `categoryId, tags, excluded, locked, merchant, memo`.
     - assistant/report 응답에 `provider, model`. LLM 미설정 400, 동시 요청 429.
     - 로컬 모드에서 저장 파일이 없으면 `demoLedger(today)`로 시작.
+17. **AI 집계 범위 보완** (6번 보완). 이름 없는 합계인 총자산·총부채·순자산, 목표별 진행률·월 필요 저축액(목표 이름 대신 "목표 1"), 인사이트 유형·심각도까지는 보냄. 호출 전 안내에는 "질문과 최근 대화도 함께 전송"을 명시.
