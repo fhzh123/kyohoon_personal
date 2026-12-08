@@ -81,12 +81,19 @@
   const TAG_IDS = ['t1', 't2', 't3'];
   try {
     for (const id of JSON.parse(localStorage.getItem('kh-calendar-hidden') || '[]'))
-      if (calendars.has(id) || id === 'deadline' || TAG_IDS.some(t => id === 'personal:' + t))
+      if (
+        calendars.has(id) ||
+        id === 'deadline' ||
+        id === 'ledger' ||
+        TAG_IDS.some(t => id === 'personal:' + t)
+      )
         state.hidden.add(id);
   } catch {}
   state.mini = new Date(state.date.getFullYear(), state.date.getMonth(), 1);
 
   const isDeadline = e => e.origin === 'deadline';
+  // Bills and card payment days from the ledger (가계부): read-only, shown in Personal.
+  const isLedger = e => e.origin === 'ledger';
   const personalTags = () => palette?.tagsOf(config) || [{id: 't1', name: '기본'}];
   const tagOf = e => (e.cal === 'personal' ? (TAG_IDS.includes(e.tag) ? e.tag : 't1') : '');
   const tagName = e =>
@@ -97,7 +104,8 @@
       e =>
         !state.hidden.has(e.cal) &&
         !(isDeadline(e) && state.hidden.has('deadline')) &&
-        !(e.cal === 'personal' && state.hidden.has('personal:' + tagOf(e))),
+        !(isLedger(e) && state.hidden.has('ledger')) &&
+        !(e.cal === 'personal' && !isLedger(e) && state.hidden.has('personal:' + tagOf(e))),
     );
   const between = (from, to) => visible().filter(e => e.start < to && e.end > from);
   const isSpan = e => e.allDay || e.end - e.start >= 864e5; // drawn as a bar, not in the time grid
@@ -386,6 +394,7 @@
 
   function renderSources() {
     const hasDeadlines = events.some(isDeadline);
+    const hasLedger = events.some(isLedger);
     const sub = (cal, value, attrs, name, detail) =>
       `<label class="cal-source is-sub" data-cal="${cal}"${attrs}><input type="checkbox" value="${value}"${state.hidden.has(value) ? '' : ' checked'}${state.hidden.has(cal) ? ' disabled' : ''}><span class="cal-source-name">${esc(name)}</span><span class="cal-source-detail">${esc(detail)}</span></label>`;
     $('[data-sources]').innerHTML = shownCalendars
@@ -407,7 +416,8 @@
                         t.id === 't1' ? '기본 분류' : '',
                       ),
                     )
-                    .join('')
+                    .join('') +
+                  (hasLedger ? sub('personal', 'ledger', '', '가계부', '청구서·카드 결제일') : '')
                 : ''
           }</li>`,
       )
@@ -618,6 +628,7 @@
     if (e.cal === 'personal') pop.dataset.tag = tagOf(e);
     else delete pop.dataset.tag;
     if (isDeadline(e)) return showDeadline(e, button);
+    if (isLedger(e)) return showLedger(e, button);
     pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>${esc(c.name)}${tagName(e) ? `<span class="cal-pop-tag">${esc(tagName(e))}</span>` : ''}</span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
       <h2 id="cal-pop-title">${esc(e.title)}</h2>
       <dl><div><dt>날짜</dt><dd>${esc(when)}</dd></div><div><dt>시간</dt><dd>${esc(hours)}</dd></div>${e.place ? `<div><dt>장소</dt><dd>${esc(e.place)}</dd></div>` : ''}${e.note ? `<div><dt>메모</dt><dd>${esc(e.note)}</dd></div>` : ''}</dl>
@@ -638,6 +649,20 @@
       ${d.disagreement ? '<p class="cal-pop-source is-warning">공개 데이터셋끼리 날짜가 다릅니다. 학회 공식 페이지를 다시 확인해 주세요.</p>' : ''}
       <div class="cal-pop-links">${link(d.link, '학회 사이트')}${link('/paper#deadlines', '데드라인 페이지')}</div>
       <p class="cal-pop-source">AI 컨퍼런스 데드라인에서 자동으로 가져온 일정입니다. 데이터가 매주 목요일 갱신되면 Calendar에도 같이 바뀌고, 여기서는 고칠 수 없습니다. 연동할 학회와 종류는 설정의 캘린더에서 고릅니다.</p>`;
+    showPop(button);
+  }
+  // A bill or card payment day from the ledger: amount and whether it is paid, and a link to the bills tab.
+  function showLedger(e, button) {
+    const l = e.ledger || {};
+    const amount =
+      l.amount == null
+        ? '명세서 마감 뒤에 정해집니다'
+        : `₩${Math.round(l.amount).toLocaleString('ko-KR')}`;
+    pop.innerHTML = `<div class="cal-pop-head"><span class="cal-pop-cal"><span class="cal-swatch" aria-hidden="true"></span>Personal<span class="cal-pop-tag">가계부</span></span><button type="button" class="cal-icon-btn" data-pop-close aria-label="닫기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <h2 id="cal-pop-title">${esc(l.name || e.title)}</h2>
+      <dl><div><dt>날짜</dt><dd>${esc(fLong.format(e.start))}</dd></div><div><dt>금액</dt><dd>${esc(amount)}</dd></div><div><dt>상태</dt><dd>${esc(l.statusLabel || '')}${l.autopay ? ' · 자동이체' : ''}</dd></div></dl>
+      <div class="cal-pop-links"><a class="cal-pop-link" href="${esc(l.link || '/personal/ledger#bills')}">가계부에서 보기</a></div>
+      <p class="cal-pop-source">${l.kind === 'card' ? '카드 결제일과 예상 금액은 가계부의 명세서 마감일·결제일로 계산합니다.' : '가계부의 청구서·구독에서 자동으로 들어온 일정입니다.'} 납부 기록은 가계부에서 바꿉니다.</p>`;
     showPop(button);
   }
   function showPop(button) {
@@ -733,7 +758,9 @@
       if (sub) sub.disabled = !input.checked;
     }
     if (input.value === 'personal')
-      for (const sub of app.querySelectorAll('[data-sources] input[value^="personal:"]'))
+      for (const sub of app.querySelectorAll(
+        '[data-sources] input[value^="personal:"], [data-sources] input[value="ledger"]',
+      ))
         sub.disabled = !input.checked;
     render({keepScroll: true});
   });

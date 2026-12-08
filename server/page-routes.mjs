@@ -19,6 +19,7 @@ import {travelPage} from '../views/travel.mjs';
 import {galleryPage} from '../views/gallery.mjs';
 import {calendarPage} from '../views/calendar.mjs';
 import {todayPage} from '../views/today.mjs';
+import {ledgerPage} from '../views/ledger.mjs';
 
 const DAY = 86_400_000;
 
@@ -92,6 +93,15 @@ export function pageRoutes({
     async '/personal'(req, res) {
       const access = await visitor(req, res);
       return page(req, res, 200, () => personalPage(access));
+    },
+
+    // The ledger (가계부) is the owner's money: only the owner gets in.
+    async '/personal/ledger'(req, res) {
+      // A sign-in outage is an error page (5xx), not a trip to the login page.
+      const access = await authorize(req, res);
+      if (!access) return redirect(res, '/login?next=%2Fpersonal%2Fledger');
+      if (!canManageHomeSettings(access)) return denied(req, res, access, 'ledger');
+      return page(req, res, 200, () => ledgerPage(access));
     },
 
     async '/personal/gallery'(req, res) {

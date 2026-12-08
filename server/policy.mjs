@@ -64,6 +64,8 @@ export function safeLoginDestination(value) {
       '/personal/',
       '/personal/travel',
       '/personal/travel/',
+      '/personal/ledger',
+      '/personal/ledger/',
     ];
     if (
       /^\/work\/demos\/(?:ontology|document-parsing|ax-k2)(?:\/(?:index\.html|outputs\/(?:evaluation_results|hits5_case_analysis)\.html)?)?$/.test(

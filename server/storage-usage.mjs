@@ -51,6 +51,7 @@ export const FEATURES = [
   {id: 'calendar', label: '캘린더', files: 'calendar.sql, calendar-google.sql'},
   {id: 'travel', label: '여행', files: 'travel.sql'},
   {id: 'today', label: 'Today', files: 'today.sql'},
+  {id: 'ledger', label: '가계부', files: 'ledger.sql'},
   {
     id: 'selectstar',
     label: 'Selectstar',
@@ -74,6 +75,8 @@ const TABLE_FEATURE = {
   today_tasks: 'today',
   today_checks: 'today',
   today_settings: 'today',
+  ledger_book: 'ledger',
+  ledger_transactions: 'ledger',
   workspaces: 'selectstar', // the research journal
   team_resource_snapshots: 'selectstar',
   site_appearance: 'background',

@@ -19,6 +19,7 @@ import {
 } from './core.mjs';
 import {generate, listModels} from './providers.mjs';
 import {libraryRoutes} from './library.mjs';
+import {readLlmSettings, llmChoice, withKey} from '../llm-settings.mjs';
 
 export function paperRoutes({
   authorize,
@@ -131,18 +132,7 @@ export function paperRoutes({
           );
         return r;
       };
-      const getSettings = async () =>
-        access.mode === 'local'
-          ? (await readLocal()).settings
-          : (
-              await (
-                await upstream(
-                  '/rest/v1/paper_settings?user_id=eq.' +
-                    encodeURIComponent(uid) +
-                    '&select=config,encrypted_keys,revision',
-                )
-              ).json()
-            )[0] || null;
+      const getSettings = () => readLlmSettings({access, authFetch, bearer, rootDir});
       const getProject = async id => {
         uuid(id);
         const row =
@@ -507,18 +497,14 @@ export function paperRoutes({
             row = await getProject(input.projectId),
             settings = await getSettings(),
             config = publicSettings(settings, environment),
-            provider = config.provider,
-            record = settings?.encrypted_keys?.[provider];
-          if (!record) throw fail('설정에서 선택한 제공사의 API 키를 먼저 저장해 주세요.');
+            // Only whether a key is saved here; it is decrypted after the task and the PDF are checked.
+            choice = llmChoice(settings, environment);
           const task = buildTask(row.data, input, config.prompts),
             pdf = input.includePdf && input.action !== 'translate' ? await getPdf(row.data) : null;
           if (pdf) pdf.base64 = pdf.bytes.toString('base64');
           const result = await generate(
             {
-              provider,
-              key: decryptKey(record, uid, provider, environment),
-              model: config.models[provider],
-              effort: config.efforts[provider],
+              ...withKey(choice, uid, environment),
               ...task,
               pdf,
             },

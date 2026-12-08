@@ -474,6 +474,20 @@ export function personalPage(access) {
       href: '/personal/markdown',
       action: '마크다운 에디터 열기',
     },
+    // Spec 8-2: the ledger card is shown to the owner only; nobody else sees that it exists.
+    ...(canManageHomeSettings(access)
+      ? [
+          {
+            kicker: '살림',
+            title: '가계부',
+            image: 'ledger.webp',
+            description: '수입과 지출, 예산과 목표를<br>한 장부에서 챙깁니다.',
+            meta: '거래 · 예산 · 청구서 · 리포트',
+            href: '/personal/ledger',
+            action: '가계부 열기',
+          },
+        ]
+      : []),
     {
       kicker: '경력',
       title: '이력서',
@@ -508,23 +522,26 @@ export function accessDeniedPage({
   markdown = false,
   calendar = false,
   today = false,
+  ledger = false,
   council = false,
   selectstarOnly = false,
   access = null,
 } = {}) {
   const description = council
     ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
-    : today
-      ? 'Today는 사이트 소유자만 열 수 있습니다.'
-      : calendar
-        ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
-        : markdown
-          ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
-          : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
-  const back = selectstarOnly ? '/work' : markdown ? '/personal' : '/';
+    : ledger
+      ? '가계부는 사이트 소유자만 열 수 있습니다.'
+      : today
+        ? 'Today는 사이트 소유자만 열 수 있습니다.'
+        : calendar
+          ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
+          : markdown
+            ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
+            : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
+  const back = selectstarOnly ? '/work' : markdown || ledger ? '/personal' : '/';
   const backLabel = selectstarOnly
     ? 'Selectstar로 돌아가기'
-    : markdown
+    : markdown || ledger
       ? 'Personal로 돌아가기'
       : '홈으로 돌아가기';
   return shell(

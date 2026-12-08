@@ -50,6 +50,18 @@
       samplePhoto = null,
       countryNames = new Intl.DisplayNames(['ko'], {type: 'region'});
     const records = new Map(bootstrap.entries.map(e => [e.regionId, e]));
+    // The owner's spending per region from the ledger (transactions tagged trip:<region id>).
+    // The API answers only the owner; for anyone else, or without a ledger, nothing is shown.
+    let tripSpend = {};
+    if (bootstrap.authenticated)
+      fetch('/api/ledger/trips', {credentials: 'same-origin'})
+        .then(r => (r.ok ? r.json() : null))
+        .then(value => {
+          if (!value?.trips) return;
+          tripSpend = value.trips;
+          if (active && !editing) renderModal();
+        })
+        .catch(() => {});
     for (const [key, variable] of [
       ['conference', '--tg-conf'],
       ['tour', '--tg-tour'],
@@ -292,6 +304,14 @@
         dot.className = 'tg-dot';
         dot.style.background = entry.purpose === 'tour' ? 'var(--tg-tour)' : 'var(--tg-conf)';
         purpose.append(dot, document.createTextNode(entry.purpose === 'tour' ? '관광' : '학회'));
+      }
+      const spend = tripSpend[active.properties.i];
+      if (spend) {
+        const link = document.createElement('a');
+        link.className = 'tg-spend';
+        link.href = '/personal/ledger#transactions';
+        link.textContent = `가계부 지출 ₩${Math.round(spend.amount).toLocaleString('ko-KR')} · ${spend.count}건`;
+        purpose.append(link);
       }
       stage.classList.toggle('is-editing', editing);
       showPhoto();

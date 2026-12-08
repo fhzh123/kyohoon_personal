@@ -13,7 +13,7 @@
 | Resume | `/resume` | 경력, 학력, 논문, 프로젝트, 연락처 | 모두 |
 | Selectstar | `/work` | 연구일지, 팀 리소스, 연구 데모, 품의 사용내역, 노사협의회 설문 대시보드 | 등록 계정 (연구 데모는 모두, 노사협의회는 주인만) |
 | Paper | `/paper` | 논문 리뷰와 리뷰탈 작성, AI 학회 마감일, 논문 아카이브 | 등록 계정 |
-| Personal | `/personal` | 여행 기록, 마스코트 갤러리, 마크다운 에디터 | 모두 (에디터는 주인만) |
+| Personal | `/personal` | 여행 기록, 마스코트 갤러리, 마크다운 에디터, 가계부(`/personal/ledger`) | 모두 (에디터와 가계부는 주인만) |
 | Calendar | `/calendar` | Outlook 일정과 직접 넣은 일정, 학회 마감, 기념일. 구글 캘린더와 양방향으로 연동합니다. | 주인만 |
 | Today | `/today` | 요일별 할 일 체크, 할 일(끝내지 못한 일은 다음 날로 자동으로 넘어감), 기한 있는 할 일, 자주 가는 링크, 오늘의 Outlook과 Personal 일정, 별표한 학회의 2주 안 마감 | 주인만 |
 | 설정 | `/settings` | 화면, 홈 설정, 캘린더, 배경, LLM 설정. 배경은 천천히 옆으로 흐르고 속도를 고를 수 있습니다. | 메뉴는 모두 보입니다. 화면 모드는 누구나, 배경과 LLM은 로그인 후, 홈 설정과 캘린더는 주인만 바꿀 수 있습니다. |
@@ -32,6 +32,7 @@ server/       요청 처리
   policy.mjs    역할별 접근 규칙
   calendar/     캘린더 API, Outlook .ics 해석, 학회 마감과 기념일 일정
   today/        Today API (할 일, 요일 체크, 링크, 학회 별표)
+  ledger/       가계부(Ledger) API와 기본 카테고리·예시 데이터 (주인만)
   deadlines/    AI 학회 마감 데이터 (deadlines.json은 매주 자동 갱신)
   markdown/     마크다운 문서 API와 PDF 내보내기
   paper/        논문 리뷰와 리뷰탈 API, LLM 호출, 논문 아카이브 (library.mjs)
@@ -40,6 +41,7 @@ views/        서버에서 HTML을 만드는 템플릿
 public/       브라우저가 받는 스크립트, 스타일, 이미지, 폰트
   kh-util.js    모든 페이지가 먼저 불러오는 공통 도우미 (KH.esc, KH.fetchJson)
   kh/           화면별 스타일 (공통 토큰은 kh-system.css, kh-site.css)
+  ledger/       가계부 화면 스크립트와 스타일, 계산 모듈(ledger-core.js)
   mascot/       마스코트 이미지
 work/         로그인해야 열리는 Selectstar 화면
   app/          연구일지
@@ -109,6 +111,7 @@ Vercel 환경 변수는 아래와 같습니다. service role 키는 웹사이트
 5. `selectstar-access.sql`
 6. `calendar.sql`, `calendar-personal-tags.sql`, `calendar-google.sql`
 7. `today.sql`, `council.sql` (둘 다 `calendar.sql`이 만드는 `is_site_owner()`를 씁니다)
+8. `ledger.sql` (가계부. `calendar.sql` 다음에 실행합니다. 이것도 `is_site_owner()`를 씁니다)
 
 회원가입은 없습니다. Supabase Authentication에서 계정을 직접 만들고 `workspace_members`에 등록해야 로그인할 수 있습니다.
 
@@ -160,5 +163,6 @@ Calendar의 Personal 일정은 구글 계정에 사이트가 만든 `kyohoon.app
 | 논문 아카이브 | [public/paper-library.js](public/paper-library.js), [public/paper-library.css](public/paper-library.css), [server/paper/library.mjs](server/paper/library.mjs) |
 | 캘린더 | [public/calendar/](public/calendar/), [server/calendar/](server/calendar/) |
 | Today | [public/today/](public/today/), [server/today/](server/today/), [views/today.mjs](views/today.mjs) |
+| 가계부 | [public/ledger/](public/ledger/), [server/ledger/](server/ledger/), [views/ledger.mjs](views/ledger.mjs), 스펙은 [docs/ledger/SPEC.md](docs/ledger/SPEC.md) |
 | 설정 화면 | [views/settings.mjs](views/settings.mjs), [public/settings.js](public/settings.js) |
 | 공통 스타일과 테마 | [public/kh-system.css](public/kh-system.css), [public/kh/](public/kh/), [public/theme.js](public/theme.js) |

@@ -672,3 +672,12 @@
   opacity: 0.5;
   cursor: default;
 }
+
+#travel-app .tg-spend {
+  margin-left: 10px;
+  font-size: 0.8125rem;
+  color: inherit;
+  opacity: 0.8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

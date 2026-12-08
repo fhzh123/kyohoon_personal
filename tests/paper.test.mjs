@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, rm, readFile} from 'node:fs/promises';
+import {mkdtemp, rm, readFile, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {randomUUID, randomBytes} from 'node:crypto';
@@ -284,6 +284,38 @@ test('generation reads saved configuration and source revision, never sends PDF 
       request.body.input[0].content.map(c => c.type),
       ['input_text'],
     );
+  } finally {
+    await h.close();
+  }
+});
+test('generation reports a wrong task before an unreadable saved key (order kept after the LLM settings move)', async () => {
+  const h = await localHarness();
+  try {
+    const p = project();
+    await h.call('/api/paper/project', 'PUT', {project: p, expectedRevision: null});
+    await h.call('/api/paper/settings', 'PUT', {
+      provider: 'openai',
+      models: DEFAULT_MODELS,
+      prompts: DEFAULT_PROMPTS,
+      keys: {openai: 'synthetic-key-last4'},
+      expectedRevision: null,
+    });
+    // Break the saved key so it cannot be decrypted.
+    const file = path.join(h.rootDir, 'private/paper/state.json');
+    const state = JSON.parse(await readFile(file, 'utf8'));
+    state.settings.encrypted_keys.openai.data = Buffer.from('garbage').toString('base64');
+    await writeFile(file, JSON.stringify(state));
+    let r = await h.call('/api/paper/generate', 'POST', {projectId: p.id, action: 'nope'});
+    assert.equal(r.status, 400);
+    assert.equal(r.value.error, '작업을 선택해 주세요.');
+    r = await h.call('/api/paper/generate', 'POST', {
+      projectId: p.id,
+      action: 'translate',
+      reviewerId: p.reviewers[0].id,
+      issueId: p.reviewers[0].issues[0].id,
+    });
+    assert.equal(r.status, 503);
+    assert.match(r.value.error, /해독/);
   } finally {
     await h.close();
   }

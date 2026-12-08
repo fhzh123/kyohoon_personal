@@ -385,6 +385,30 @@
       .join('');
   }
 
+  // ---------------------------------------------------------------- bills (from the ledger)
+  // One line under the date: bills and card payments due today or tomorrow, and overdue ones.
+  // The server leaves `bills` out (null) when the ledger cannot be read; then the line stays hidden.
+  const won = n => '₩' + Math.round(n).toLocaleString('ko-KR');
+  function drawBills() {
+    const box = $('[data-td-bills]'),
+      bills = data.bills;
+    if (!box) return;
+    if (!bills?.items?.length) {
+      box.hidden = true;
+      box.innerHTML = '';
+      return;
+    }
+    const parts = bills.items.map(b => {
+      const n = between(data.today, b.date);
+      const when = n === 0 ? '오늘' : n === 1 ? '내일' : -n + '일 지남';
+      const amount = b.amount == null ? '' : ' ' + won(b.amount);
+      const note = b.autopay ? ' (자동이체)' : b.status === 'partial' ? ' (일부 납부)' : '';
+      return `<span class="td-bill${n < 0 ? ' is-overdue' : ''}">${when} ${esc(b.name)}${amount}${note}</span>`;
+    });
+    box.innerHTML = `<a class="td-bills-link" href="${esc(bills.link || '/personal/ledger#bills')}"><span class="td-bills-label">납부</span>${parts.join('<span class="td-bills-sep" aria-hidden="true">·</span>')}</a>`;
+    box.hidden = false;
+  }
+
   function drawAll() {
     drawHead();
     drawLinks();
@@ -393,6 +417,7 @@
     drawDated();
     drawSchedule();
     drawDeadlines();
+    drawBills();
     drawBanner();
     app.setAttribute('aria-busy', 'false');
   }
@@ -408,6 +433,12 @@
       if (turn !== scheduleTurn || !data || fresh.today !== data.today) return;
       data.schedule = fresh.schedule;
       drawSchedule();
+      // The ledger's bills come with the follow-up when the first answer did not wait for them.
+      if (data.billsPending) {
+        data.bills = fresh.bills;
+        data.billsPending = false;
+        drawBills();
+      }
     } catch {
       if (turn !== scheduleTurn || !data) return;
       data.schedule = {
@@ -423,7 +454,7 @@
     try {
       data = await api('/api/today?fast=1');
       drawAll();
-      if (data.schedule.refreshing) refreshSchedule();
+      if (data.schedule.refreshing || data.billsPending) refreshSchedule();
       else scheduleTurn++;
     } catch (error) {
       if (!data) {

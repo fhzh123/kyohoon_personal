@@ -42,6 +42,7 @@ export function todayPage(access) {
     <p class="td-clock"><time data-td-clock></time></p>
   </header>
   <p class="td-banner" role="status" data-td-banner hidden></p>
+  <p class="td-bills" data-td-bills hidden></p>
 
   <nav class="td-links" aria-labelledby="td-links-title">
     <h2 id="td-links-title" class="sr-only">자주 가는 링크</h2>

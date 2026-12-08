@@ -55,6 +55,8 @@ const MENU_ICONS = {
     '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
   'square-pen':
     '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+  wallet:
+    '<rect x="3.5" y="5.5" width="17" height="14" rx="2.5"/><path d="M3.5 9.5h17M15.5 14.5h2"/>',
   'file-text':
     '<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
 };
@@ -84,6 +86,7 @@ const SPACE_MENUS = {
     {id: 'travel', href: '/personal/travel', title: '여행의 흔적', icon: 'plane'},
     {id: 'gallery', href: '/personal/gallery', title: '갤러리', icon: 'image'},
     {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터', icon: 'square-pen'},
+    {id: 'ledger', href: '/personal/ledger', title: '가계부', icon: 'wallet'},
     // The home mascot still puts on its Resume pose when this link is pointed at.
     {id: 'resume', href: '/resume', title: '이력서', icon: 'file-text', pose: 'resume-hover.webp'},
   ],

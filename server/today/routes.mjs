@@ -4,6 +4,9 @@ import {randomUUID} from 'node:crypto';
 import {canManageHomeSettings} from '../policy.mjs';
 import {CONFERENCES} from '../deadlines/catalog.mjs';
 import {KIND_NAMES} from '../calendar/deadlines.mjs';
+import {upcomingBills} from '../ledger/links.mjs';
+
+const BILLS_PENDING = Symbol('bills pending');
 
 // Today: the owner's page for one day. Its own data (supabase/today.sql) is
 //  - config: the weekday routines (Mon to Fri), quick links and the conferences starred in Paper,
@@ -386,6 +389,7 @@ export function todayRoutes({
   rootDir = '.',
   calendar,
   readDeadlines,
+  ledger = null,
 }) {
   const local = localStore(path.join(rootDir, 'private/today/state.json'));
   let deadlineData;
@@ -436,7 +440,8 @@ export function todayRoutes({
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
         const start = Date.parse(today + 'T00:00:00+09:00'),
           end = start + DAY;
-        const [mine, schedule, deadlines] = await Promise.all([
+        const fast = url.searchParams.get('fast') === '1';
+        const [mine, schedule, deadlines, ledgerData] = await Promise.all([
           // Unfinished to-dos of earlier days come along to today before the lists are read.
           store
             .carryOver(today)
@@ -454,12 +459,23 @@ export function todayRoutes({
           calendar
             ? calendar
                 .eventsBetween(access, start, end, {
-                  wait: url.searchParams.get('fast') !== '1',
+                  wait: !fast,
                   cals: ['work', 'personal'],
                 })
                 .catch(() => null)
             : null,
           loadDeadlines(),
+          // Bills due today and tomorrow from the ledger; left out quietly when it cannot be read.
+          // The fast first answer does not wait for it: it starts the read and says `billsPending`,
+          // and the page's follow-up ask (which waits, up to 4 seconds) brings the bills.
+          !ledger
+            ? null
+            : fast
+              ? (ledger.load(access).catch(() => null), BILLS_PENDING)
+              : Promise.race([
+                  ledger.load(access),
+                  new Promise(resolve => setTimeout(resolve, 4000, null).unref?.()),
+                ]).catch(() => null),
         ]);
         const config = configOrDefault(mine.settings?.config);
         const events = (schedule?.events || []).filter(
@@ -491,6 +507,10 @@ export function todayRoutes({
             windowDays: DEADLINE_WINDOW_DAYS,
             items: starredDeadlines(deadlines, config.stars, now),
           },
+          bills: ledgerData === BILLS_PENDING ? null : upcomingBills(ledgerData, today),
+          ...(ledgerData === BILLS_PENDING && ledger.available?.(access)
+            ? {billsPending: true}
+            : {}),
         });
         return true;
       }
