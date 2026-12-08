@@ -63,6 +63,7 @@ const CACHE_MS = 5 * 60e3;
 const STALE_MS = 12 * 3600e3;
 const MAX_BYTES = 8 * 1024 * 1024;
 const DAY = 864e5;
+const PENDING = Symbol('ledger pending');
 const ZONE = 'Asia/Seoul'; // all-day dates are kept as Korea-time midnights
 const EVENT_COLUMNS = 'id,cal,title,all_day,starts_at,ends_at,place,note,revision';
 const TAG_RETRY_MS = 5 * 60e3; // how long to skip the tag column after the database said it has none
@@ -566,8 +567,15 @@ export function calendarRoutes({
         events: [],
         error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.',
       }),
-      withLedger && ledger ? within(ledger.load(access), 5000, null) : null,
+      // The ledger joins only when the page waits (its follow-up ask): the fast first answer
+      // starts the read and says `refreshing`, so the page asks again (wait cap unchanged).
+      withLedger && ledger
+        ? wait
+          ? within(ledger.load(access), 5000, null)
+          : (ledger.load(access).catch(() => null), PENDING)
+        : null,
     ]);
+    const ledgerPending = ledgerData === PENDING;
     const config = settingsOrDefault(settings?.config);
     return {
       store,
@@ -577,14 +585,16 @@ export function calendarRoutes({
       config,
       deadlines,
       google: fromGoogle,
-      refreshing: Boolean(feed.refreshing || fromGoogle.refreshing),
+      refreshing: Boolean(
+        feed.refreshing || fromGoogle.refreshing || (ledgerPending && ledger.available?.(access)),
+      ),
       events: [
         ...feed.events,
         ...own.events,
         ...fromGoogle.events,
         ...anniversaryEvents({from, to}),
         ...deadlineEvents(deadlines, {from, to, settings: config.deadlines}),
-        ...ledgerCalendarEvents(ledgerData, {
+        ...ledgerCalendarEvents(ledgerPending ? null : ledgerData, {
           from,
           to,
           today: new Date(clock()).toLocaleDateString('sv-SE', {timeZone: ZONE}),
