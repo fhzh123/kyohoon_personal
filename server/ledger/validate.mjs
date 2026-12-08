@@ -258,7 +258,13 @@ function validateBill(b, accountIds, categoryIds) {
         ? null
         : number(b.installmentsTotal, '할부 회차', {min: 1, max: 600}),
     autopay: bool(b.autopay, '자동이체 여부'),
-    url: text(b.url, 500, '링크'),
+    url: (() => {
+      // 화면에서 링크로 여는 값이라 http(s)만 받는다 (javascript: 등 차단). 저장·복원 모두 이 검사를 거친다.
+      const value = text(b.url, 500, '링크');
+      if (value && !/^https?:\/\/[^\s]/i.test(value))
+        throw fail('청구서 링크는 http:// 또는 https://로 시작해야 합니다.');
+      return value;
+    })(),
     paused: bool(b.paused, '일시정지 여부'),
     memo: text(b.memo, 500, '메모'),
     payments,

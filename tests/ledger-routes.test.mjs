@@ -867,3 +867,23 @@ test('재리뷰 3: 납부 거래를 지우면 청구서 연결도 함께 정리�
   assert.equal(r.status, 200, JSON.stringify(r.value));
   assert.equal(r.value.preview.unlinkedPayments, 1);
 });
+
+test('프론트 리뷰 6: 청구서 url은 http(s)만 (저장·복원)', () => {
+  const {book, transactions} = demoLedger('2026-12-08');
+  const withUrl = url => ({...book, bills: [{...book.bills[0], url}]});
+  for (const url of ['javascript:alert(1)', 'data:text/html,x', '//evil.test', ' JAVASCRIPT:x']) {
+    assert.throws(() => validateBook(withUrl(url)), /http/);
+    assert.throws(
+      () =>
+        validateBackup({
+          format: 'kyohoon-ledger',
+          formatVersion: 1,
+          book: withUrl(url),
+          transactions,
+        }),
+      e => /http/.test(e.ledgerMessage),
+    );
+  }
+  for (const url of ['https://pay.example.com/x', 'HTTP://a.b', ''])
+    assert.equal(validateBook(withUrl(url)).bills[0].url, url);
+});

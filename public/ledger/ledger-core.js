@@ -997,7 +997,7 @@ function classifierTokens(tx) {
  * 카테고리가 붙은 수입·지출(분할 없는 것)로 모델을 만든다.
  * minSamples건 이상, 카테고리 2개 이상일 때만 모델을 돌려주고 아니면 null. 모델은 JSON으로 저장할 수 있다.
  */
-export function trainClassifier(txs, {minSamples = 20} = {}) {
+export function trainClassifier(txs, {minSamples = 20, threshold = 0.7} = {}) {
   const samples = (txs || []).filter(
     tx =>
       (tx.kind === 'expense' || tx.kind === 'income') &&
@@ -1021,11 +1021,14 @@ export function trainClassifier(txs, {minSamples = 20} = {}) {
     }
   }
   if (n < minSamples || Object.keys(categories).length < 2) return null;
-  return {version: 1, n, vocabSize: vocab.size, categories};
+  return {version: 1, n, vocabSize: vocab.size, categories, threshold};
 }
 
-/** {categoryId, confidence(0~1)} 또는 null. 같은 kind로 쓰인 카테고리만 후보. */
-export function classify(model, tx) {
+/**
+ * {categoryId, confidence(0~1)} 또는 null. 같은 kind로 쓰인 카테고리만 후보.
+ * 신뢰도가 기준(옵션 → 모델에 담긴 값 → 0.7) 미만이면 null.
+ */
+export function classify(model, tx, {threshold = model?.threshold ?? 0.7} = {}) {
   if (!model?.categories || !tx) return null;
   const tokens = classifierTokens(tx);
   if (!tokens.length) return null;
@@ -1041,7 +1044,9 @@ export function classify(model, tx) {
   if (!scores.length) return null;
   const best = scores.reduce((a, b) => (b.score > a.score ? b : a));
   const sum = scores.reduce((total, s) => total + Math.exp(s.score - best.score), 0);
-  return {categoryId: best.categoryId, confidence: Math.round((1 / sum) * 1000) / 1000};
+  const confidence = Math.round((1 / sum) * 1000) / 1000;
+  if (confidence < threshold) return null;
+  return {categoryId: best.categoryId, confidence};
 }
 
 // ---------------------------------------------------------------- 반복·중복 탐지
@@ -1465,6 +1470,9 @@ export function parseDate(value) {
  * defaults: {accountId, categoryId, tags}
  * 반환: {items: [거래 후보 (+ row, categoryName)], errors: [{row, message}]}. row는 1부터 센 줄 번호.
  */
+/** 거래 한 건의 최대 금액 (서버·DB와 같은 1조 원). */
+export const MAX_AMOUNT = 1e12;
+
 export function mapCsv(rows, mapping = {}, defaults = {}) {
   const list = rows || [];
   const header = mapping.header !== false;
@@ -1520,6 +1528,10 @@ export function mapCsv(rows, mapping = {}, defaults = {}) {
     }
     if (!kind) {
       errors.push({row: line, message: '금액을 읽을 수 없습니다.'});
+      continue;
+    }
+    if (amount > MAX_AMOUNT) {
+      errors.push({row: line, message: '금액은 1조 원까지 넣을 수 있습니다.'});
       continue;
     }
     const name = cell(row, 'name') || cell(row, 'merchant');
