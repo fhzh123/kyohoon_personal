@@ -2,9 +2,9 @@
 
 Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문서를 기준으로 작업하고, 바꿔야 할 점이 생기면 직접 고치지 말고 Manager에게 알려 주세요.
 
-- 참고 자료: `/Users/selectstar/Code/.worktrees/_ledger-ref/Sure_전체_기능_정리.md` (Sure 기능 정리, 끝부분 "만약 kyohoon.app에 가계부를 만든다면"이 이번 작업의 출발점), 이미지는 같은 폴더 `sure-images/`.
+- 참고 자료: Sure 가계부 앱 기능 정리 문서 (레포 밖 개인 자료, 끝부분 "만약 kyohoon.app에 가계부를 만든다면"이 이번 작업의 출발점). Sure: https://sure.am, https://github.com/we-promise/sure
 - Sure 소스코드는 AGPL-3.0이므로 **코드를 복사하지 않습니다.** 기능과 데이터 구조만 참고합니다.
-- 통합 브랜치: `Manager` (worktree `kyohoon_personal-Manager`). 각자 자기 브랜치에서 커밋하면 Manager가 병합합니다. 다른 사람의 최신 작업이 필요하면 `git merge Manager`.
+- 여러 담당(백엔드, 프론트, 디자인, QA, 리뷰)이 이 문서를 계약으로 삼아 나눠 작업했습니다. 8장은 리뷰를 거치며 확정한 결정 사항입니다.
 
 ## 1. 위치와 권한
 
