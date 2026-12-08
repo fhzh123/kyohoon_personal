@@ -262,13 +262,18 @@ function validateBill(b, accountIds, categoryIds) {
       // 화면에서 링크로 여는 값이라 http(s)만 받는다 (javascript: 등 차단). 저장·복원 모두 이 검사를 거친다.
       const value = text(b.url, 500, '링크');
       if (!value) return value;
+      // 화면의 링크 판정(tab-bills.js safeUrl)과 같은 규칙: '//'까지 쓴 http(s) 주소만,
+      // 공백·따옴표·꺾쇠 없이. 저장은 new URL이 정규화한 href로.
       let parsed = null;
-      try {
-        parsed = new URL(value);
-      } catch {}
+      if (/^https?:\/\/[^\s"'<>]+$/i.test(value)) {
+        try {
+          parsed = new URL(value);
+        } catch {}
+      }
       if (!parsed || !['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname)
         throw fail('청구서 링크는 http:// 또는 https://로 시작하는 주소여야 합니다.');
-      return value;
+      if (parsed.href.length > 500) throw fail('링크는 500자까지 쓸 수 있습니다.');
+      return parsed.href;
     })(),
     paused: bool(b.paused, '일시정지 여부'),
     memo: text(b.memo, 500, '메모'),

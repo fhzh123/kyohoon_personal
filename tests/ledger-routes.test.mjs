@@ -913,8 +913,23 @@ test('프론트 리뷰 6: 청구서 url은 http(s)만 (저장·복원)', () => {
       e => /http/.test(e.ledgerMessage),
     );
   }
-  for (const url of ['https://pay.example.com/x', 'HTTP://a.b', ''])
-    assert.equal(validateBook(withUrl(url)).bills[0].url, url);
+  for (const url of ['https:example.com', 'http:a.b/c', 'https://a b.com', 'https://a.com/"x'])
+    assert.throws(() => validateBook(withUrl(url)), /http/, url);
+  for (const [url, href] of [
+    ['https://pay.example.com/x', 'https://pay.example.com/x'],
+    ['HTTP://A.b', 'http://a.b/'],
+    ['https://예시.한국/요금', 'https://xn--vv4b11d.xn--3e0b707e/%EC%9A%94%EA%B8%88'],
+    ['', ''],
+  ]) {
+    assert.equal(validateBook(withUrl(url)).bills[0].url, href);
+    const restored = validateBackup({
+      format: 'kyohoon-ledger',
+      formatVersion: 1,
+      book: withUrl(url),
+      transactions,
+    });
+    assert.equal(restored.book.bills[0].url, href);
+  }
 });
 
 test('최종 리뷰 C: 예상 못 한 오류 로그에는 오류 코드와 작업명만', async t => {
