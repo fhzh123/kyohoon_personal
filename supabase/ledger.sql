@@ -139,7 +139,7 @@ begin
          jsonb_each(case when jsonb_typeof(b->'payments') = 'object' then b->'payments' else '{}'::jsonb end) p
     where nullif(p.value->>'transactionId', '') is not null
       and not exists (
-        select 1 from public.ledger_transactions t where t.id::text = p.value->>'transactionId'
+        select 1 from public.ledger_transactions t where t.id::text = lower(p.value->>'transactionId')
       )
   ) then
     raise exception 'ledger reference: a bill payment points at a missing transaction'
@@ -198,6 +198,7 @@ declare
   current_row public.ledger_book := public.ledger_lock();
   inserted uuid[];
   updated uuid[];
+  deleted_ids text[];
   deleted_count integer;
   next_revision uuid := current_row.revision;
 begin
@@ -230,8 +231,26 @@ begin
     returning t.id
   )
   select coalesce(array_agg(id), '{}') into updated from rows;
-  delete from public.ledger_transactions where id = any(coalesce(p_delete, '{}'));
-  get diagnostics deleted_count = row_count;
+  with rows as (
+    delete from public.ledger_transactions where id = any(coalesce(p_delete, '{}')) returning id
+  )
+  select coalesce(array_agg(id::text), '{}') into deleted_ids from rows;
+  deleted_count := cardinality(deleted_ids);
+  -- A bill payment recorded with a deleted transaction keeps its status but loses the link,
+  -- in this same transaction, so the book never names a transaction that is gone.
+  if deleted_count > 0 and jsonb_typeof(current_row.book->'bills') = 'array' then
+    update public.ledger_book
+    set book = jsonb_set(book, '{bills}', (
+      select coalesce(jsonb_agg(
+        case when jsonb_typeof(b->'payments') = 'object' then jsonb_set(b, '{payments}', (
+          select coalesce(jsonb_object_agg(k, case
+            when lower(v->>'transactionId') = any(deleted_ids) then jsonb_set(v, '{transactionId}', 'null')
+            else v end), '{}'::jsonb)
+          from jsonb_each(b->'payments') as p(k, v)))
+        else b end order by n), '[]'::jsonb)
+      from jsonb_array_elements(book->'bills') with ordinality as x(b, n)))
+    where id = 'site';
+  end if;
   perform public.ledger_check_refs(coalesce(current_row.book, '{}'::jsonb), inserted || updated);
   if cardinality(inserted) + cardinality(updated) + deleted_count > 0 then
     next_revision := gen_random_uuid();

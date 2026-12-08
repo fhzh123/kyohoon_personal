@@ -544,6 +544,23 @@ export function checkValuations(
 }
 
 /** A backup file: {format, formatVersion, book, transactions}. Checks schema, duplicate ids and references. */
+/**
+ * Clears `transactionId` on bill payments whose transaction `gone(id)` says is gone; the payment's
+ * status stays. Changes `book` in place and returns how many links were cleared.
+ */
+export function unlinkPayments(book, gone) {
+  let count = 0;
+  for (const bill of book?.bills || []) {
+    for (const payment of Object.values(bill.payments || {})) {
+      if (payment?.transactionId && gone(payment.transactionId)) {
+        payment.transactionId = null;
+        count += 1;
+      }
+    }
+  }
+  return count;
+}
+
 export function validateBackup(input) {
   if (!isObject(input)) throw fail('백업 파일을 확인해 주세요.');
   if (input.format !== 'kyohoon-ledger') throw fail('kyohoon.app 가계부 백업 파일이 아닙니다.');
@@ -586,11 +603,8 @@ export function validateBackup(input) {
     return clean;
   });
   checkValuations(transactions);
-  for (const bill of book.bills) {
-    for (const payment of Object.values(bill.payments)) {
-      if (payment.transactionId && !seen.has(payment.transactionId))
-        throw fail(`청구서 '${bill.name}'의 납부 기록이 백업에 없는 거래를 가리킵니다.`);
-    }
-  }
-  return {book, transactions};
+  // 예전에 내보낸 백업에는 지워진 거래를 가리키는 납부 기록이 남아 있을 수 있다:
+  // 납부 상태는 두고 연결만 지워서 복원한다 (지울 때와 같은 처리).
+  const unlinked = unlinkPayments(book, id => !seen.has(id));
+  return {book, transactions, unlinked};
 }

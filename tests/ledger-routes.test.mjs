@@ -535,21 +535,9 @@ test('리뷰 2: 불완전한 백업은 복원하지 않음', async t => {
     {...full, formatVersion: undefined},
     {...full, transactions: undefined},
     {...full, book: {...book, accounts: undefined}},
-    {
-      ...full,
-      book: {
-        ...book,
-        bills: [
-          {
-            ...book.bills[0],
-            payments: {
-              [book.bills[0].startDate]: {status: 'paid', amount: 1, transactionId: randomUUID()},
-            },
-          },
-        ],
-      },
-    },
+    {...full, book: {...book, accounts: null}},
   ];
+  // 없는 거래를 가리키는 납부 기록은 거절하지 않고 연결만 지운다 (재리뷰 3).
   for (const input of cases) {
     const r = await call('/api/ledger/restore', 'POST', input);
     assert.equal(r.status, 400, JSON.stringify(r.value));
@@ -764,4 +752,68 @@ test('재리뷰 1: 복원 필수 값이 null이거나 형식이 틀리면 거절
       e => pattern.test(e.ledgerMessage),
     );
   validateBackup(backup({}));
+});
+
+test('재리뷰 3: 납부 거래를 지우면 청구서 연결도 함께 정리되고, 내보낸 백업이 다시 복원된다', async t => {
+  const h = harness();
+  t.after(h.cleanup);
+  const {call} = h;
+  let revision = await setup(call);
+  const ids = [randomUUID(), randomUUID(), randomUUID()];
+  const tx = id => ({
+    id,
+    date: '2026-12-01',
+    kind: 'expense',
+    amount: 1000,
+    accountId: 'bank',
+    categoryId: food(),
+  });
+  let r = await call('/api/ledger/transactions', 'POST', {items: ids.map(tx)});
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+  revision = r.value.revision;
+  const book = (await call('/api/ledger')).value.book;
+  const paid = id => ({status: 'paid', amount: 1000, transactionId: id});
+  book.bills = [
+    {
+      id: 'phone',
+      name: '통신비',
+      kind: 'bill',
+      amount: 1000,
+      cadence: 'monthly',
+      interval: 1,
+      day: 1,
+      startDate: '2026-01-01',
+      accountId: 'bank',
+      autopay: false,
+      payments: {
+        '2026-10-01': paid(ids[0]),
+        '2026-11-01': paid(ids[1]),
+        '2026-12-01': paid(ids[2]),
+      },
+    },
+  ];
+  r = await call('/api/ledger/book', 'PUT', {book, revision});
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+  assert.equal((await call('/api/ledger/transactions/' + ids[0], 'DELETE')).status, 200);
+  r = await call('/api/ledger/transactions/bulk', 'POST', {ids: [ids[1]], delete: true});
+  assert.equal(r.status, 200);
+  const payments = (await call('/api/ledger')).value.book.bills[0].payments;
+  assert.equal(payments['2026-10-01'].transactionId, null);
+  assert.equal(payments['2026-10-01'].status, 'paid', '납부 상태는 유지');
+  assert.equal(payments['2026-11-01'].transactionId, null);
+  assert.equal(payments['2026-12-01'].transactionId, ids[2]);
+
+  const backup = JSON.parse((await call('/api/ledger/backup.json')).value);
+  r = await call('/api/ledger/restore', 'POST', {...backup, dryRun: true});
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+  assert.equal(r.value.preview.unlinkedPayments, 0);
+  r = await call('/api/ledger/restore', 'POST', {...backup, revision: r.value.revision});
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+
+  // 수정 전에 내보낸 백업(지워진 거래를 가리키는 납부 기록)도 연결만 지우고 복원
+  const old = structuredClone(backup);
+  old.book.bills[0].payments['2026-10-01'].transactionId = ids[0];
+  r = await call('/api/ledger/restore', 'POST', {...old, dryRun: true});
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+  assert.equal(r.value.preview.unlinkedPayments, 1);
 });

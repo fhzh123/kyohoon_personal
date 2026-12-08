@@ -8,7 +8,7 @@
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {fail, defaultBook} from './validate.mjs';
+import {fail, defaultBook, unlinkPayments} from './validate.mjs';
 
 const PAGE = 1000;
 const ID_CHUNK = 150;
@@ -288,6 +288,7 @@ export function localStore(file, {seed = () => null} = {}) {
         const count = before - state.transactions.length;
         if (!count) return keep({count, revision: state.revision});
         ensureBook(state);
+        unlinkPayments(state.book, id => gone.has(String(id).toLowerCase()));
         return {count, revision: bump(state)};
       }),
     restore: (book, transactions, expected) =>

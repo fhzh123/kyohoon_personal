@@ -411,7 +411,7 @@ export function ledgerRoutes({
       if (p === '/api/ledger/restore') {
         only('POST');
         const input = await readJson(req, BODY_LIMIT);
-        const {book, transactions} = validateBackup(input);
+        const {book, transactions, unlinked} = validateBackup(input);
         if (input.dryRun === true) {
           const current = await store.load();
           send(res, 200, {
@@ -421,6 +421,7 @@ export function ledgerRoutes({
               transactions: transactions.length,
               currentAccounts: current.book.accounts.length,
               currentTransactions: current.transactions.length,
+              unlinkedPayments: unlinked,
             },
             revision: current.revision,
           });
