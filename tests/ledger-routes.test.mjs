@@ -743,3 +743,25 @@ test('리뷰 1·3·4: Supabase 쓰기는 모두 잠금 함수(RPC) 한 번, 테�
   assert.equal(data.revision, 'same');
   assert.equal(reads, 4);
 });
+
+test('재리뷰 1: 복원 필수 값이 null이거나 형식이 틀리면 거절', () => {
+  const {book, transactions} = demoLedger('2026-12-08');
+  const backup = patch => ({
+    format: 'kyohoon-ledger',
+    formatVersion: 1,
+    book: {...book, ...patch},
+    transactions,
+  });
+  for (const [patch, pattern] of [
+    [{accounts: null}, /accounts가 없습니다/],
+    [{categories: null}, /categories가 없습니다/],
+    [{bills: {}}, /bills의 형식/],
+    [{budgets: []}, /budgets의 형식/],
+    [{settings: 'x'}, /settings의 형식/],
+  ])
+    assert.throws(
+      () => validateBackup(backup(patch)),
+      e => pattern.test(e.ledgerMessage),
+    );
+  validateBackup(backup({}));
+});

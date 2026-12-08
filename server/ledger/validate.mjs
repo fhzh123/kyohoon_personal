@@ -15,6 +15,7 @@ export const MAX_BOOK_BYTES = 1024 * 1024;
 export const MAX_ITEMS = 2000;
 export const MAX_BULK = 5000;
 export const MAX_RESTORE_TRANSACTIONS = 100000;
+const BACKUP_OBJECT_FIELDS = ['budgets', 'prices', 'settings'];
 const BACKUP_BOOK_FIELDS = [
   'version',
   'accounts',
@@ -548,8 +549,18 @@ export function validateBackup(input) {
   if (input.format !== 'kyohoon-ledger') throw fail('kyohoon.app 가계부 백업 파일이 아닙니다.');
   if (input.formatVersion !== 1) throw fail('지원하지 않는 백업 버전입니다.');
   if (!isObject(input.book)) throw fail('백업에 가계부 설정이 없습니다.');
-  for (const key of BACKUP_BOOK_FIELDS)
-    if (!(key in input.book)) throw fail(`백업의 가계부 설정에 ${key}가 없습니다.`);
+  // 빠진 값이나 null을 기본값으로 바꾸지 않는다: 그대로 복원하면 빈 원장이 되기 때문.
+  for (const key of BACKUP_BOOK_FIELDS) {
+    const value = input.book[key];
+    if (value == null) throw fail(`백업의 가계부 설정에 ${key}가 없습니다.`);
+    const ok =
+      key === 'version'
+        ? true
+        : BACKUP_OBJECT_FIELDS.includes(key)
+          ? isObject(value)
+          : Array.isArray(value);
+    if (!ok) throw fail(`백업의 가계부 설정 ${key}의 형식이 맞지 않습니다.`);
+  }
   if (input.book.version !== 1) throw fail('지원하지 않는 가계부 버전입니다.');
   if (!Array.isArray(input.transactions)) throw fail('백업에 거래 목록이 없습니다.');
   if (Buffer.byteLength(JSON.stringify(input.book)) > MAX_BOOK_BYTES)
