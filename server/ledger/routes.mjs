@@ -7,6 +7,7 @@ import {generate} from '../paper/providers.mjs';
 import {readLlmSettings, llmSummary, llmCredentials} from '../llm-settings.mjs';
 import {isMonth} from '../../public/ledger/ledger-core.js';
 import {demoLedger} from './seed.mjs';
+import {tripSpending} from './links.mjs';
 import {supabaseStore, localStore} from './store.mjs';
 import {ledgerSummary, assistantPrompt, reportPrompt, MESSAGE_LIMIT} from './assistant.mjs';
 import {
@@ -465,6 +466,22 @@ export function ledgerRoutes({
           return llmCall(access, reportPrompt(summary));
         });
         send(res, 200, {markdown: result.text, provider: result.provider, model: result.model});
+        return true;
+      }
+
+      // Spending per travel region (transactions tagged trip:<region_id>), for the travel page.
+      // Without the ledger table it answers with nothing rather than an error.
+      if (p === '/api/ledger/trips') {
+        only('GET');
+        let data;
+        try {
+          data = await store.load();
+        } catch (error) {
+          if (error.code !== 'store_missing') throw error;
+          send(res, 200, {trips: {}});
+          return true;
+        }
+        send(res, 200, {trips: tripSpending(data.book, data.transactions)});
         return true;
       }
 

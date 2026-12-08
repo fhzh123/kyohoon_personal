@@ -156,6 +156,39 @@ html[data-theme='dark'] .td-shell {
   display: none;
 }
 
+/* ---------------------------------------------------------------- bills: one line from the ledger */
+.td-bills {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.td-bills[hidden] {
+  display: none;
+}
+.td-bills-link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  color: var(--k-ink);
+  text-decoration: none;
+}
+.td-bills-link:hover .td-bill,
+.td-bills-link:focus-visible .td-bill {
+  text-decoration: underline;
+}
+.td-bills-label {
+  font-weight: 600;
+  color: var(--k-graphite);
+}
+.td-bill.is-overdue {
+  color: var(--td-soon);
+  font-weight: 600;
+}
+.td-bills-sep {
+  color: var(--k-graphite);
+}
+
 /* ---------------------------------------------------------------- links: one row under the date */
 .td-links {
   display: flex;

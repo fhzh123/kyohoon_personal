@@ -27,6 +27,7 @@ import {markdownRoutes} from './markdown/routes.mjs';
 import {calendarRoutes} from './calendar/routes.mjs';
 import {todayRoutes} from './today/routes.mjs';
 import {ledgerRoutes} from './ledger/routes.mjs';
+import {createLedgerReader} from './ledger/links.mjs';
 import {storageUsageRoutes} from './storage-usage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -63,7 +64,9 @@ export function createHandler({
   };
   const outsideSelectstar = {...shared, authorize: authorizeOutsideSelectstar};
 
-  const calendar = calendarRoutes({...shared, fetcher, clock});
+  // The ledger as other pages read it: bill days in the Calendar, today's bills in Today.
+  const ledger = createLedgerReader(shared);
+  const calendar = calendarRoutes({...shared, fetcher, clock, ledger});
   // Each group answers only its own addresses, so the order matters only where they share a
   // prefix: Paper owns /api/settings/llm, Appearance, Travel and Storage usage own their own /api/settings/*.
   const routes = [
@@ -77,7 +80,7 @@ export function createHandler({
       setCookie: auth.setCookie,
     }),
     calendar,
-    todayRoutes({...shared, clock, calendar}),
+    todayRoutes({...shared, clock, calendar, ledger}),
     ledgerRoutes({...shared, fetcher, clock}),
     appearanceRoutes(outsideSelectstar),
     travelRoutes(outsideSelectstar),

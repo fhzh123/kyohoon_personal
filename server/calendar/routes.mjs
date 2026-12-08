@@ -10,6 +10,7 @@ import {
   DEFAULT_DEADLINE_SETTINGS,
 } from './deadlines.mjs';
 import {anniversaryEvents} from './anniversaries.mjs';
+import {ledgerCalendarEvents} from '../ledger/links.mjs';
 import {createGoogleSync} from './google.mjs';
 import {inBackground} from '../background.mjs';
 
@@ -409,6 +410,7 @@ export function calendarRoutes({
   body,
   rootDir = '.',
   readDeadlines,
+  ledger = null,
 }) {
   const cache = new Map();
   // The weekly workflow rewrites this file and a deploy ships it, so one read per instance is enough.
@@ -537,14 +539,16 @@ export function calendarRoutes({
   // Every event overlapping from..to (milliseconds), for the Calendar and for Today.
   // `wait: false` answers with what is already on hand and fetches Outlook and Google behind it;
   // `cals` limits which Outlook feeds are read (Today needs no Paper feed).
-  async function eventsBetween(access, from, to, {wait = true, cals} = {}) {
+  // `withLedger` adds the ledger's bill and card payment days (only the Calendar page asks for them,
+  // so Today's schedule and the home plan never see them).
+  async function eventsBetween(access, from, to, {wait = true, cals, withLedger = false} = {}) {
     const store =
       access.mode === 'local'
         ? local
         : supabaseStore({authFetch, bearer, token: access.token, clock});
     const fromIso = new Date(from).toISOString(),
       toIso = new Date(to).toISOString();
-    const [feed, own, settings, deadlines, fromGoogle] = await Promise.all([
+    const [feed, own, settings, deadlines, fromGoogle, ledgerData] = await Promise.all([
       outlook(from, to, {wait, cals}),
       store.list(fromIso, toIso).then(
         rows => ({ready: true, rows, events: rows.map(rowToEvent)}),
@@ -562,6 +566,7 @@ export function calendarRoutes({
         events: [],
         error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.',
       }),
+      withLedger && ledger ? within(ledger.load(access), 5000, null) : null,
     ]);
     const config = settingsOrDefault(settings?.config);
     return {
@@ -579,6 +584,11 @@ export function calendarRoutes({
         ...fromGoogle.events,
         ...anniversaryEvents({from, to}),
         ...deadlineEvents(deadlines, {from, to, settings: config.deadlines}),
+        ...ledgerCalendarEvents(ledgerData, {
+          from,
+          to,
+          today: new Date(clock()).toLocaleDateString('sv-SE', {timeZone: ZONE}),
+        }),
       ],
     };
   }
@@ -642,7 +652,7 @@ export function calendarRoutes({
           store: used,
           google: fromGoogle,
           refreshing,
-        } = await eventsBetween(access, from, to, {wait});
+        } = await eventsBetween(access, from, to, {wait, withLedger: true});
         // Copy anything Google is missing, at most every ten minutes. Saving an event already updates
         // Google right away, so this check runs behind the answer instead of holding the page.
         if (own.ready && fromGoogle.connected) {
