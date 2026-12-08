@@ -664,3 +664,18 @@ test('CSV 가져오기 제한: 2MB, 머리글 빼고 5,000행 (리뷰 11)', () =
   assert.throws(() => parseCsv(rows + '\n2026-12-01,1'), /5,000행/);
   assert.throws(() => parseCsv('가'.repeat(700000)), /2MB/);
 });
+
+test('재리뷰 5: 머리글 없는 CSV도 거래 5,000행까지', () => {
+  const line = '2026-12-01,커피,-4500\n';
+  const rows5000 = line.repeat(5000);
+  assert.equal(parseCsv(rows5000, {header: false}).length, 5000);
+  assert.throws(() => parseCsv(line.repeat(5001), {header: false}), /5,000행/);
+  assert.equal(parseCsv('날짜,내용,금액\n' + rows5000).length, 5001, '머리글은 세지 않음');
+  const rows = parseCsv(line.repeat(5001), {header: false, maxRows: 6000});
+  assert.throws(() => mapCsv(rows, {header: false, date: 0, amount: 2}), /5,000행/);
+  assert.throws(() => mapCsv([['날짜'], ...rows], {date: '날짜'}), /5,000행/);
+  assert.equal(
+    mapCsv(rows.slice(0, 5000), {header: false, date: 0, memo: 1, amount: 2}).items.length,
+    5000,
+  );
+});

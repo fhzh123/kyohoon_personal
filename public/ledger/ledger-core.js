@@ -1371,7 +1371,10 @@ export function insights(book, txs, today) {
  */
 export const CSV_LIMITS = {bytes: 2 * 1024 * 1024, rows: 5000};
 
-export function parseCsv(text, {maxBytes = CSV_LIMITS.bytes, maxRows = CSV_LIMITS.rows} = {}) {
+export function parseCsv(
+  text,
+  {maxBytes = CSV_LIMITS.bytes, maxRows = CSV_LIMITS.rows, header = true} = {},
+) {
   const raw = String(text || '');
   if (raw.length > maxBytes || new TextEncoder().encode(raw).length > maxBytes)
     throw new Error(`CSV 파일은 ${Math.round(maxBytes / 1024 / 1024)}MB까지 가져올 수 있습니다.`);
@@ -1411,8 +1414,8 @@ export function parseCsv(text, {maxBytes = CSV_LIMITS.bytes, maxRows = CSV_LIMIT
     rows.push(row);
   }
   const out = rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
-  // 머리글 한 줄은 세지 않는다.
-  if (out.length - 1 > maxRows)
+  // 머리글이 있으면 그 한 줄은 세지 않는다 (header: false면 모든 줄이 거래).
+  if (out.length - (header ? 1 : 0) > maxRows)
     throw new Error(`CSV는 ${maxRows.toLocaleString('en-US')}행까지 가져올 수 있습니다.`);
   return out;
 }
@@ -1486,6 +1489,10 @@ export function mapCsv(rows, mapping = {}, defaults = {}) {
     cols[key] = column(mapping[key]);
   }
   const cell = (row, key) => (cols[key] >= 0 ? String(row[cols[key]] ?? '').trim() : '');
+  // 머리글 유무와 상관없이 거래 행은 CSV_LIMITS.rows까지 (parseCsv를 거치지 않은 행 목록도).
+  const maxRows = mapping.maxRows ?? CSV_LIMITS.rows;
+  if (list.length - (header ? 1 : 0) > maxRows)
+    throw new Error(`CSV는 ${maxRows.toLocaleString('en-US')}행까지 가져올 수 있습니다.`);
   const items = [];
   const errors = [];
   for (let i = header ? 1 : 0; i < list.length; i += 1) {
