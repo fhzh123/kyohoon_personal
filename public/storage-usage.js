@@ -157,7 +157,7 @@
     );
   }
 
-  function vercelCard(vercel, bundle) {
+  function vercelCard(vercel, bundle, plan) {
     const parts = [];
     if (bundle.ok) {
       parts.push(
@@ -231,18 +231,39 @@
                   )
                   .join('') +
                 '</tbody></table>'
-              : '<p class="storage-note">이번 달 청구 항목이 없습니다.</p>'
+              : '<p class="storage-note" data-vercel-no-charges>이번 달 청구 내역이 없습니다. 무료(Hobby) 플랜이면 정상입니다.</p>'
             : '<p class="storage-error">' + esc(u.error) + '</p>'),
       );
     }
+    if (plan) parts.push(planLimits(plan));
     return card('Vercel', parts.join(''));
+  }
+
+  /** Vercel gives a Hobby team no usage numbers, so this lists the plan's monthly limits and links
+   * to the dashboard's Usage page, where the actual share is shown. */
+  function planLimits(plan) {
+    const link = /^https:\/\/vercel\.com\//.test(plan.usageUrl || '')
+      ? '<p class="storage-usage-link"><a href="' +
+        esc(plan.usageUrl) +
+        '" target="_blank" rel="noopener noreferrer">Vercel 사용량 페이지에서 한도 대비 사용량 보기 ↗</a></p>'
+      : '';
+    return (
+      '<h4>' +
+      esc(plan.plan) +
+      ' 플랜 무료 한도</h4><table class="storage-table" data-vercel-limits><thead><tr><th>항목</th><th>한 달 포함량</th></tr></thead><tbody>' +
+      (plan.limits || [])
+        .map(x => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.limit) + '</td></tr>')
+        .join('') +
+      '</tbody></table><p class="storage-note">무료 플랜은 Vercel이 사용 수치를 API로 내주지 않아 여기서 %를 계산하지 못합니다. 한도를 넘으면 그 기능은 30일이 지나야 다시 쓸 수 있습니다.</p>' +
+      link
+    );
   }
 
   function render(data) {
     return (
       databaseCard(data.supabase, data.bundle) +
       bucketCard(data.supabase) +
-      vercelCard(data.vercel, data.bundle)
+      vercelCard(data.vercel, data.bundle, data.vercelPlan)
     );
   }
 

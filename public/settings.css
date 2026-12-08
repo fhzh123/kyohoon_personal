@@ -607,6 +607,14 @@ html[data-theme='dark'] .storage-error {
   font-size: 12px;
   margin: 6px 0 0;
 }
+.storage-usage-link {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.storage-usage-link a {
+  color: var(--accent, #80baff);
+  font-weight: 600;
+}
 .storage-missing {
   margin: 16px 0 0;
   padding: 12px 14px;
