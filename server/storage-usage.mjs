@@ -220,22 +220,15 @@ export async function vercelUsage({environment, fetcher, clock}) {
   if (!token) return {configured: false};
   const team = environment.VERCEL_TEAM_ID || VERCEL_DEFAULTS.team;
   const project = environment.VERCEL_PROJECT_ID || VERCEL_DEFAULTS.project;
-  // `empty` names a 404 code that means "nothing to list" rather than a failure.
-  const call = async (pathname, params, empty) => {
+  // `emptyOn404`: a 404 means "nothing to list" rather than a failure.
+  const call = async (pathname, params, emptyOn404 = false) => {
     const url = new URL('https://api.vercel.com' + pathname);
     for (const [k, v] of Object.entries({...params, teamId: team})) url.searchParams.set(k, v);
     const r = await fetcher(url, {
       headers: {Authorization: 'Bearer ' + token, 'Accept-Encoding': 'gzip'},
       signal: AbortSignal.timeout(10000),
     });
-    if (r.status === 404 && empty) {
-      const code = await r
-        .json()
-        .then(body => body?.error?.code ?? body?.code)
-        .catch(() => null);
-      if (code === empty) return null;
-      throw fail('Vercel API가 404 응답을 보냈습니다.', 502);
-    }
+    if (r.status === 404 && emptyOn404) return null;
     // Only the status goes out; Vercel's body could echo request details.
     if (!r.ok) throw fail('Vercel API가 ' + r.status + ' 응답을 보냈습니다.', 502);
     return r;
@@ -244,7 +237,9 @@ export async function vercelUsage({environment, fetcher, clock}) {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const [deployments, charges] = await Promise.allSettled([
     call('/v7/deployments', {projectId: project, limit: '8'}).then(r => r.json()),
-    // A team with no billed costs this month (a Hobby team) gets 404 costs_not_found.
+    // A team with no billed costs this month (a Hobby team) gets 404 costs_not_found. The body's
+    // shape is not documented, so any 404 here counts as "no charges": the team and token are the
+    // ones the deployments call just used, and a bad token or team answers 401/403 instead.
     call(
       '/v1/billing/charges',
       {
@@ -253,7 +248,7 @@ export async function vercelUsage({environment, fetcher, clock}) {
           Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
         ).toISOString(),
       },
-      'costs_not_found',
+      true,
     ).then(r => (r ? r.text() : '')),
   ]);
   const part = (result, shape) =>
