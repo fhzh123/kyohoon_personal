@@ -516,10 +516,17 @@ img.td-link-mark.is-brand {
   border-color: var(--k-cobalt);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--k-cobalt) 18%, transparent);
 }
-.td-add input[type='date'] {
-  flex: 0 0 150px;
+.td-add input[type='date'],
+.td-add .kh-date {
+  flex: 0 0 186px;
   padding: 0 10px;
   font-variant-numeric: tabular-nums;
+}
+.td-add .kh-date {
+  padding: 0;
+}
+.td-add .kh-date > input.kh-date-text {
+  min-width: 0;
 }
 .td-add .td-icon-btn {
   width: 44px;
@@ -1076,7 +1083,8 @@ html[data-theme='dark'] .td-dialog::backdrop {
   .td-add-dated input[name='title'] {
     flex-basis: 100%;
   }
-  .td-add-dated input[type='date'] {
+  .td-add-dated input[type='date'],
+  .td-add-dated .kh-date {
     flex: 1;
   }
   .td-dialog {

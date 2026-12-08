@@ -1,0 +1,339 @@
+/* Site-wide date picker (kh-datepicker.js). The field keeps each page's own input styles; this file
+ * adds the calendar button, hides the original input and draws the calendar panel. The panel rules
+ * start with its id twice so that page-wide button styles (the research journal's use an id) do not win. */
+
+.kh-date {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  min-width: 0;
+  max-width: 100%;
+}
+.kh-date[hidden] {
+  display: none !important;
+}
+.kh-date > input.kh-date-text {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 9.5em;
+  padding-right: 38px !important;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+.kh-date[data-kind='month'] > input.kh-date-text {
+  min-width: 8em;
+}
+.kh-date > input.kh-date-text:focus {
+  cursor: text;
+}
+.kh-date[data-locked] > input.kh-date-text {
+  cursor: default;
+}
+/* The original input stays in the form for its value and validation, out of sight. */
+.kh-date > input.kh-date-native {
+  position: absolute !important;
+  inset: auto 0 0 0 !important;
+  width: 100% !important;
+  height: 1px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.kh-date > .kh-date-button:not(#kh-dp-none) {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--k-graphite, #535e70);
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+.kh-date > .kh-date-button:not(#kh-dp-none):hover:not(:disabled),
+.kh-date > .kh-date-button:not(#kh-dp-none)[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--k-ink, #151b26) 7%, transparent);
+  color: var(--k-ink, #151b26);
+}
+.kh-date > .kh-date-button:not(#kh-dp-none):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.kh-date[data-locked] > .kh-date-button:not(#kh-dp-none) {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- the panel */
+#kh-datepicker#kh-datepicker {
+  --dp-ink: var(--k-ink, #151b26);
+  --dp-muted: var(--k-graphite, #535e70);
+  --dp-line: var(--k-line, #d3d9e1);
+  --dp-sheet: var(--k-sheet, #ffffff);
+  --dp-accent: var(--k-cobalt, #2350d8);
+  --dp-accent-text: var(--k-cobalt-text, #1d44bd);
+  --dp-hover: color-mix(in srgb, var(--dp-ink) 7%, transparent);
+  --dp-sun: color-mix(in srgb, #d0453f 62%, var(--dp-ink));
+  --dp-sat: color-mix(in srgb, var(--dp-accent-text) 62%, var(--dp-ink));
+  --dp-cell: 38px;
+  position: fixed;
+  inset: auto;
+  z-index: 2147483000;
+  box-sizing: border-box;
+  width: calc(var(--dp-cell) * 7 + 28px);
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 12px 14px 10px;
+  overflow: visible;
+  border: 1px solid var(--dp-line);
+  border-radius: 16px;
+  background: var(--dp-sheet);
+  color: var(--dp-ink);
+  font-family: var(--k-font, inherit);
+  font-size: 14px;
+  line-height: 1.2;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.06),
+    0 12px 32px -8px rgb(15 23 42 / 0.22);
+  animation: kh-dp-in 0.14s var(--k-ease, ease-out);
+}
+html[data-theme='dark'] #kh-datepicker#kh-datepicker {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.4),
+    0 16px 40px -8px rgb(0 0 0 / 0.65);
+  --dp-sun: color-mix(in srgb, #ff7a73 60%, var(--dp-ink));
+  --dp-hover: color-mix(in srgb, var(--dp-ink) 9%, transparent);
+}
+#kh-datepicker#kh-datepicker[hidden] {
+  display: none;
+}
+#kh-datepicker#kh-datepicker::backdrop {
+  display: none;
+}
+@keyframes kh-dp-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #kh-datepicker#kh-datepicker {
+    animation: none;
+  }
+}
+#kh-datepicker#kh-datepicker button {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#kh-datepicker#kh-datepicker button:disabled {
+  cursor: default;
+}
+#kh-datepicker#kh-datepicker button:focus-visible {
+  outline: 2px solid var(--dp-accent);
+  outline-offset: 1px;
+}
+
+#kh-datepicker#kh-datepicker .kh-dp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-left: 2px;
+}
+#kh-datepicker#kh-datepicker .kh-dp-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  padding: 0 6px 0 8px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+#kh-datepicker#kh-datepicker .kh-dp-title svg {
+  color: var(--dp-muted);
+}
+#kh-datepicker#kh-datepicker button.kh-dp-title:hover {
+  background: var(--dp-hover);
+}
+#kh-datepicker#kh-datepicker .kh-dp-title-static {
+  padding-left: 8px;
+}
+#kh-datepicker#kh-datepicker .kh-dp-nav {
+  display: flex;
+  gap: 2px;
+}
+#kh-datepicker#kh-datepicker .kh-dp-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--dp-muted);
+}
+#kh-datepicker#kh-datepicker .kh-dp-icon:hover:not(:disabled) {
+  background: var(--dp-hover);
+  color: var(--dp-ink);
+}
+#kh-datepicker#kh-datepicker .kh-dp-icon:disabled {
+  opacity: 0.35;
+}
+
+#kh-datepicker#kh-datepicker .kh-dp-weekdays,
+#kh-datepicker#kh-datepicker .kh-dp-row {
+  display: grid;
+  grid-template-columns: repeat(7, var(--dp-cell));
+  justify-content: center;
+}
+#kh-datepicker#kh-datepicker .kh-dp-weekdays span {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  color: var(--dp-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+#kh-datepicker#kh-datepicker .kh-dp-weekdays .is-sun {
+  color: var(--dp-sun);
+}
+#kh-datepicker#kh-datepicker .kh-dp-weekdays .is-sat {
+  color: var(--dp-sat);
+}
+#kh-datepicker#kh-datepicker .kh-dp-day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--dp-cell);
+  height: var(--dp-cell);
+  padding: 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#kh-datepicker#kh-datepicker .kh-dp-day.is-sun {
+  color: var(--dp-sun);
+}
+#kh-datepicker#kh-datepicker .kh-dp-day.is-sat {
+  color: var(--dp-sat);
+}
+#kh-datepicker#kh-datepicker .kh-dp-day.is-other {
+  opacity: 0.38;
+}
+#kh-datepicker#kh-datepicker .kh-dp-day:hover:not(:disabled):not(.is-selected) {
+  background: var(--dp-hover);
+}
+#kh-datepicker#kh-datepicker .kh-dp-day.is-today:not(.is-selected) {
+  color: var(--dp-accent-text);
+  font-weight: 700;
+}
+#kh-datepicker#kh-datepicker .kh-dp-day.is-today::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+}
+#kh-datepicker#kh-datepicker .kh-dp-day.is-selected,
+#kh-datepicker#kh-datepicker .kh-dp-month.is-selected {
+  background: var(--dp-accent);
+  color: #fff;
+  font-weight: 700;
+  opacity: 1;
+}
+#kh-datepicker#kh-datepicker .kh-dp-day:disabled,
+#kh-datepicker#kh-datepicker .kh-dp-month:disabled {
+  opacity: 0.28;
+}
+
+#kh-datepicker#kh-datepicker .kh-dp-months .kh-dp-row {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+#kh-datepicker#kh-datepicker .kh-dp-month {
+  height: 44px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+}
+#kh-datepicker#kh-datepicker .kh-dp-month:hover:not(:disabled):not(.is-selected) {
+  background: var(--dp-hover);
+}
+#kh-datepicker#kh-datepicker .kh-dp-month.is-today:not(.is-selected) {
+  color: var(--dp-accent-text);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dp-accent-text) 45%, transparent);
+}
+
+#kh-datepicker#kh-datepicker .kh-dp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--dp-line);
+}
+#kh-datepicker#kh-datepicker .kh-dp-text {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  color: var(--dp-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+#kh-datepicker#kh-datepicker .kh-dp-text:hover:not(:disabled) {
+  background: var(--dp-hover);
+  color: var(--dp-ink);
+}
+#kh-datepicker#kh-datepicker .kh-dp-text.kh-dp-strong {
+  color: var(--dp-accent-text);
+}
+#kh-datepicker#kh-datepicker .kh-dp-text:disabled {
+  opacity: 0.4;
+}
+
+/* Phones: bigger targets. */
+@media (max-width: 560px), (pointer: coarse) {
+  #kh-datepicker#kh-datepicker {
+    --dp-cell: 42px;
+    padding: 14px 12px 12px;
+  }
+  #kh-datepicker#kh-datepicker .kh-dp-text {
+    height: 40px;
+    font-size: 14px;
+  }
+  #kh-datepicker#kh-datepicker .kh-dp-icon,
+  #kh-datepicker#kh-datepicker .kh-dp-title {
+    height: 40px;
+  }
+  #kh-datepicker#kh-datepicker .kh-dp-icon {
+    width: 40px;
+  }
+}
+@media (max-width: 340px) {
+  #kh-datepicker#kh-datepicker {
+    --dp-cell: 36px;
+  }
+}

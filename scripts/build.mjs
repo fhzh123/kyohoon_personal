@@ -73,6 +73,7 @@ const serverModules = [
 const browserScripts = [
   'public/theme.js',
   'public/kh-util.js',
+  'public/kh-datepicker.js',
   'public/auth.js',
   'public/loading.js',
   'public/session-activity.js',
@@ -128,6 +129,7 @@ await exists([
   'public/personal.css',
   'public/team-resources.css',
   'public/work-shell.css',
+  'public/kh-datepicker.css',
   'public/travel/travel.css',
   'public/gallery/gallery.css',
   'public/travel/world-regions.topo.bin',
