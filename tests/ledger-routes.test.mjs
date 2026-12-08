@@ -422,7 +422,8 @@ test('AI: 집계만 보내고, LLM이 없으면 안내', async t => {
 
   const missing = harness();
   t.after(missing.cleanup);
-  let r = await missing.call('/api/ledger/assistant', 'POST', {question: '안녕'});
+  const ok = {confirmedProvider: 'openai', confirmedModel: 'any'};
+  let r = await missing.call('/api/ledger/assistant', 'POST', {question: '안녕', ...ok});
   assert.equal(r.status, 400);
   assert.match(r.value.error, /API 키/);
   assert.equal((await missing.call('/api/ledger/assistant', 'POST', {question: ''})).status, 400);
@@ -456,12 +457,32 @@ test('AI: 집계만 보내고, LLM이 없으면 안내', async t => {
   );
   r = await h.call('/api/ledger');
   assert.deepEqual(r.value.llm, {provider: 'openai', model: r.value.llm.model, configured: true});
-  r = await h.call('/api/ledger/report', 'POST', {month: '2026-11'});
+  const confirmed = {confirmedProvider: 'openai', confirmedModel: r.value.llm.model};
+  // 최종 리뷰 A-8: 확인한 제공사·모델이 없으면 400, 실제 설정과 다르면 외부 전송 전에 409
+  for (const [url, extra] of [
+    ['/api/ledger/report', {month: '2026-11'}],
+    ['/api/ledger/assistant', {question: '식비 어때?'}],
+  ]) {
+    assert.equal((await h.call(url, 'POST', extra)).status, 400);
+    assert.equal((await h.call(url, 'POST', {...extra, confirmedProvider: 'openai'})).status, 400);
+    for (const wrong of [
+      {...confirmed, confirmedProvider: 'anthropic'},
+      {...confirmed, confirmedModel: 'other-model'},
+    ]) {
+      const c = await h.call(url, 'POST', {...extra, ...wrong});
+      assert.equal(c.status, 409, JSON.stringify(c.value));
+      assert.equal(c.value.code, 'llm_changed');
+      assert.deepEqual(c.value.llm, {provider: 'openai', model: confirmed.confirmedModel});
+    }
+  }
+  assert.equal(sent.length, 0, '거절된 요청은 밖으로 나가지 않음');
+  r = await h.call('/api/ledger/report', 'POST', {month: '2026-11', ...confirmed});
   assert.equal(r.status, 200, JSON.stringify(r.value));
   assert.equal(r.value.markdown, '## 요약\n좋아요');
   r = await h.call('/api/ledger/assistant', 'POST', {
     question: '식비 어때?',
     history: [{role: 'user', text: 'hi'}],
+    ...confirmed,
   });
   assert.equal(r.value.answer, '## 요약\n좋아요');
   const body = JSON.stringify(sent);
@@ -871,7 +892,15 @@ test('재리뷰 3: 납부 거래를 지우면 청구서 연결도 함께 정리�
 test('프론트 리뷰 6: 청구서 url은 http(s)만 (저장·복원)', () => {
   const {book, transactions} = demoLedger('2026-12-08');
   const withUrl = url => ({...book, bills: [{...book.bills[0], url}]});
-  for (const url of ['javascript:alert(1)', 'data:text/html,x', '//evil.test', ' JAVASCRIPT:x']) {
+  for (const url of [
+    'javascript:alert(1)',
+    'data:text/html,x',
+    '//evil.test',
+    ' JAVASCRIPT:x',
+    'https://',
+    'http:// ',
+    'ftp://a.b',
+  ]) {
     assert.throws(() => validateBook(withUrl(url)), /http/);
     assert.throws(
       () =>
@@ -886,4 +915,28 @@ test('프론트 리뷰 6: 청구서 url은 http(s)만 (저장·복원)', () => {
   }
   for (const url of ['https://pay.example.com/x', 'HTTP://a.b', ''])
     assert.equal(validateBook(withUrl(url)).bills[0].url, url);
+});
+
+test('최종 리뷰 C: 예상 못 한 오류 로그에는 오류 코드와 작업명만', async t => {
+  const logs = [];
+  const original = console.error;
+  console.error = (...args) => logs.push(args);
+  t.after(() => (console.error = original));
+  const secret = 'body-secret-월급통장';
+  const handle = ledgerRoutes({
+    authorize: async () => ({mode: 'supabase', role: 'editor', isOwner: true, token: 't'}),
+    authFetch: async () => new Response('{"oops": "' + secret, {status: 200}),
+    bearer: () => ({}),
+    rootDir: '.',
+    clock: () => NOW,
+    body: async () => '',
+    send: (res, status, value) => Object.assign(res, {status, value}),
+  });
+  const res = {};
+  await handle({method: 'GET', headers: {}}, res, new URL('http://x/api/ledger'));
+  assert.equal(res.status, 503);
+  assert.equal(logs.length, 1);
+  const text = JSON.stringify(logs);
+  assert.ok(!text.includes(secret) && !text.includes('oops'), text);
+  assert.deepEqual(logs[0][1], {operation: 'GET /api/ledger', code: 'SyntaxError'});
 });

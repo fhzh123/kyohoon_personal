@@ -433,6 +433,12 @@
       if (turn !== scheduleTurn || !data || fresh.today !== data.today) return;
       data.schedule = fresh.schedule;
       drawSchedule();
+      // The ledger's bills come with the follow-up when the first answer did not wait for them.
+      if (data.billsPending) {
+        data.bills = fresh.bills;
+        data.billsPending = false;
+        drawBills();
+      }
     } catch {
       if (turn !== scheduleTurn || !data) return;
       data.schedule = {
@@ -448,7 +454,7 @@
     try {
       data = await api('/api/today?fast=1');
       drawAll();
-      if (data.schedule.refreshing) refreshSchedule();
+      if (data.schedule.refreshing || data.billsPending) refreshSchedule();
       else scheduleTurn++;
     } catch (error) {
       if (!data) {

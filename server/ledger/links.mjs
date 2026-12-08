@@ -25,18 +25,30 @@ const kstDate = ms => new Date(ms + ZONE_OFFSET).toISOString().slice(0, 10);
  */
 export function createLedgerReader({authFetch, bearer, rootDir = '.'}) {
   const local = localStore(path.join(rootDir, 'private/ledger/state.json'));
+  // A page's fast first answer starts a read without waiting; its follow-up reuses that read while
+  // it is still running instead of starting another. A finished read is not kept (no stale data).
+  const running = new Map();
+  async function read(access) {
+    try {
+      const store =
+        access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token});
+      const data = await store.load();
+      if (!data.revision) return null; // nothing saved yet
+      return {book: data.book, transactions: data.transactions};
+    } catch {
+      return null;
+    }
+  }
   return {
+    /** Would `load` read anything for this visitor (the owner)? */
+    available: access => Boolean(access && canManageHomeSettings(access)),
     async load(access) {
       if (!access || !canManageHomeSettings(access)) return null;
-      try {
-        const store =
-          access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token});
-        const data = await store.load();
-        if (!data.revision) return null; // nothing saved yet
-        return {book: data.book, transactions: data.transactions};
-      } catch {
-        return null;
-      }
+      const key = `${access.mode}:${access.userId || ''}`;
+      if (running.has(key)) return running.get(key);
+      const promise = read(access).finally(() => running.delete(key));
+      running.set(key, promise);
+      return promise;
     },
   };
 }

@@ -327,3 +327,73 @@ test('여행 API: 주인만, 테이블이 없으면 빈 결과', async t => {
   );
   assert.deepEqual([r.status, r.value], [200, {trips: {}}]);
 });
+
+test('최종 리뷰 C: fast 첫 응답은 느린 가계부를 기다리지 않고, 후속 조회에서 합친다', async t => {
+  const rootDir = await mkdtemp(path.join(tmpdir(), 'ledger-fast-'));
+  t.after(() => rm(rootDir, {recursive: true, force: true}));
+  const data = sample();
+  let loads = 0;
+  const slow = {
+    available: () => true,
+    load: () => (loads++, new Promise(resolve => setTimeout(resolve, 300, data))),
+  };
+  const send = (res, status, value) => Object.assign(res, {status, body: value, value});
+  const cal = calendarRoutes({
+    authorize: async () => OWNER,
+    send,
+    body: async () => '',
+    environment: {},
+    rootDir,
+    clock: () => NOW,
+    readDeadlines: async () => null,
+    ledger: slow,
+  });
+  const get = async (handler, href) => {
+    const res = {};
+    const started = Date.now();
+    await handler(
+      Object.assign(Readable.from([]), {method: 'GET', headers: {}}),
+      res,
+      new URL(href),
+    );
+    return {res, ms: Date.now() - started};
+  };
+  let {res, ms} = await get(cal, 'https://x.invalid/api/calendar/events?fast=1');
+  assert.ok(ms < 250, `fast 응답이 ${ms}ms 걸림`);
+  assert.equal(res.body.refreshing, true);
+  assert.equal(res.body.events.filter(e => e.origin === 'ledger').length, 0);
+  ({res} = await get(cal, 'https://x.invalid/api/calendar/events'));
+  assert.ok(res.body.events.some(e => e.origin === 'ledger'));
+
+  const today = todayRoutes({
+    authorize: async () => OWNER,
+    rootDir,
+    clock: () => NOW,
+    body: async () => '',
+    send,
+    readDeadlines: async () => null,
+    calendar: null,
+    ledger: slow,
+  });
+  ({res, ms} = await get(today, 'http://x/api/today?fast=1'));
+  assert.ok(ms < 250, `Today fast 응답이 ${ms}ms 걸림`);
+  assert.deepEqual([res.value.bills, res.value.billsPending], [null, true]);
+  ({res} = await get(today, 'http://x/api/today'));
+  assert.equal(res.value.billsPending, undefined);
+  assert.ok(res.value.bills.items.length > 0);
+  assert.equal(loads, 4, '가짜 리더는 캐시가 없어 매번 읽음');
+});
+
+test('읽기 도우미: fast 직후의 후속 조회는 진행 중인 읽기를 다시 쓴다', async t => {
+  const rootDir = await mkdtemp(path.join(tmpdir(), 'ledger-reuse-'));
+  t.after(() => rm(rootDir, {recursive: true, force: true}));
+  let calls = 0;
+  const authFetch = async () => (calls++, Response.json({code: 'PGRST205'}, {status: 404}));
+  const reader = createLedgerReader({authFetch, bearer: () => ({}), rootDir});
+  const owner = {mode: 'supabase', role: 'editor', isOwner: true, token: 't', userId: 'u'};
+  const [a, b] = await Promise.all([reader.load(owner), reader.load(owner)]);
+  assert.deepEqual([a, b], [null, null]);
+  assert.equal(calls, 1);
+  assert.equal(reader.available(owner), true);
+  assert.equal(reader.available({mode: 'supabase', role: 'editor', isOwner: false}), false);
+});
