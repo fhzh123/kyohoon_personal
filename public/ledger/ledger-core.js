@@ -352,7 +352,7 @@ function emptyBudget() {
 
 /**
  * 월 예산 현황. 하위 카테고리 지출은 상위 예산에 합산된다.
- * rollover가 켜진 카테고리는 지난달 남은 금액(초과했으면 음수)을 이어 받는다.
+ * rollover가 켜진 카테고리는 지난달 남은 금액을 이어 받는다. 초과분(음수)은 넘기지 않는다 (SPEC 8장 15번).
  * status: 남은 돈이 음수면 over, 80% 이상 썼으면 warn.
  */
 export function budgetStatus(book, txs, month, today) {
@@ -377,7 +377,10 @@ export function budgetStatus(book, txs, month, today) {
     if (!budget?.lines || !(categoryId in budget.lines)) return null;
     let carried = 0;
     if (budget.rollover?.[categoryId] && depth < 120) {
-      carried = lineState(addMonths(target, -1), categoryId, depth + 1)?.remaining || 0;
+      carried = Math.max(
+        0,
+        lineState(addMonths(target, -1), categoryId, depth + 1)?.remaining || 0,
+      );
     }
     const amount = won(budget.lines[categoryId]);
     const spent = spentIn(target, categoryId);

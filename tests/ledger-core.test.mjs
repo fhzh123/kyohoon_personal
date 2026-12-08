@@ -256,6 +256,14 @@ test('budgetStatus: 하위 카테고리 합산, rollover, 일일 권장액', () 
   assert.equal(s.spent, 120000);
   assert.equal(s.remaining, 180000);
   assert.equal(s.dailyAllowance, 9000); // 180000 / 20일
+  // 초과분은 다음 달로 넘기지 않는다
+  book.budgets['2026-07'] = {
+    expectedIncome: 0,
+    total: 0,
+    lines: {shop: 50000},
+    rollover: {shop: true},
+  };
+  assert.equal(budgetStatus(book, txs, '2026-07', '2026-07-01').lines[0].carried, 0);
   const copy = copyBudget(book, '2026-06', '2026-07');
   copy.lines.food = 1;
   assert.equal(book.budgets['2026-06'].lines.food, 100000);
