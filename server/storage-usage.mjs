@@ -15,8 +15,30 @@ export const SUPABASE_LIMITS = {
 };
 const VERCEL_DEFAULTS = {
   team: 'team_WV46FGpmZWZvX7zsRZrHs1Ia',
+  teamSlug: 'fhzh123s-projects',
   project: 'prj_onXCukLwPn1KNbR7k80FngNT2Ibu',
 };
+// Hobby (free) plan included usage, from https://vercel.com/docs/plans/hobby (checked 2026-12).
+// Vercel's API gives no usage numbers to a Hobby team, so the page shows these limits next to a
+// link to the team's Usage page instead of a computed share. Update if the docs page changes.
+export const VERCEL_HOBBY_LIMITS = [
+  {name: 'Fast Data Transfer', limit: '100 GB'},
+  {name: 'Fast Origin Transfer', limit: '10 GB'},
+  {name: 'CDN 요청', limit: '1,000,000회'},
+  {name: 'Function 호출', limit: '1,000,000회'},
+  {name: 'Active CPU', limit: '4 CPU-시간'},
+  {name: 'Provisioned Memory', limit: '360 GB-시간'},
+  {name: '이미지 변환', limit: '5,000회'},
+];
+/** The plan limits and the dashboard Usage page; needs no token. */
+export function vercelPlan(environment) {
+  const slug = String(environment.VERCEL_TEAM_SLUG || VERCEL_DEFAULTS.teamSlug);
+  return {
+    plan: 'Hobby',
+    limits: VERCEL_HOBBY_LIMITS,
+    usageUrl: 'https://vercel.com/' + encodeURIComponent(slug) + '/~/usage',
+  };
+}
 const CACHE_MS = 10 * 60 * 1000;
 const MIN_REFRESH_MS = 30 * 1000;
 
@@ -198,13 +220,22 @@ export async function vercelUsage({environment, fetcher, clock}) {
   if (!token) return {configured: false};
   const team = environment.VERCEL_TEAM_ID || VERCEL_DEFAULTS.team;
   const project = environment.VERCEL_PROJECT_ID || VERCEL_DEFAULTS.project;
-  const call = async (pathname, params) => {
+  // `empty` names a 404 code that means "nothing to list" rather than a failure.
+  const call = async (pathname, params, empty) => {
     const url = new URL('https://api.vercel.com' + pathname);
     for (const [k, v] of Object.entries({...params, teamId: team})) url.searchParams.set(k, v);
     const r = await fetcher(url, {
       headers: {Authorization: 'Bearer ' + token, 'Accept-Encoding': 'gzip'},
       signal: AbortSignal.timeout(10000),
     });
+    if (r.status === 404 && empty) {
+      const code = await r
+        .json()
+        .then(body => body?.error?.code ?? body?.code)
+        .catch(() => null);
+      if (code === empty) return null;
+      throw fail('Vercel API가 404 응답을 보냈습니다.', 502);
+    }
     // Only the status goes out; Vercel's body could echo request details.
     if (!r.ok) throw fail('Vercel API가 ' + r.status + ' 응답을 보냈습니다.', 502);
     return r;
@@ -213,12 +244,17 @@ export async function vercelUsage({environment, fetcher, clock}) {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const [deployments, charges] = await Promise.allSettled([
     call('/v7/deployments', {projectId: project, limit: '8'}).then(r => r.json()),
-    call('/v1/billing/charges', {
-      from: monthStart.toISOString(),
-      to: new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
-      ).toISOString(),
-    }).then(r => r.text()),
+    // A team with no billed costs this month (a Hobby team) gets 404 costs_not_found.
+    call(
+      '/v1/billing/charges',
+      {
+        from: monthStart.toISOString(),
+        to: new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),
+        ).toISOString(),
+      },
+      'costs_not_found',
+    ).then(r => (r ? r.text() : '')),
   ]);
   const part = (result, shape) =>
     result.status === 'fulfilled'
@@ -313,7 +349,13 @@ export function storageUsageRoutes({
         ),
         settle(() => cached('bundle', refresh, () => bundleUsage(rootDir))),
       ]);
-      send(res, 200, {supabase: db, vercel, bundle, checkedAt: new Date(clock()).toISOString()});
+      send(res, 200, {
+        supabase: db,
+        vercel,
+        vercelPlan: vercelPlan(environment),
+        bundle,
+        checkedAt: new Date(clock()).toISOString(),
+      });
     } catch (error) {
       send(res, error.status || 503, {
         error: error.paperMessage || '사용량을 불러오지 못했습니다.',

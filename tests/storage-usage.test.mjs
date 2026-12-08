@@ -41,7 +41,10 @@ const usage = {
   ],
 };
 
-function fixture(environment = {}) {
+function fixture(
+  environment = {},
+  charges = () => new Response(`{"error":"forbidden","token":"${SECRET}"}`, {status: 403}),
+) {
   const calls = [];
   const handler = createHandler({
     environment: {
@@ -68,8 +71,7 @@ function fixture(environment = {}) {
               },
             ],
           });
-        if (url.pathname === '/v1/billing/charges')
-          return new Response(`{"error":"forbidden","token":"${SECRET}"}`, {status: 403});
+        if (url.pathname === '/v1/billing/charges') return charges();
         throw Error('Unexpected Vercel call ' + url.pathname);
       }
       if (url.pathname === '/auth/v1/user') return Response.json({id: token});
@@ -397,6 +399,51 @@ test('a missing token shows the VERCEL_TOKEN note, and a Supabase failure only m
     assert.match(d.querySelector('[data-vercel-missing]').textContent, /VERCEL_TOKEN 미설정/);
   } finally {
     w.close();
+  }
+});
+
+test('a Hobby team with no billed costs gets an empty usage list, not a 404 error', async () => {
+  const notFound = code => () =>
+    Response.json({error: {code, message: 'Costs not found'}}, {status: 404});
+  const hobby = fixture({VERCEL_TOKEN: SECRET}, notFound('costs_not_found'));
+  const body = JSON.parse((await hobby.request('/api/settings/storage', 'owner')).text);
+  assert.deepEqual(body.vercel.usage.items, []);
+  assert.equal(body.vercel.usage.ok, true);
+  assert.equal(body.vercelPlan.plan, 'Hobby');
+  assert.equal(body.vercelPlan.usageUrl, 'https://vercel.com/fhzh123s-projects/~/usage');
+  assert.ok(body.vercelPlan.limits.some(x => x.name === 'Fast Data Transfer'));
+
+  const other = fixture({VERCEL_TOKEN: SECRET}, notFound('team_not_found'));
+  const failed = JSON.parse((await other.request('/api/settings/storage', 'owner')).text);
+  assert.equal(failed.vercel.usage.ok, false);
+  assert.match(failed.vercel.usage.error, /404/);
+  assert.doesNotMatch(JSON.stringify(failed), new RegExp(SECRET));
+});
+
+test('the Vercel card lists the Hobby limits with a link to the Usage page, token or not', async () => {
+  for (const environment of [{}, {VERCEL_TOKEN: SECRET}]) {
+    const {request} = fixture(environment, () =>
+      Response.json({error: {code: 'costs_not_found'}}, {status: 404}),
+    );
+    const payload = JSON.parse((await request('/api/settings/storage', 'owner')).text);
+    const w = await settingsWindow(
+      settingsPage({authenticated: true, manageHome: true, storageUsage: true}),
+      '#storage',
+      async url => (url.startsWith('/api/settings/storage') ? Response.json(payload) : llm()),
+    );
+    try {
+      const d = w.document;
+      const limits = d.querySelector('[data-vercel-limits]');
+      assert.ok(limits);
+      assert.match(limits.textContent, /100 GB/);
+      const link = d.querySelector('.storage-usage-link a');
+      assert.equal(link.getAttribute('href'), 'https://vercel.com/fhzh123s-projects/~/usage');
+      assert.equal(link.getAttribute('target'), '_blank');
+      if (environment.VERCEL_TOKEN)
+        assert.match(d.querySelector('[data-vercel-no-charges]').textContent, /무료\(Hobby\)/);
+    } finally {
+      w.close();
+    }
   }
 });
 
