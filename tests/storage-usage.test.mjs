@@ -413,10 +413,21 @@ test('a Hobby team with no billed costs gets an empty usage list, not a 404 erro
   assert.equal(body.vercelPlan.usageUrl, 'https://vercel.com/fhzh123s-projects/~/usage');
   assert.ok(body.vercelPlan.limits.some(x => x.name === 'Fast Data Transfer'));
 
-  const other = fixture({VERCEL_TOKEN: SECRET}, notFound('team_not_found'));
+  // The 404 body's shape is undocumented: a plain-text or empty 404 also means no charges.
+  for (const response of [
+    () => new Response('Not Found', {status: 404}),
+    () => new Response(null, {status: 404}),
+  ]) {
+    const plain = fixture({VERCEL_TOKEN: SECRET}, response);
+    const shown = JSON.parse((await plain.request('/api/settings/storage', 'owner')).text);
+    assert.equal(shown.vercel.usage.ok, true);
+    assert.deepEqual(shown.vercel.usage.items, []);
+  }
+
+  const other = fixture({VERCEL_TOKEN: SECRET}, () => new Response(SECRET, {status: 500}));
   const failed = JSON.parse((await other.request('/api/settings/storage', 'owner')).text);
   assert.equal(failed.vercel.usage.ok, false);
-  assert.match(failed.vercel.usage.error, /404/);
+  assert.match(failed.vercel.usage.error, /500/);
   assert.doesNotMatch(JSON.stringify(failed), new RegExp(SECRET));
 });
 
