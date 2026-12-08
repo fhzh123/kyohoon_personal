@@ -140,7 +140,7 @@ Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문�
 
 | 메서드 · 경로 | 요청 | 응답 |
 | --- | --- | --- |
-| `GET /api/ledger` | `?from=YYYY-MM-DD` (선택) | `{ready, book, revision, transactions}` (ready=false: 테이블 없음, 화면은 안내 문구) |
+| `GET /api/ledger` | – (항상 전체 거래, 8장 4번) | `{ready, book, revision, transactions}` (ready=false: 테이블 없음, 화면은 안내 문구) |
 | `PUT /api/ledger/book` | `{book, revision}` | `{revision}` / 409 `{error, revision}` |
 | `POST /api/ledger/transactions` | `{items: [tx]}` (id 없으면 서버가 만듦, 최대 2000) | `{items}` |
 | `PATCH /api/ledger/transactions/:id` | 고칠 필드 | `{item}` |
