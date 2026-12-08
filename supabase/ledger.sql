@@ -114,6 +114,40 @@ begin
 end;
 $$;
 
+-- Fails unless the book has every part with the right type, the way the server writes it (an
+-- empty or partial book would wipe the ledger), and every bill payment that names a transaction
+-- names one that exists.
+create or replace function public.ledger_check_book(p_book jsonb)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if jsonb_typeof(p_book) is distinct from 'object'
+     or (p_book->>'version') is distinct from '1'
+     or jsonb_typeof(p_book->'accounts') is distinct from 'array'
+     or jsonb_typeof(p_book->'categories') is distinct from 'array'
+     or jsonb_typeof(p_book->'bills') is distinct from 'array'
+     or jsonb_typeof(p_book->'goals') is distinct from 'array'
+     or jsonb_typeof(p_book->'rules') is distinct from 'array'
+     or jsonb_typeof(p_book->'budgets') is distinct from 'object'
+     or jsonb_typeof(p_book->'prices') is distinct from 'object'
+     or jsonb_typeof(p_book->'settings') is distinct from 'object' then
+    raise exception 'invalid book' using errcode = '22023';
+  end if;
+  if exists (
+    select 1
+    from jsonb_array_elements(p_book->'bills') b,
+         jsonb_each(case when jsonb_typeof(b->'payments') = 'object' then b->'payments' else '{}'::jsonb end) p
+    where nullif(p.value->>'transactionId', '') is not null
+      and not exists (
+        select 1 from public.ledger_transactions t where t.id::text = p.value->>'transactionId'
+      )
+  ) then
+    raise exception 'ledger reference: a bill payment points at a missing transaction'
+      using errcode = '23503';
+  end if;
+end;
+$$;
+
 -- Replaces the book when `p_expected` is still the ledger's revision. `p_moves` are transactions
 -- (whole objects) that a merge moved to another account or category; they change in the same
 -- transaction. Returns the new revision, or null when someone else changed the ledger.
@@ -124,7 +158,9 @@ declare
   current_row public.ledger_book := public.ledger_lock();
   next_revision uuid := gen_random_uuid();
 begin
-  if jsonb_typeof(p_book) <> 'object' or jsonb_typeof(coalesce(p_moves, '[]'::jsonb)) <> 'array' then
+  -- `is distinct from`, not `<>`: a SQL NULL argument must be refused, not slip through.
+  if jsonb_typeof(p_book) is distinct from 'object'
+     or jsonb_typeof(p_moves) is distinct from 'array' then
     raise exception 'invalid book' using errcode = '22023';
   end if;
   if current_row.revision is distinct from p_expected then
@@ -144,6 +180,7 @@ begin
   set book = p_book, revision = next_revision, updated_at = now()
   where id = 'site';
   perform public.ledger_check_refs(p_book);
+  perform public.ledger_check_book(p_book);
   return next_revision;
 end;
 $$;
@@ -164,8 +201,9 @@ declare
   deleted_count integer;
   next_revision uuid := current_row.revision;
 begin
-  if jsonb_typeof(coalesce(p_insert, '[]'::jsonb)) <> 'array'
-     or jsonb_typeof(coalesce(p_update, '[]'::jsonb)) <> 'array' then
+  if jsonb_typeof(p_insert) is distinct from 'array'
+     or jsonb_typeof(p_update) is distinct from 'array'
+     or p_delete is null then
     raise exception 'invalid transactions' using errcode = '22023';
   end if;
   with rows as (
@@ -219,7 +257,8 @@ declare
   current_row public.ledger_book := public.ledger_lock();
   next_revision uuid := gen_random_uuid();
 begin
-  if jsonb_typeof(p_book) <> 'object' or jsonb_typeof(p_transactions) <> 'array' then
+  if jsonb_typeof(p_book) is distinct from 'object'
+     or jsonb_typeof(p_transactions) is distinct from 'array' then
     raise exception 'invalid backup' using errcode = '22023';
   end if;
   if current_row.revision is distinct from p_expected then
@@ -235,12 +274,14 @@ begin
   set book = p_book, revision = next_revision, updated_at = now()
   where id = 'site';
   perform public.ledger_check_refs(p_book);
+  perform public.ledger_check_book(p_book);
   return next_revision;
 end;
 $$;
 
 revoke all on function public.ledger_lock() from public, anon, authenticated;
 revoke all on function public.ledger_check_refs(jsonb, uuid[]) from public, anon, authenticated;
+revoke all on function public.ledger_check_book(jsonb) from public, anon, authenticated;
 revoke all on function public.ledger_save_book(jsonb, uuid, jsonb) from public, anon;
 revoke all on function public.ledger_write(jsonb, jsonb, uuid[]) from public, anon;
 revoke all on function public.ledger_restore(jsonb, jsonb, uuid) from public, anon;
