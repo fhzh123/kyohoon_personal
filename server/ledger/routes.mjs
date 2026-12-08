@@ -4,7 +4,7 @@ import path from 'node:path';
 import {canManageHomeSettings} from '../policy.mjs';
 import {kstDay} from '../today/routes.mjs';
 import {generate} from '../paper/providers.mjs';
-import {readLlmSettings, llmSummary, llmCredentials} from '../llm-settings.mjs';
+import {readLlmSettings, llmSummary, llmChoice, withKey} from '../llm-settings.mjs';
 import {isMonth} from '../../public/ledger/ledger-core.js';
 import {demoLedger} from './seed.mjs';
 import {tripSpending} from './links.mjs';
@@ -177,10 +177,30 @@ export function ledgerRoutes({
     return changed ? {...next, updatedAt: now} : null;
   }
 
-  async function llmCall(access, prompt) {
+  // The provider and model the user agreed to send to, as the page showed them. Required.
+  function confirmedLlm(input) {
+    const provider = input.confirmedProvider;
+    const model = input.confirmedModel;
+    if (typeof provider !== 'string' || !provider || typeof model !== 'string' || !model)
+      throw fail('보낼 AI 제공사와 모델을 확인한 뒤 다시 보내 주세요.');
+    return {provider, model};
+  }
+
+  // Sends only to the provider and model the user confirmed: if the settings changed since,
+  // nothing leaves the server (409, with the current choice so the page can ask again).
+  async function llmCall(access, prompt, confirmed) {
     const settings = await readLlmSettings({access, authFetch, bearer, rootDir});
-    const credentials = llmCredentials(settings, access.userId, environment, LLM_MISSING);
-    return generate({...credentials, ...prompt}, fetcher);
+    const choice = llmChoice(settings, environment, LLM_MISSING);
+    if (choice.provider !== confirmed.provider || choice.model !== confirmed.model)
+      throw Object.assign(
+        fail(
+          'AI 설정이 바뀌었습니다. 보낼 제공사와 모델을 다시 확인해 주세요.',
+          409,
+          'llm_changed',
+        ),
+        {llm: {provider: choice.provider, model: choice.model}},
+      );
+    return generate({...withKey(choice, access.userId, environment), ...prompt}, fetcher);
   }
 
   async function withLlmSlot(access, fn) {
@@ -448,10 +468,11 @@ export function ledgerRoutes({
         if (!question) throw fail('질문을 입력해 주세요.');
         if (question.length > MESSAGE_LIMIT)
           throw fail(`질문은 ${MESSAGE_LIMIT}자까지 쓸 수 있습니다.`);
+        const confirmed = confirmedLlm(input);
         const result = await withLlmSlot(access, async () => {
           const {book, transactions} = await store.load();
           const summary = ledgerSummary(book, transactions, today());
-          return llmCall(access, assistantPrompt(summary, question, input.history));
+          return llmCall(access, assistantPrompt(summary, question, input.history), confirmed);
         });
         send(res, 200, {answer: result.text, provider: result.provider, model: result.model});
         return true;
@@ -462,10 +483,11 @@ export function ledgerRoutes({
         const input = await readJson(req, 2000);
         if (!isMonth(input.month) || input.month > today().slice(0, 7))
           throw fail('리포트를 만들 달을 확인해 주세요.');
+        const confirmed = confirmedLlm(input);
         const result = await withLlmSlot(access, async () => {
           const {book, transactions} = await store.load();
           const summary = ledgerSummary(book, transactions, today(), input.month);
-          return llmCall(access, reportPrompt(summary));
+          return llmCall(access, reportPrompt(summary), confirmed);
         });
         send(res, 200, {markdown: result.text, provider: result.provider, model: result.model});
         return true;
@@ -490,10 +512,18 @@ export function ledgerRoutes({
       throw fail('찾을 수 없습니다.', 404);
     } catch (error) {
       const message = error.ledgerMessage || error.paperMessage;
-      if (!message) console.error('ledger route failed', error?.message);
+      // 예상하지 못한 오류는 오류 코드와 작업명만 남긴다 (메시지에 응답 본문이 섞일 수 있음).
+      if (!message)
+        console.error('ledger route failed', {
+          operation: `${req.method} ${p.replace(/[0-9a-f-]{36}/gi, ':id')}`,
+          code:
+            [error?.code, error?.name].find(v => typeof v === 'string' && /^\w{1,40}$/.test(v)) ||
+            'Error',
+        });
       send(res, error.status || 503, {
         error: message || '가계부 요청을 처리하지 못했습니다.',
         ...(error.code ? {code: error.code} : {}),
+        ...(error.llm ? {llm: error.llm} : {}),
       });
       return true;
     }
