@@ -613,6 +613,56 @@ test('리뷰 5: 같은 날 매수→매도 순서가 저장되고, 매매 금액
   assert.equal(bad.status, 400);
 });
 
+test('재리뷰 4: 따로 온 요청(같은 밀리초)도 순번이 겹치지 않고, 보낸 seq는 무시, 복원 시 정규화', async t => {
+  const {call, cleanup} = harness(); // clock이 고정이라 모든 요청이 같은 밀리초
+  t.after(cleanup);
+  const book = sampleBook();
+  book.accounts.push({
+    id: 'broker',
+    name: '증권',
+    kind: 'investment',
+    openingBalance: 0,
+    openingDate: '2026-01-01',
+  });
+  await call('/api/ledger/book', 'PUT', {book, revision: null});
+  const trade = (side, id, seq) => ({
+    id,
+    date: '2026-12-02',
+    kind: 'trade',
+    amount: 0,
+    accountId: 'broker',
+    seq,
+    trade: {symbol: 'AAA', side, quantity: 1, price: 100, fee: 0},
+  });
+  const [buy, sell] = await Promise.all([
+    call('/api/ledger/transactions', 'POST', {
+      items: [trade('buy', 'ffffffff-ffff-4fff-bfff-ffffffffffff', 9e15)],
+    }),
+    call('/api/ledger/transactions', 'POST', {
+      items: [trade('sell', '00000000-0000-4000-8000-000000000000', 0)],
+    }),
+  ]);
+  assert.equal(buy.status, 200, JSON.stringify(buy.value));
+  assert.equal(sell.status, 200, JSON.stringify(sell.value));
+  assert.ok(buy.value.items[0].seq < sell.value.items[0].seq, '도착 순서대로, 보낸 seq 무시');
+  let loaded = (await call('/api/ledger')).value;
+  assert.equal(holdings(loaded.book, loaded.transactions).items.length, 0, '전량 매도 후 0주');
+  // PATCH로 seq를 바꿀 수 없다
+  const id = buy.value.items[0].id;
+  assert.equal((await call('/api/ledger/transactions/' + id, 'PATCH', {seq: 999})).status, 400);
+  const r = await call('/api/ledger/transactions/' + id, 'PATCH', {memo: 'm'});
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+  loaded = (await call('/api/ledger')).value;
+  assert.equal(loaded.transactions.find(tx => tx.id === id).seq, buy.value.items[0].seq);
+  // 복원: 큰 seq와 없는 seq가 섞여도 1부터 순서대로
+  const backup = JSON.parse((await call('/api/ledger/backup.json')).value);
+  backup.transactions = backup.transactions.map((tx, i) => ({...tx, seq: i ? undefined : 8e15}));
+  const done = await call('/api/ledger/restore', 'POST', {...backup});
+  assert.equal(done.status, 200, JSON.stringify(done.value));
+  loaded = (await call('/api/ledger')).value;
+  assert.deepEqual(loaded.transactions.map(tx => tx.seq).sort(), [1, 2]);
+});
+
 test('리뷰 6: from 필터 없이 항상 전체 거래', async t => {
   const {call, cleanup} = harness();
   t.after(cleanup);

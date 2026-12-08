@@ -172,7 +172,7 @@ begin
       account_id = m->>'accountId',
       to_account_id = nullif(m->>'toAccountId', ''),
       amount = (m->>'amount')::bigint,
-      data = m,
+      data = m || jsonb_build_object('seq', t.data->'seq'),
       updated_at = now()
   from jsonb_array_elements(coalesce(p_moves, '[]'::jsonb)) m
   where t.id = (m->>'id')::uuid;
@@ -197,6 +197,12 @@ as $$
 declare
   current_row public.ledger_book := public.ledger_lock();
   inserted uuid[];
+  seqs jsonb;
+  -- Same-day order (trade FIFO): numbered here, under the ledger lock, after the largest so far.
+  -- A seq sent by the caller is not used.
+  last_seq bigint := coalesce(
+    (select max((data->>'seq')::bigint) from public.ledger_transactions
+     where jsonb_typeof(data->'seq') = 'number'), 0);
   updated uuid[];
   deleted_ids text[];
   deleted_count integer;
@@ -211,12 +217,14 @@ begin
     insert into public.ledger_transactions
       (id, date, kind, account_id, to_account_id, amount, data, created_at, updated_at)
     select (t->>'id')::uuid, (t->>'date')::date, t->>'kind', t->>'accountId',
-           nullif(t->>'toAccountId', ''), (t->>'amount')::bigint, t, now(), now()
-    from jsonb_array_elements(coalesce(p_insert, '[]'::jsonb)) t
+           nullif(t->>'toAccountId', ''), (t->>'amount')::bigint,
+           t || jsonb_build_object('seq', last_seq + n), now(), now()
+    from jsonb_array_elements(coalesce(p_insert, '[]'::jsonb)) with ordinality as x(t, n)
     on conflict (id) do nothing
-    returning id
+    returning id, data->'seq' as seq
   )
-  select coalesce(array_agg(id), '{}') into inserted from rows;
+  select coalesce(array_agg(id), '{}'), coalesce(jsonb_object_agg(id::text, seq), '{}'::jsonb)
+  into inserted, seqs from rows;
   with rows as (
     update public.ledger_transactions t
     set date = (u->>'date')::date,
@@ -224,7 +232,7 @@ begin
         account_id = u->>'accountId',
         to_account_id = nullif(u->>'toAccountId', ''),
         amount = (u->>'amount')::bigint,
-        data = u,
+        data = u || jsonb_build_object('seq', t.data->'seq'),
         updated_at = now()
     from jsonb_array_elements(coalesce(p_update, '[]'::jsonb)) u
     where t.id = (u->>'id')::uuid
@@ -259,6 +267,7 @@ begin
   return jsonb_build_object(
     'revision', next_revision,
     'inserted', to_jsonb(inserted),
+    'seqs', seqs,
     'updated', cardinality(updated),
     'deleted', deleted_count
   );
@@ -286,9 +295,14 @@ begin
   delete from public.ledger_transactions where true;
   insert into public.ledger_transactions
     (id, date, kind, account_id, to_account_id, amount, data, created_at, updated_at)
+  -- seq is numbered again from 1, keeping the order the backup gives (by seq, then position).
   select (t->>'id')::uuid, (t->>'date')::date, t->>'kind', t->>'accountId',
-         nullif(t->>'toAccountId', ''), (t->>'amount')::bigint, t, now(), now()
-  from jsonb_array_elements(p_transactions) as t;
+         nullif(t->>'toAccountId', ''), (t->>'amount')::bigint,
+         t || jsonb_build_object('seq', row_number() over (
+           order by case when jsonb_typeof(t->'seq') = 'number' then (t->>'seq')::numeric end
+             nulls last, n)),
+         now(), now()
+  from jsonb_array_elements(p_transactions) with ordinality as x(t, n);
   update public.ledger_book
   set book = p_book, revision = next_revision, updated_at = now()
   where id = 'site';

@@ -130,8 +130,12 @@ export function supabaseStore({authFetch, bearer, token}) {
     /** Inserts new transactions; ids that already exist are skipped. */
     async insert(items) {
       const result = await write({p_insert: items});
+      const seqs = result.seqs || {};
       const ids = new Set(result.inserted || []);
-      return {inserted: items.filter(tx => ids.has(tx.id)), revision: result.revision};
+      const inserted = items
+        .filter(tx => ids.has(tx.id))
+        .map(tx => ({...tx, seq: tx.id in seqs ? Number(seqs[tx.id]) : null}));
+      return {inserted, revision: result.revision};
     },
     async update(tx) {
       const result = await write({p_update: [tx]});
@@ -233,7 +237,9 @@ export function localStore(file, {seed = () => null} = {}) {
       change(state => {
         if ((state.revision ?? null) !== (expected ?? null)) return keep(null);
         const moved = new Map(moves.map(tx => [tx.id, tx]));
-        state.transactions = state.transactions.map(tx => moved.get(tx.id) || tx);
+        state.transactions = state.transactions.map(tx =>
+          moved.has(tx.id) ? {...moved.get(tx.id), seq: tx.seq ?? null} : tx,
+        );
         state.book = book;
         return bump(state);
       }),
@@ -250,9 +256,15 @@ export function localStore(file, {seed = () => null} = {}) {
     insert: items =>
       change(state => {
         const have = new Set(state.transactions.map(tx => tx.id));
-        const inserted = items.filter(tx => !have.has(tx.id));
-        if (!inserted.length) return keep({inserted, revision: state.revision});
+        const fresh = items.filter(tx => !have.has(tx.id));
+        if (!fresh.length) return keep({inserted: fresh, revision: state.revision});
         ensureBook(state);
+        // Same-day order: numbered here, inside the queue, after the largest one so far.
+        let seq = state.transactions.reduce(
+          (max, tx) => (Number.isSafeInteger(tx.seq) && tx.seq > max ? tx.seq : max),
+          0,
+        );
+        const inserted = fresh.map(tx => ({...tx, seq: ++seq}));
         state.transactions.push(...inserted);
         return {inserted, revision: bump(state)};
       }),
@@ -261,6 +273,7 @@ export function localStore(file, {seed = () => null} = {}) {
         const index = state.transactions.findIndex(t => t.id === tx.id);
         if (index < 0) return keep(null);
         ensureBook(state);
+        tx = {...tx, seq: state.transactions[index].seq ?? null};
         state.transactions[index] = tx;
         return {item: tx, revision: bump(state)};
       }),
@@ -271,7 +284,7 @@ export function localStore(file, {seed = () => null} = {}) {
         state.transactions = state.transactions.map(tx => {
           if (!next.has(tx.id)) return tx;
           count += 1;
-          return next.get(tx.id);
+          return {...next.get(tx.id), seq: tx.seq ?? null};
         });
         if (!count) return keep({count, revision: state.revision});
         ensureBook(state);

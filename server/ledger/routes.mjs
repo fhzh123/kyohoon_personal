@@ -306,8 +306,8 @@ export function ledgerRoutes({
           if (seen.has(tx.id)) return; // the same id twice in one request: keep the first
           seen.add(tx.id);
           tx.createdAt = now;
-          // 같은 날 거래의 순서를 저장해 둔다 (매매는 이 순서로 FIFO 처리).
-          if (tx.seq == null) tx.seq = clock() * 1000 + index;
+          // 같은 날 거래의 순서(매매 FIFO)는 저장소가 쓰기 잠금 안에서 매긴다: 보낸 값은 쓰지 않는다.
+          delete tx.seq;
           items.push(tx);
         });
         if (items.some(tx => tx.kind === 'valuation'))
@@ -353,6 +353,7 @@ export function ledgerRoutes({
           const book = await store.book();
           const tx = validateTransaction({...existing, ...fields, id}, {book, now});
           tx.createdAt = existing.createdAt;
+          tx.seq = existing.seq ?? null;
           if (tx.kind === 'valuation') checkValuations([tx], await store.valuations());
           const result = await store.update(tx);
           if (!result) throw fail('거래를 찾을 수 없습니다.', 404);

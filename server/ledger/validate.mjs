@@ -510,7 +510,6 @@ const PATCHABLE = [
   'excluded',
   'locked',
   'source',
-  'seq',
 ];
 /** Fields the bulk edit may change. */
 export const BULK_PATCHABLE = ['categoryId', 'tags', 'excluded', 'locked', 'merchant', 'memo'];
@@ -544,6 +543,19 @@ export function checkValuations(
 }
 
 /** A backup file: {format, formatVersion, book, transactions}. Checks schema, duplicate ids and references. */
+/**
+ * 같은 날 거래의 순서(seq)를 1부터 다시 매긴다: 기존 seq 순서를 지키고, seq가 없거나 같으면
+ * 목록 안의 순서를 따른다 (ledger-core와 같은 규칙). `transactions`를 직접 고친다.
+ */
+export function normalizeSeq(transactions) {
+  const key = tx => (Number.isSafeInteger(tx.seq) ? tx.seq : Infinity);
+  transactions
+    .map((tx, index) => ({tx, index}))
+    .sort((a, b) => key(a.tx) - key(b.tx) || a.index - b.index)
+    .forEach(({tx}, rank) => (tx.seq = rank + 1));
+  return transactions;
+}
+
 /**
  * Clears `transactionId` on bill payments whose transaction `gone(id)` says is gone; the payment's
  * status stays. Changes `book` in place and returns how many links were cleared.
@@ -598,10 +610,9 @@ export function validateBackup(input) {
     }
     if (seen.has(clean.id)) throw fail('백업에 같은 id의 거래가 두 번 있습니다.');
     seen.add(clean.id);
-    // 같은 날 매매의 순서: 순서가 없던 거래는 백업 안의 순서를 따른다.
-    if (clean.seq == null) clean.seq = index;
     return clean;
   });
+  normalizeSeq(transactions);
   checkValuations(transactions);
   // 예전에 내보낸 백업에는 지워진 거래를 가리키는 납부 기록이 남아 있을 수 있다:
   // 납부 상태는 두고 연결만 지워서 복원한다 (지울 때와 같은 처리).
