@@ -165,7 +165,11 @@ export function createCalc(
     return cache.get(key);
   };
   const train = () =>
-    call('trainClassifier', txs, {minSamples: book?.settings?.classifier?.minSamples ?? 20});
+    call('trainClassifier', txs, {
+      minSamples: book?.settings?.classifier?.minSamples ?? 20,
+      // a45de10: the model keeps its own confidence bar for classify (0.7 when unset).
+      threshold: book?.settings?.classifier?.threshold ?? 0.7,
+    });
   const k = (...parts) => parts.map(p => (typeof p === 'object' ? JSON.stringify(p) : p)).join('|');
 
   return {

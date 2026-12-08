@@ -51,10 +51,24 @@ export const icon = (name, size = 16) =>
 export const option = (esc, value, label, selected) =>
   `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(label)}</option>`;
 
-/** Money cell. sign: 'in' (+, 수입), 'out' (−, 지출), 'auto' (by value), or none. */
+/**
+ * Money cell. sign: 'in' (+, 수입), 'out' (−, 지출), 'auto' (by value), or none. 'in' and 'out'
+ * name the direction of a positive amount; a negative one is shown the other way round, so net
+ * spending below zero (refunds larger than spending) reads as money coming in, not going out.
+ */
 export function money(won, n, {sign = '', className = ''} = {}) {
   const value = Number(n) || 0;
-  let dir = sign === 'auto' ? (value < 0 ? 'out' : value > 0 ? 'in' : '') : sign;
+  const flip = {in: 'out', out: 'in'};
+  const dir =
+    sign === 'auto'
+      ? value < 0
+        ? 'out'
+        : value > 0
+          ? 'in'
+          : ''
+      : value < 0 && flip[sign]
+        ? flip[sign]
+        : sign;
   const text = won(Math.abs(value));
   const prefix = dir === 'in' ? '+' : dir === 'out' ? '−' : value < 0 ? '−' : '';
   const cls = ['lg-num', dir ? 'is-' + dir : '', className].filter(Boolean).join(' ');
@@ -71,16 +85,28 @@ export function emptyState(esc, {image = '', title, body = '', action = ''}) {
   return `<div class="lg-empty">${image ? `<img src="/mascot/${esc(image)}" alt="" width="120" height="120" decoding="async" loading="lazy">` : ''}<p class="lg-empty-title">${esc(title)}</p>${body ? `<p class="lg-empty-body">${esc(body)}</p>` : ''}${action}</div>`;
 }
 
+// card() and stat() take HTML: their callers escape any user text (titles are fixed words or
+// esc(...) output, values come from money()).
 export const card = ({title, action = '', body, className = '', id = ''}) =>
   `<section class="lg-card ${className}"${id ? ` aria-labelledby="${id}"` : ''}><div class="lg-card-head"><h2${id ? ` id="${id}"` : ''}>${title}</h2>${action}</div>${body}</section>`;
 
 export const stat = (label, value, note = '') =>
   `<div class="lg-stat"><span class="lg-stat-label">${label}</span><strong class="lg-stat-value">${value}</strong>${note ? `<span class="lg-stat-note">${note}</span>` : ''}</div>`;
 
-/** Progress bar with its numbers in words; status: ok | warn | over. */
+// For helpers that have no esc of their own: attribute and text escaping.
+export const escapeHtml = value =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c],
+  );
+
+/**
+ * Progress bar with its numbers in words; status: ok | warn | over. The label is plain text
+ * (it may hold a category name) and is escaped here.
+ */
 export const bar = (ratio, status = 'ok', label = '') => {
   const width = Math.max(0, Math.min(1, Number(ratio) || 0)) * 100;
-  return `<span class="lg-bar is-${status}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((Number(ratio) || 0) * 100)}"${label ? ` aria-label="${label}"` : ''}><span style="width:${width.toFixed(1)}%"></span></span>`;
+  return `<span class="lg-bar is-${escapeHtml(status)}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round((Number(ratio) || 0) * 100)}"${label ? ` aria-label="${escapeHtml(label)}"` : ''}><span style="width:${width.toFixed(1)}%"></span></span>`;
 };
 
 /** Accounts and categories as <option>s, grouped. */

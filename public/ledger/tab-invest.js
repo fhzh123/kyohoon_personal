@@ -81,7 +81,11 @@ export default {
           <div class="lg-field lg-field-end"><button type="submit" class="btn btn--primary">${icon('plus')}<span>기록</span></button></div>
         </div><p class="lg-error" role="alert" data-trade-error hidden></p></form>`
       : `<section class="lg-card">${emptyState(esc, {title: '투자 계좌가 없습니다', body: '자산 탭에서 종류가 ‘투자’나 ‘가상자산’인 계좌를 추가하면 매매를 기록할 수 있습니다.', action: '<button type="button" class="btn btn--primary" data-act="goto" data-tab="accounts">계좌 추가하기</button>'})}</section>`;
-    if (!items.length) return form;
+    // Review 10: totals (realised profit, dividends) outlive the holdings, so they are shown
+    // whenever there is anything to total, and the table and donut only when something is held.
+    const trades = ctx.txs.filter(x => x.kind === 'trade');
+    const hasTotals = items.length || trades.length || t.realized || t.dividends;
+    if (!hasTotals) return form;
     const summary = `<section class="lg-card lg-stat-row" aria-label="투자 요약"><div class="lg-stat"><span class="lg-stat-label">평가액</span><strong class="lg-stat-value">${ctx.money(t.value)}</strong></div><div class="lg-stat"><span class="lg-stat-label">투자 원금</span><strong class="lg-stat-value">${ctx.money(t.costBasis)}</strong></div><div class="lg-stat"><span class="lg-stat-label">평가 손익</span><strong class="lg-stat-value">${ctx.money(t.pnl, {sign: 'auto'})}</strong><span class="lg-stat-note">수익률 ${pct(t.roi)}</span></div>${t.realized != null ? `<div class="lg-stat"><span class="lg-stat-label">실현 손익</span><strong class="lg-stat-value">${ctx.money(t.realized, {sign: 'auto'})}</strong></div>` : ''}${t.dividends != null ? `<div class="lg-stat"><span class="lg-stat-label">받은 배당</span><strong class="lg-stat-value">${ctx.money(t.dividends, {sign: 'in'})}</strong></div>` : ''}</section>`;
     const rows = items
       .map(
@@ -116,16 +120,13 @@ export default {
         },
       ),
     });
-    const trades = ctx.txs
-      .filter(x => x.kind === 'trade')
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .slice(0, 15);
+    const recentTrades = [...trades].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15);
     const recent = card({
       title: '최근 매매',
       id: 'lg-trades-title',
-      body: `<ul class="lg-rows">${trades.map(x => `<li><span><strong>${esc(x.name)}</strong><span class="lg-muted"> · ${esc(formatDay(x.date))} · ${Number(x.trade?.quantity || 0).toLocaleString('ko-KR')}주 × ${ctx.won(x.trade?.price || 0)}</span></span><span>${ctx.money(x.amount, {sign: x.trade?.side === 'buy' ? 'out' : 'in'})}<button type="button" class="lg-icon-btn" data-act="tx-delete" data-id="${esc(x.id)}" aria-label="${esc(x.name)} 기록 지우기">${icon('trash')}</button></span></li>`).join('')}</ul>`,
+      body: `<ul class="lg-rows">${recentTrades.map(x => `<li><span><strong>${esc(x.name)}</strong><span class="lg-muted"> · ${esc(formatDay(x.date))} · ${Number(x.trade?.quantity || 0).toLocaleString('ko-KR')}주 × ${ctx.won(x.trade?.price || 0)}</span></span><span>${ctx.money(x.amount, {sign: x.trade?.side === 'buy' ? 'out' : 'in'})}<button type="button" class="lg-icon-btn" data-act="tx-delete" data-id="${esc(x.id)}" aria-label="${esc(x.name)} 기록 지우기">${icon('trash')}</button></span></li>`).join('')}</ul>`,
     });
-    return `<div class="lg-invest">${summary}${form}${table}<div class="lg-grid-2">${weights}${recent}</div></div>`;
+    return `<div class="lg-invest">${summary}${form}${items.length ? table : ''}<div class="lg-grid-2">${items.length ? weights : ''}${recentTrades.length ? recent : ''}</div></div>`;
   },
   actions: {
     'trade-add': async (ctx, form) => {

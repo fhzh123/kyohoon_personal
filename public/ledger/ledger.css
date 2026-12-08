@@ -50,6 +50,8 @@ html[data-theme='dark'] .lg-shell {
 
 .lg-app {
   display: grid;
+  /* One column that may shrink below its content (the tab row scrolls inside itself). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   padding: 8px 0 64px;
   color: var(--k-ink);
@@ -138,7 +140,12 @@ html[data-theme='dark'] .lg-shell {
 }
 .lg-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
+  min-width: 0;
+}
+.lg-panel > *,
+.lg-tabs-wrap {
   min-width: 0;
 }
 .lg-panel:focus {
@@ -931,7 +938,9 @@ html[data-theme='dark'] .lg-danger-fill {
 }
 .lg-networth-split {
   display: flex;
-  gap: 28px;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  min-width: 0;
 }
 .lg-month {
   display: flex;
@@ -943,7 +952,7 @@ html[data-theme='dark'] .lg-danger-fill {
 }
 .lg-insight-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
   gap: 10px;
 }
 .lg-insight {
@@ -1257,6 +1266,8 @@ html[data-theme='dark'] .lg-danger-fill {
   padding: 0;
 }
 .lg-acc-group summary {
+  flex-wrap: wrap;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1311,6 +1322,8 @@ html[data-theme='dark'] .lg-danger-fill {
   max-width: 480px;
 }
 .lg-acc-balance {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: grid;
   justify-items: end;
   align-content: start;
@@ -1447,6 +1460,11 @@ html[data-theme='dark'] .lg-danger-fill {
   background: var(--lg-alert-bg);
   font-weight: 700;
 }
+.lg-cal-sum {
+  display: none;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
 .lg-cal-more {
   font-size: 0.6875rem;
   color: var(--k-graphite);
@@ -1466,7 +1484,7 @@ html[data-theme='dark'] .lg-danger-fill {
 /* ---------------------------------------------------------------- goals */
 .lg-goals {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
   gap: 18px;
 }
 .lg-goal.is-archived {
@@ -1519,6 +1537,8 @@ html[data-theme='dark'] .lg-danger-fill {
   padding: 4px;
 }
 .lg-msg {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   gap: 10px;
   align-items: flex-start;
@@ -1843,13 +1863,15 @@ html[data-theme='dark'] .lg-toast.is-error {
   .lg-cal-grid li {
     min-height: 44px;
   }
-  .lg-cal-bill {
-    font-size: 0;
-    height: 5px;
-    padding: 0;
+  .lg-cal-bill,
+  .lg-cal-more {
+    display: none;
   }
-  .lg-cal-bill.is-overdue {
-    background: #d14a3c;
+  .lg-cal-sum {
+    display: block;
+  }
+  .lg-cal-grid li.has-bills {
+    background: var(--lg-info-bg);
   }
   .lg-dialog form {
     padding: 16px;
