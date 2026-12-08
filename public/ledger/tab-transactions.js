@@ -146,6 +146,7 @@ export const sortTransactions = txs =>
   [...txs].sort(
     (a, b) =>
       b.date.localeCompare(a.date) ||
+      (Number(b.seq) || 0) - (Number(a.seq) || 0) ||
       String(b.createdAt || '').localeCompare(String(a.createdAt || '')),
   );
 
@@ -855,7 +856,12 @@ export default {
       if (text.length > MAX_CSV_BYTES) return ctx.dialog.error('CSV는 2MB까지 가져올 수 있습니다.');
       const accountId = form.elements.accountId.value;
       if (!ctx.acc(accountId)) return ctx.dialog.error('넣을 계좌를 골라 주세요.');
-      const parsed = ctx.calc.parseCsv(text);
+      let parsed;
+      try {
+        parsed = ctx.calc.parseCsv(text);
+      } catch (error) {
+        return ctx.dialog.error(error.message || 'CSV를 읽지 못했습니다.');
+      }
       if (!parsed || !parsed.rows.length)
         return ctx.dialog.error('CSV에서 거래 줄을 찾지 못했습니다.');
       if (parsed.rows.length > MAX_CSV_ROWS)

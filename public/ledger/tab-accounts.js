@@ -109,12 +109,15 @@ function accountRow(ctx, a, balance) {
   let extra = '';
   if (a.kind === 'credit_card') {
     const used = a.creditLimit ? balance / a.creditLimit : null;
-    const due = nextMonthlyDate(today, a.dueDay);
+    // Spec 8-18: the core works out the statement (closing day, payments since) when it can.
+    const st = ctx.calc.cardStatement(a, today);
+    const due = st?.dueDate || nextMonthlyDate(today, a.dueDay);
+    const owed = st ? st.amount : Math.max(0, balance);
     extra = `<div class="lg-acc-extra">${
       used == null
         ? '<span class="lg-muted">한도를 적으면 사용률을 보여 드립니다.</span>'
         : `<span>사용률 <strong class="lg-num">${pct(used * 100)}</strong> · 한도 ${ctx.won(a.creditLimit)}</span>${bar(used, used > 0.9 ? 'over' : used > 0.7 ? 'warn' : 'ok', '카드 한도 사용률')}`
-    }${due ? `<span class="lg-muted">다음 결제일 ${esc(formatDay(due))} · 결제 예정 약 ${ctx.won(Math.max(0, balance))} (추정)</span>` : ''}</div>`;
+    }${due ? `<span class="lg-muted">다음 결제일 ${esc(formatDay(due))} · 결제 예정 ${ctx.won(owed)}${st?.closeDate ? ` <span class="lg-small">(${esc(formatDay(st.closeDate))} 마감분)</span>` : ' (추정)'}</span>` : ''}</div>`;
   }
   if (a.kind === 'loan' && a.loan) {
     const sched = ctx.calc.loanSchedule(a, today);

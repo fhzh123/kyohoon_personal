@@ -56,7 +56,7 @@ function notice(ctx) {
   const who = p
     ? `<strong>${ctx.esc(p.name)}</strong>${p.model ? ` (${ctx.esc(p.model)})` : ''}`
     : '설정에서 고른 LLM 제공사';
-  return `<p class="lg-ai-notice" role="note">${icon('eye')}<span>질문하거나 리포트를 만들면 ${who}로 이 가계부의 <strong>집계만</strong> 보냅니다: 기간별 합계, 카테고리별 합계(카테고리 이름), 예산 진행, 청구서 개수·합계, 목표 진행률. 거래명·메모·가맹점·계좌 이름은 보내지 않습니다.${p && !p.configured ? ' <span class="lg-warn-text">아직 API 키가 없습니다. <a href="/settings">설정</a>에서 등록해 주세요.</span>' : ''}</span></p>`;
+  return `<p class="lg-ai-notice" role="note">${icon('eye')}<span>질문하거나 리포트를 만들면 ${who}로 이 가계부의 <strong>집계만</strong> 보냅니다: 기간별 합계, 총자산·총부채·순자산, 카테고리별 합계(카테고리 이름), 예산 진행, 청구서 개수·합계, 목표 진행률(목표 이름 없이), 인사이트 유형. <strong>질문과 최근 대화도 함께 전송</strong>됩니다. 거래명·메모·가맹점·계좌 이름은 보내지 않습니다.${p && !p.configured ? ' <span class="lg-warn-text">아직 API 키가 없습니다. <a href="/settings">설정</a>에서 등록해 주세요.</span>' : ''}</span></p>`;
 }
 
 export default {

@@ -432,7 +432,13 @@ export default {
       // The server checks the backup first (schema, ids, references, size) and says what it holds.
       const dry = await ctx.api('/api/ledger/restore', {
         method: 'POST',
-        body: {...data, revision: ctx.revision, dryRun: true},
+        body: {
+          ...data,
+          format: data.format,
+          formatVersion: data.formatVersion,
+          revision: ctx.revision,
+          dryRun: true,
+        },
         error: '백업 파일을 확인하지 못했습니다.',
       });
       const pv = dry.preview || {};
@@ -461,7 +467,12 @@ export default {
       const result = await ctx
         .api('/api/ledger/restore', {
           method: 'POST',
-          body: {...pending.data, revision: ctx.revision},
+          body: {
+            ...pending.data,
+            format: pending.data.format,
+            formatVersion: pending.data.formatVersion,
+            revision: ctx.revision,
+          },
           error: '복원하지 못했습니다.',
         })
         .catch(error => {

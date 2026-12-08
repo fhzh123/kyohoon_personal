@@ -8,6 +8,7 @@ import {
   validateTxForm,
   filterTransactions,
   validateSplits,
+  sortTransactions,
 } from '../public/ledger/tab-transactions.js';
 import {TAB_LABELS} from '../public/ledger/tabs.js';
 import {inspectBackup} from '../public/ledger/tab-settings.js';
@@ -403,6 +404,7 @@ test('the AI tab says which provider gets only totals before anything is sent', 
   assert.match(note, /Anthropic/);
   assert.match(note, /집계만/);
   assert.match(note, /거래명·메모·가맹점·계좌 이름은 보내지 않습니다/);
+  assert.match(note, /질문과 최근 대화도 함께 전송/);
   assert.ok(!calls.some(c => c.url.startsWith('/api/ledger/assistant')));
 });
 
@@ -419,4 +421,32 @@ test('a restore file is checked before anything is sent', () => {
   const ok = inspectBackup({...dup, transactions: [tx('a', {})]});
   assert.equal(ok.counts.transactions, 1);
   assert.equal(ok.counts.accounts, 2);
+});
+
+test("a CSV over 5,000 rows shows the core's message in the dialog and sends nothing", async () => {
+  const {root, calls, window} = await mount();
+  root.querySelector('#lg-tab-transactions').click();
+  root.querySelector('[data-act="csv-open"]').click();
+  const form = root.ownerDocument.querySelector('[data-form="csv-read"]');
+  form.elements.text.value = 'date,name,amount\n' + '2026-12-01,a,1000\n'.repeat(5001);
+  form.elements.accountId.value = 'cash';
+  submit(window, form);
+  await tick();
+  await tick();
+  const error = root.ownerDocument.querySelector('[data-lg-dialog] [role="alert"]');
+  assert.match(error.textContent, /5,?000/);
+  assert.ok(!calls.some(c => c.method === 'POST'));
+});
+
+test("transactions of one day keep the server's seq order, newest first", () => {
+  const list = [
+    tx('a', {seq: 1}),
+    tx('b', {seq: 3}),
+    tx('c', {seq: 2}),
+    tx('d', {date: '2026-12-07', seq: 9}),
+  ];
+  assert.deepEqual(
+    sortTransactions(list).map(t => t.id),
+    ['b', 'c', 'a', 'd'],
+  );
 });

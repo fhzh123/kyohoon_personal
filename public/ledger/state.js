@@ -228,11 +228,16 @@ export function createCalc(
       return model ? call('classify', model, tx) : null;
     },
     detectRecurring: today => memo(k('rec', today), () => call('detectRecurring', txs, today)),
+    cardStatement: (account, today) =>
+      memo(k('card', account.id, today), () => call('cardStatement', book, txs, account, today)),
     findDuplicates: () => memo('dup', () => call('findDuplicates', txs)),
     insights: today => memo(k('ins', today), () => call('insights', book, txs, today)),
     /** CSV text -> {headers, rows}. The core may give rows only (first row = headers) or both. */
+    // Spec 8-18: over 2MB or 5,000 rows the core throws an Error with a Korean message. That is
+    // an answer for the person, not a failed calculation, so it is thrown on to the caller.
     parseCsv: text => {
-      const parsed = call('parseCsv', text);
+      if (typeof core.parseCsv !== 'function') return null;
+      const parsed = core.parseCsv(text);
       if (!parsed) return null;
       if (Array.isArray(parsed)) return {headers: parsed[0] || [], rows: parsed.slice(1)};
       return {headers: parsed.headers || parsed.header || [], rows: parsed.rows || []};
