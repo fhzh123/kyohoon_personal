@@ -30,6 +30,7 @@ import {
   formatWon,
   addMonths,
   dateInMonth,
+  cardStatement,
 } from '../public/ledger/ledger-core.js';
 import {demoLedger} from '../server/ledger/seed.mjs';
 
@@ -613,3 +614,53 @@ test('통합: demoLedger 시드가 이상한 잔액·순자산을 만들지 않�
 });
 
 const isLiabilityKind = kind => ['credit_card', 'loan', 'other_liability'].includes(kind);
+
+test('카드 결제 예정액: 명세서 마감일까지 쓴 돈에서 마감 뒤 납부를 뺌 (리뷰 8)', () => {
+  const book = baseBook();
+  const card = {...book.accounts[1], statementDay: 31, dueDay: 14};
+  book.accounts[1] = card;
+  const txs = [
+    tx('expense', '2026-11-20', 1000, 'card'), // 11월 명세서
+    tx('expense', '2026-12-02', 3000, 'card'), // 마감 뒤: 다음 명세서
+  ];
+  let s = cardStatement(book, txs, card, '2026-12-05');
+  assert.deepEqual(s, {dueDate: '2026-12-14', closeDate: '2026-11-30', amount: 1000});
+  assert.equal(paycheckPlan(book, txs, '2026-12-05').cardsDue, 1000);
+  // 마감 뒤에 일부를 냈으면 남은 금액만
+  const paid = [...txs, tx('transfer', '2026-12-03', 400, 'bank', {toAccountId: 'card'})];
+  assert.equal(cardStatement(book, paid, card, '2026-12-05').amount, 600);
+  // 마감일이 결제일보다 앞선 달 안에 있는 카드 (15일 마감, 25일 결제)
+  const mid = {...card, statementDay: 15, dueDay: 25};
+  s = cardStatement(
+    book,
+    [tx('expense', '2026-12-10', 500, 'card'), tx('expense', '2026-12-16', 700, 'card')],
+    mid,
+    '2026-12-20',
+  );
+  assert.deepEqual(s, {dueDate: '2026-12-25', closeDate: '2026-12-15', amount: 500});
+});
+
+test('같은 날 매매는 저장된 seq 순서로 FIFO 처리 (리뷰 5)', () => {
+  const book = baseBook();
+  const buy = tx('trade', '2026-05-02', 10000, 'broker', {
+    id: 'ffffffff-0000-4000-8000-000000000000',
+    seq: 1,
+    trade: {symbol: 'AAA', side: 'buy', quantity: 10, price: 1000, fee: 0},
+  });
+  const sell = tx('trade', '2026-05-02', 12000, 'broker', {
+    id: '00000000-0000-4000-8000-000000000000',
+    seq: 2,
+    trade: {symbol: 'AAA', side: 'sell', quantity: 10, price: 1200, fee: 0},
+  });
+  // 저장소는 날짜·id 순으로 돌려주므로 매도가 먼저 와도 seq를 따른다.
+  const h = holdings(book, [sell, buy]);
+  assert.equal(h.items.length, 0);
+  assert.equal(h.total.realized, 2000);
+});
+
+test('CSV 가져오기 제한: 2MB, 머리글 빼고 5,000행 (리뷰 11)', () => {
+  const rows = ['날짜,금액', ...Array.from({length: 5000}, () => '2026-12-01,1')].join('\n');
+  assert.equal(parseCsv(rows).length, 5001);
+  assert.throws(() => parseCsv(rows + '\n2026-12-01,1'), /5,000행/);
+  assert.throws(() => parseCsv('가'.repeat(700000)), /2MB/);
+});

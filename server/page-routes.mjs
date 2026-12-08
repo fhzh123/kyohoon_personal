@@ -96,7 +96,8 @@ export function pageRoutes({
 
     // The ledger (가계부) is the owner's money: only the owner gets in.
     async '/personal/ledger'(req, res) {
-      const access = await visitor(req, res);
+      // A sign-in outage is an error page (5xx), not a trip to the login page.
+      const access = await authorize(req, res);
       if (!access) return redirect(res, '/login?next=%2Fpersonal%2Fledger');
       if (!canManageHomeSettings(access)) return denied(req, res, access, 'ledger');
       // views/ledger.mjs comes from the front-end branch; it is loaded here so the rest of the site

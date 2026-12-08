@@ -19,7 +19,7 @@ import {
 } from './core.mjs';
 import {generate, listModels} from './providers.mjs';
 import {libraryRoutes} from './library.mjs';
-import {readLlmSettings, llmCredentials} from '../llm-settings.mjs';
+import {readLlmSettings, llmChoice, withKey} from '../llm-settings.mjs';
 
 export function paperRoutes({
   authorize,
@@ -497,13 +497,14 @@ export function paperRoutes({
             row = await getProject(input.projectId),
             settings = await getSettings(),
             config = publicSettings(settings, environment),
-            credentials = llmCredentials(settings, uid, environment);
+            // Only whether a key is saved here; it is decrypted after the task and the PDF are checked.
+            choice = llmChoice(settings, environment);
           const task = buildTask(row.data, input, config.prompts),
             pdf = input.includePdf && input.action !== 'translate' ? await getPdf(row.data) : null;
           if (pdf) pdf.base64 = pdf.bytes.toString('base64');
           const result = await generate(
             {
-              ...credentials,
+              ...withKey(choice, uid, environment),
               ...task,
               pdf,
             },

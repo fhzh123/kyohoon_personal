@@ -547,9 +547,43 @@ function goalSaved(goal, balances) {
 }
 
 /**
+ * 신용카드의 다음 결제 예정 (추정, SPEC 8장 7번).
+ * dueDate: today 이후(당일 포함) 첫 결제일. closeDate: 그 결제의 명세서 마감일(결제일 전 마지막 statementDay).
+ * amount: 마감일 기준 카드 잔액에서 마감 뒤 오늘까지 카드로 들어온 납부(이체)를 뺀 금액.
+ * 마감일이 아직 안 왔으면 지금 잔액으로 추정한다. statementDay가 없으면 지금 잔액 전체.
+ */
+export function cardStatement(book, txs, account, today) {
+  let dueDate = dateInMonth(monthOf(today), account.dueDay || 1);
+  if (dueDate < today) dueDate = dateInMonth(addMonths(monthOf(today), 1), account.dueDay || 1);
+  if (!account.statementDay) {
+    const balance = accountBalances(book, txs, today)[account.id] || 0;
+    return {dueDate, closeDate: null, amount: Math.max(0, balance)};
+  }
+  let closeDate = dateInMonth(monthOf(dueDate), account.statementDay);
+  if (closeDate >= dueDate)
+    closeDate = dateInMonth(addMonths(monthOf(dueDate), -1), account.statementDay);
+  if (closeDate > today) {
+    const balance = accountBalances(book, txs, today)[account.id] || 0;
+    return {dueDate, closeDate, amount: Math.max(0, balance)};
+  }
+  const billed = accountBalances(book, txs, closeDate)[account.id] || 0;
+  let paid = 0;
+  for (const tx of txs || []) {
+    if (
+      tx.kind === 'transfer' &&
+      tx.toAccountId === account.id &&
+      tx.date > closeDate &&
+      tx.date <= today
+    )
+      paid += won(tx.amount);
+  }
+  return {dueDate, closeDate, amount: Math.max(0, billed - paid)};
+}
+
+/**
  * 다음 급여일까지 쓸 수 있는 돈.
  * cash: 보관하지 않은 현금 계좌 합, billsUntilPayday: 오늘~급여일 전날 미납 청구서,
- * cardsDue: 그 사이 결제일이 오는 신용카드 잔액, reserve: 진행 중인 목표가 현금 계좌에 배정한 금액.
+ * cardsDue: 그 사이 결제일이 오는 신용카드 명세서 금액(cardStatement), reserve: 진행 중인 목표가 현금 계좌에 배정한 금액.
  */
 export function paycheckPlan(book, txs, today) {
   const payday = nextPayday(today, book?.settings?.payday);
@@ -563,9 +597,8 @@ export function paycheckPlan(book, txs, today) {
   let cardsDue = 0;
   for (const account of accounts) {
     if (account.kind !== 'credit_card' || !account.dueDay) continue;
-    let due = dateInMonth(monthOf(today), account.dueDay);
-    if (due < today) due = dateInMonth(addMonths(monthOf(today), 1), account.dueDay);
-    if (due < payday) cardsDue += Math.max(0, balances[account.id] || 0);
+    const statement = cardStatement(book, txs, account, today);
+    if (statement.dueDate < payday) cardsDue += statement.amount;
   }
   const cashBalances = Object.fromEntries([...cashIds].map(id => [id, balances[id] || 0]));
   const reserve = (book?.goals || [])
@@ -668,12 +701,24 @@ export function loanSchedule(account, today) {
 
 // ---------------------------------------------------------------- 투자
 
+/** 같은 날 거래의 순서: 서버가 저장한 seq (없는 거래는 뒤로, 그다음은 배열 순서). */
+function sameDayOrder(a, b) {
+  const x = Number.isFinite(a.seq) ? a.seq : Infinity;
+  const y = Number.isFinite(b.seq) ? b.seq : Infinity;
+  return x === y ? 0 : x < y ? -1 : 1;
+}
+
 /** 매매 거래를 날짜순으로 FIFO 처리한 계좌·종목별 포지션 (asOf까지, null이면 전체). */
 function buildPositions(txs, asOf) {
   const trades = (txs || [])
     .filter(tx => tx.kind === 'trade' && tx.trade?.symbol && (!asOf || tx.date <= asOf))
     .map((tx, index) => ({tx, index}))
-    .sort((a, b) => (a.tx.date < b.tx.date ? -1 : a.tx.date > b.tx.date ? 1 : a.index - b.index))
+    .sort(
+      (a, b) =>
+        (a.tx.date < b.tx.date ? -1 : a.tx.date > b.tx.date ? 1 : 0) ||
+        sameDayOrder(a.tx, b.tx) ||
+        a.index - b.index,
+    )
     .map(({tx}) => tx);
   const positions = new Map();
   for (const tx of trades) {
@@ -1320,9 +1365,17 @@ export function insights(book, txs, today) {
 
 // ---------------------------------------------------------------- CSV
 
-/** CSV 텍스트 → 행 배열 (문자열 배열). 따옴표, BOM, CRLF, 탭/세미콜론 구분자를 처리한다. */
-export function parseCsv(text) {
-  const source = String(text || '').replace(/^﻿/, '');
+/**
+ * CSV 텍스트 → 행 배열 (문자열 배열). 따옴표, BOM, CRLF, 탭/세미콜론 구분자를 처리한다.
+ * 2MB·5,000행(머리글 제외)을 넘으면 한국어 메시지의 Error를 던진다 (SPEC 8장 9번).
+ */
+export const CSV_LIMITS = {bytes: 2 * 1024 * 1024, rows: 5000};
+
+export function parseCsv(text, {maxBytes = CSV_LIMITS.bytes, maxRows = CSV_LIMITS.rows} = {}) {
+  const raw = String(text || '');
+  if (raw.length > maxBytes || new TextEncoder().encode(raw).length > maxBytes)
+    throw new Error(`CSV 파일은 ${Math.round(maxBytes / 1024 / 1024)}MB까지 가져올 수 있습니다.`);
+  const source = raw.replace(/^\uFEFF/, '');
   const firstLine = source.split(/\r?\n/, 1)[0] || '';
   const count = ch => firstLine.split(ch).length - 1;
   const delimiter = [',', '\t', ';'].reduce(
@@ -1357,7 +1410,11 @@ export function parseCsv(text) {
     row.push(cell);
     rows.push(row);
   }
-  return rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
+  const out = rows.map(r => r.map(c => c.trim())).filter(r => r.some(c => c !== ''));
+  // 머리글 한 줄은 세지 않는다.
+  if (out.length - 1 > maxRows)
+    throw new Error(`CSV는 ${maxRows.toLocaleString('en-US')}행까지 가져올 수 있습니다.`);
+  return out;
 }
 
 /** '12,300', '-12,300', '₩12,300', '12,300원', '(12,300)', '12,300-' → 숫자. 빈칸·'-'는 null. */
