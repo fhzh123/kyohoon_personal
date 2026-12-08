@@ -189,3 +189,32 @@ Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문�
 | Code_Reviewer | `Code_Reviewer` | 코드 수정 없음. 스펙 리뷰와 병합 전 리뷰 보고 |
 
 공통: `npm run format`, `npm test` 통과 후 커밋. 다른 담당의 파일은 고치지 말고 Manager에게 요청. 커밋 메시지는 한국어, 기존 스타일 따름.
+
+## 8. 결정 사항 (Code_Reviewer 스펙 리뷰 반영, 2026-12-08)
+
+위 본문과 충돌하면 이 장이 우선합니다. 범위는 줄이지 않습니다 (사용자 요청: 추천 기능 전반). 대신 정확성·보안 항목은 모두 반영합니다.
+
+1. **라우팅 허용 목록.** `server/policy.mjs`의 `safeLoginDestination` 허용 목록에 `/personal/ledger` 추가. `server/app.mjs`의 `allowsPatchAndDelete`에 `/api/ledger/transactions/` 경로 추가. (백엔드 담당)
+2. **권한.** 페이지·모든 API는 저장소에 닿기 전에 확인. API는 비로그인 401, 로그인한 비주인 403 (Today와 같음). Personal 허브의 가계부 카드는 **주인에게만** 보임 (다른 사람에게는 카드 자체를 숨김). RLS는 `is_site_owner()`, `anon`에는 아무 권한도 주지 않음.
+3. **부호표.** 잔액은 자산 계좌 = 가진 돈, 부채 계좌 = 갚을 돈(양수).
+
+   | 거래 | 자산 계좌 | 부채 계좌 |
+   | --- | --- | --- |
+   | expense (accountId) | − amount | + amount (카드 사용) |
+   | income (accountId) | + amount | − amount (카드 환불·캐시백) |
+   | transfer 보냄 (accountId) | − amount | + amount (현금서비스 등) |
+   | transfer 받음 (toAccountId) | + amount | − amount (카드대금·대출 원금 상환) |
+   | valuation | 그날 **일말** 잔액으로 덮어씀 | 같음 |
+
+   - 부채 잔액이 음수(초과납부)여도 자르지 않음.
+   - `openingBalance`는 `openingDate` **일초** 잔액. valuation은 계좌·날짜당 최대 1건이며, 같은 날 다른 거래는 valuation에 이미 포함된 것으로 봄. 0원 valuation 허용.
+   - 대출 납입은 화면에서 "원금 이체(transfer → loan) + 이자 지출(expense, 금융·이자 카테고리)" 두 건으로 한 번에 만듦.
+   - 환불 = expense 카테고리가 붙은 income. 수입 합계에서 빼고, 그 카테고리 지출에서 차감 (음수가 되면 0이 아니라 음수 그대로).
+4. **조회 범위.** `GET /api/ledger`는 `?from` 없이 **전체 거래**를 반환 (서버가 Supabase를 1,000건씩 끝까지 페이지 조회). 잔액은 항상 전체 거래로 계산. 2만 건을 넘으면 커서 방식으로 바꾸는 것은 후속 과제. 백업·내보내기도 끝까지 조회.
+5. **복원.** 백업에 `format: 'kyohoon-ledger', formatVersion: 1`. 복원은 스키마·중복 id·참조·크기를 먼저 검증하고, 화면은 바뀔 건수를 보여 준 뒤 확정. 확정 요청은 `revision`을 받고 불일치면 409. book의 `revision`은 **거래가 바뀔 때도 갱신**함 (원장 전체 리비전). DB는 한 트랜잭션의 함수(`ledger_restore`, security definer, `is_site_owner()` 확인)로 교체, 로컬은 쓰기 큐 안에서 임시 파일 → rename.
+6. **AI 데이터 범위.** LLM에는 서버가 만든 **집계만** 보냄: 기간별 합계, 카테고리별 합계(카테고리 이름만), 예산 진행, 청구서 개수·합계, 목표 진행률. 거래명·메모·가맹점·계좌명·청구서/목표 이름은 보내지 않음. 대화 이력은 최근 10개, 한 건 2,000자로 자름. 화면은 호출 전 "어느 제공사로 집계만 전송" 안내를 표시하고, 응답은 사이트의 정화된 마크다운 렌더러로 표시. Paper 라우트의 사용자별 LLM 설정 조회·키 복호화는 서버 공용 모듈(예: `server/llm-settings.mjs`)로 꺼내서 Paper와 Ledger가 함께 씀. Paper 동작은 바뀌면 안 됨 (기존 paper 테스트 통과).
+7. **한국 카드.** 1차는 `statementDay`·`dueDay`로 결제 예정 금액을 **추정**만 함. 할부·카드사별 이용기간은 후속.
+8. **book 크기.** 서버에서 book JSON 1MB 상한. 사용 중인 계좌·카테고리는 삭제하지 않고 보관(archived) 또는 병합(거래를 옮긴 뒤 삭제, 한 요청에서 처리).
+9. **숫자·CSV.** 거래 1건 금액 상한 1e12원(1조), 합계는 Number로 충분. KRW만 입력. 실제 존재하는 날짜만 허용. CSV 내보내기는 `=`,`+`,`-`,`@`, 탭, CR로 시작하는 자유 입력 셀 앞에 `'`를 붙이고 RFC 4180 인용. 가져오기는 2MB·5,000행 상한, 클라이언트가 uuid를 만들어 보내고 서버는 같은 id면 건너뜀 (재시도 중복 방지).
+10. **로컬 저장.** `private/ledger/state.json`은 Today와 같이 `access.mode === 'local'`일 때만. 운영에서 설정·연결 오류는 오류 응답(5xx), `ready:false`는 테이블이 없을 때만.
+11. **문서·응답.** README 설치 순서에 `ledger.sql`(calendar.sql 다음) 추가. CSV는 `text/csv; charset=utf-8`, `ledger-YYYY-MM-DD.csv`, 백업은 `application/json`, `ledger-backup-YYYY-MM-DD.json`. 모두 `private, no-store`.
