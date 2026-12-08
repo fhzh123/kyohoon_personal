@@ -164,7 +164,7 @@ async function latestLlm(ctx) {
  * again. If it cannot be read, nothing is sent either. Answers the confirmed {provider, model},
  * which go with the request so the server can refuse when its setting moved on in between.
  */
-async function confirmProvider(ctx) {
+async function confirmProvider(ctx, shownKey) {
   let latest;
   try {
     latest = await latestLlm(ctx);
@@ -175,7 +175,7 @@ async function confirmProvider(ctx) {
     return null;
   }
   const now = providerInfo(latest);
-  if (now.key !== ctx.ui.ai.shownKey) {
+  if (now.key !== shownKey) {
     ctx.llm = latest;
     ctx.render();
     ctx.toast(`AI 제공사가 ${now.name}(으)로 바뀌었습니다. 위 안내를 확인한 뒤 다시 보내 주세요.`, {
@@ -296,10 +296,13 @@ export default {
     },
     'ai-report': async (ctx, form) => {
       const ui = ctx.ui.ai;
+      // Final-2 A8: this request is held to the provider on screen when it was asked for, in a
+      // local, so another request in flight cannot change what it is checked against.
+      const shownKey = ui.shownKey;
       ui.reportMonth = form.elements.month.value;
       if (ui.reportBusy) return;
       ui.reportBusy = true;
-      const confirmed = await confirmProvider(ctx);
+      const confirmed = await confirmProvider(ctx, shownKey);
       if (!confirmed) {
         ui.reportBusy = false;
         return ctx.render();
@@ -328,8 +331,10 @@ async function ask(ctx, text) {
     .trim()
     .slice(0, TEXT_LIMIT);
   if (!question || ui.busy) return;
+  // Final-2 A8: fixed at the click, see ai-report.
+  const shownKey = ui.shownKey;
   ui.busy = true;
-  const confirmed = await confirmProvider(ctx);
+  const confirmed = await confirmProvider(ctx, shownKey);
   if (!confirmed) {
     ui.busy = false;
     ctx.render();

@@ -504,12 +504,15 @@ export default {
         throw new Error(
           '미리보기에서 지금 가계부의 revision을 받지 못해 복원할 수 없습니다. 다시 시도해 주세요.',
         );
+      // Final-2: the confirm body as it will be sent, preview revision included, against the limit.
+      const body = restoreBody(pending.data, pending.revision);
+      if (byteLength(JSON.stringify(body)) > MAX_BACKUP_BYTES) throw new Error(BACKUP_LIMIT_TEXT);
       el.disabled = true;
       let result;
       try {
         result = await ctx.api('/api/ledger/restore', {
           method: 'POST',
-          body: restoreBody(pending.data, pending.revision),
+          body,
           error: '복원하지 못했습니다.',
         });
       } catch (error) {
