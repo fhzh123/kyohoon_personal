@@ -18,6 +18,7 @@ import {
   uuid,
 } from './ui.js';
 import {lineChart} from './charts.js';
+import {institutionBadge} from './brands.js';
 
 const LOAN_METHODS = {annuity: '원리금균등', equal_principal: '원금균등', bullet: '만기일시'};
 const MAX_AMOUNT = 1e12;
@@ -106,38 +107,61 @@ export function validateAccountForm(v, existing = null) {
 
 function accountRow(ctx, a, balance) {
   const {esc, today} = ctx;
-  let extra = '';
+  const lines = [];
   if (a.kind === 'credit_card') {
     const used = a.creditLimit ? balance / a.creditLimit : null;
     // Spec 8-18: the core works out the statement (closing day, payments since) when it can.
     const st = ctx.calc.cardStatement(a, today);
     const due = st?.dueDate || nextMonthlyDate(today, a.dueDay);
     const owed = st ? st.amount : Math.max(0, balance);
-    extra = `<div class="lg-acc-extra">${
+    lines.push(
       used == null
         ? '<span class="lg-muted">한도를 적으면 사용률을 보여 드립니다.</span>'
-        : `<span>사용률 <strong class="lg-num">${pct(used * 100)}</strong> · 한도 ${ctx.won(a.creditLimit)}</span>${bar(used, used > 0.9 ? 'over' : used > 0.7 ? 'warn' : 'ok', '카드 한도 사용률')}`
-    }${due ? `<span class="lg-muted">다음 결제일 ${esc(formatDay(due))} · 결제 예정 ${ctx.won(owed)}${st?.closeDate ? ` <span class="lg-small">(${esc(formatDay(st.closeDate))} 마감분)</span>` : ' (추정)'}</span>` : ''}</div>`;
+        : `<span class="lg-acc-usage">${bar(used, used > 0.9 ? 'over' : used > 0.7 ? 'warn' : 'ok', '카드 한도 사용률')}<span><strong class="lg-num">${pct(used * 100)}</strong> <span class="lg-muted">사용, 한도 ${ctx.won(a.creditLimit)}</span></span></span>`,
+    );
+    if (due)
+      lines.push(
+        `<span class="lg-muted">${esc(formatDay(due))} 결제 예정 <strong class="lg-num lg-ink">${ctx.won(owed)}</strong> ${st?.closeDate ? `(${esc(formatDay(st.closeDate))} 마감분)` : '(추정)'}</span>`,
+      );
   }
   if (a.kind === 'loan' && a.loan) {
     const sched = ctx.calc.loanSchedule(a, today);
     const next = sched?.rows?.find(r => r.date >= today);
-    extra = `<div class="lg-acc-extra"><span>${esc(LOAN_METHODS[a.loan.method] || '')} · 연 ${esc(a.loan.rate)}% · ${esc(a.loan.termMonths)}개월</span>${
-      sched
-        ? `<span class="lg-muted">${next ? `다음 납입 ${esc(formatDay(next.date))} ${ctx.won(next.payment)} (원금 ${ctx.won(next.principal)} + 이자 ${ctx.won(next.interest)})` : '상환 완료'} · 완납 ${esc(formatDay(sched.payoffDate, {withYear: true, weekday: false}))} · 총이자 ${ctx.won(sched.totalInterest)}</span>`
-        : ''
-    }</div>`;
+    lines.push(
+      `<span class="lg-muted">${esc(LOAN_METHODS[a.loan.method] || '')}, 연 ${esc(a.loan.rate)}%, ${esc(a.loan.termMonths)}개월</span>`,
+    );
+    if (sched) {
+      lines.push(
+        next
+          ? `<span class="lg-muted">${esc(formatDay(next.date))} 납입 <strong class="lg-num lg-ink">${ctx.won(next.payment)}</strong> (원금 ${ctx.won(next.principal)}, 이자 ${ctx.won(next.interest)})</span>`
+          : '<span class="lg-muted">상환 완료</span>',
+      );
+      lines.push(
+        `<span class="lg-muted">${esc(formatDay(sched.payoffDate, {withYear: true, weekday: false}))} 완납 예정, 총이자 ${ctx.won(sched.totalInterest)}</span>`,
+      );
+    }
   }
+  const flags = [
+    a.archived ? '<span class="lg-tag">보관됨</span>' : '',
+    a.excludeFromReports ? '<span class="lg-tag">리포트 제외</span>' : '',
+  ].join('');
+  const action = (act, label) =>
+    `<button type="button" role="menuitem" data-act="${act}" data-id="${esc(a.id)}">${label}</button>`;
+  const menu = [
+    action('acc-txs', '거래 보기'),
+    action('acc-value', '잔액 조정'),
+    a.kind === 'loan' && a.loan
+      ? action('loan-pay', '납입 기록') + action('loan-table', '상환 일정')
+      : '',
+    action('acc-edit', '수정'),
+    action('acc-archive', a.archived ? '보관 해제' : '보관'),
+  ].join('');
   return `<li class="lg-acc${a.archived ? ' is-archived' : ''}">
-    <div class="lg-acc-main"><strong>${esc(a.name)}</strong><span class="lg-muted">${esc(a.institution || KIND_LABELS[a.kind])}${a.archived ? ' · 보관됨' : ''}${a.excludeFromReports ? ' · 리포트 제외' : ''}</span>${extra}</div>
-    <div class="lg-acc-balance">${isLiability(a.kind) ? `<span class="lg-muted lg-small">갚을 돈</span>${ctx.money(balance)}` : ctx.money(balance, {sign: balance < 0 ? 'auto' : ''})}</div>
-    <div class="lg-acc-actions">
-      <button type="button" class="lg-text-btn" data-act="acc-txs" data-id="${esc(a.id)}">거래</button>
-      <button type="button" class="lg-text-btn" data-act="acc-value" data-id="${esc(a.id)}">잔액 조정</button>
-      ${a.kind === 'loan' && a.loan ? `<button type="button" class="lg-text-btn" data-act="loan-pay" data-id="${esc(a.id)}">납입 기록</button><button type="button" class="lg-text-btn" data-act="loan-table" data-id="${esc(a.id)}">상환 일정</button>` : ''}
-      <button type="button" class="lg-text-btn" data-act="acc-edit" data-id="${esc(a.id)}">수정</button>
-      <button type="button" class="lg-text-btn" data-act="acc-archive" data-id="${esc(a.id)}">${a.archived ? '보관 해제' : '보관'}</button>
-    </div>
+    ${institutionBadge(esc, a)}
+    <div class="lg-acc-main"><strong class="lg-acc-name">${esc(a.name)}</strong><span class="lg-acc-sub">${esc(a.institution || KIND_LABELS[a.kind])}${flags}</span></div>
+    <div class="lg-acc-balance">${ctx.money(balance, {sign: !isLiability(a.kind) && balance < 0 ? 'auto' : ''})}</div>
+    <details class="lg-menu"><summary class="lg-icon-btn lg-menu-btn" aria-label="${esc(a.name)} 메뉴" title="메뉴">${icon('more')}</summary><div class="lg-menu-list" role="menu">${menu}</div></details>
+    ${lines.length ? `<div class="lg-acc-extra">${lines.join('')}</div>` : ''}
   </li>`;
 }
 
@@ -199,19 +223,28 @@ export default {
     const showArchived = ctx.ui.accounts.showArchived;
     const accounts = [...(book.accounts || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
     const archivedCount = accounts.filter(a => a.archived).length;
-    const head = `<div class="lg-toolbar"><div class="lg-stats-inline">${nw ? `<span>총자산 ${ctx.money(nw.assets)}</span><span>총부채 ${ctx.money(nw.liabilities)}</span><span>순자산 <strong>${ctx.money(nw.netWorth, {sign: nw.netWorth < 0 ? 'auto' : ''})}</strong></span>` : ''}</div><span class="lg-spacer"></span>${archivedCount ? `<label class="lg-check"><input type="checkbox" data-change="acc-show-archived"${showArchived ? ' checked' : ''}><span>보관한 계좌 ${archivedCount}개 보기</span></label>` : ''}<button type="button" class="btn btn--primary" data-act="acc-new">${icon('plus')}<span>계좌 추가</span></button></div>`;
+    const tools = `<div class="lg-acc-tools">${archivedCount ? `<label class="lg-check"><input type="checkbox" data-change="acc-show-archived"${showArchived ? ' checked' : ''}><span>보관한 계좌 ${archivedCount}개 보기</span></label>` : ''}<button type="button" class="btn btn--primary" data-act="acc-new">${icon('plus')}<span>계좌 추가</span></button></div>`;
+    const head = `<header class="lg-acc-hero">${
+      nw
+        ? `<div class="lg-acc-net"><span class="lg-stat-label">순자산</span><strong class="lg-hero-num">${ctx.money(nw.netWorth, {sign: nw.netWorth < 0 ? 'auto' : ''})}</strong><span class="lg-acc-net-note">자산 ${ctx.won(nw.assets)} − 부채 ${ctx.won(nw.liabilities)}</span></div>`
+        : ''
+    }${tools}</header>`;
     if (!accounts.length)
       return `${head}<section class="lg-card">${emptyState(esc, {title: '아직 계좌가 없습니다', body: '통장, 카드, 투자, 대출 계좌를 추가하면 순자산이 계산됩니다.'})}</section>`;
-    const groups = [...ASSET_KINDS, ...LIABILITY_KINDS]
-      .map(kind => {
-        const list = accounts.filter(a => a.kind === kind && (showArchived || !a.archived));
-        if (!list.length) return '';
-        const sum = list
-          .filter(a => !a.archived || showArchived)
-          .reduce((s, a) => s + (balances[a.id] || 0), 0);
-        return `<details class="lg-card lg-acc-group" open><summary><h2>${esc(KIND_LABELS[kind])}</h2><span class="lg-muted">${list.length}개</span><span class="lg-spacer"></span>${isLiability(kind) ? '<span class="lg-tag">부채</span> ' : ''}${ctx.money(sum)}</summary><ul class="lg-acc-list">${list.map(a => accountRow(ctx, a, balances[a.id] || 0)).join('')}</ul></details>`;
-      })
-      .join('');
+    const side = (title, kinds, total, empty) => {
+      let count = 0;
+      const groups = kinds
+        .map(kind => {
+          const list = accounts.filter(a => a.kind === kind && (showArchived || !a.archived));
+          if (!list.length) return '';
+          count += list.length;
+          const sum = list.reduce((s, a) => s + (balances[a.id] || 0), 0);
+          return `<details class="lg-acc-group" open><summary><h3>${esc(KIND_LABELS[kind])}</h3><span class="lg-acc-count">${list.length}</span><span class="lg-spacer"></span>${ctx.money(sum, {className: 'lg-acc-sum'})}</summary><ul class="lg-acc-list">${list.map(a => accountRow(ctx, a, balances[a.id] || 0)).join('')}</ul></details>`;
+        })
+        .join('');
+      const id = `lg-acc-${title === '자산' ? 'assets' : 'debts'}`;
+      return `<section class="lg-card lg-acc-side" aria-labelledby="${id}"><div class="lg-acc-side-head"><h2 id="${id}">${title}</h2>${count ? `<span class="lg-acc-count">${count}개 계좌</span>` : ''}<span class="lg-spacer"></span>${total == null ? '' : ctx.money(total, {className: 'lg-acc-total'})}</div>${groups || `<p class="lg-muted lg-small lg-acc-empty">${empty}</p>`}</section>`;
+    };
     const loans = accounts.filter(a => a.kind === 'loan' && a.loan && !a.archived);
     const loanCharts = loans
       .map(a => {
@@ -230,7 +263,8 @@ export default {
         });
       })
       .join('');
-    return `${head}<div class="lg-accounts">${groups}</div>${loanCharts ? `<div class="lg-grid-2">${loanCharts}</div>` : ''}`;
+    // Loan balance charts sit under the debts they belong to.
+    return `${head}<div class="lg-acc-sides"><div class="lg-acc-col">${side('자산', ASSET_KINDS, nw?.assets, '자산 계좌가 없습니다.')}</div><div class="lg-acc-col">${side('부채', LIABILITY_KINDS, nw?.liabilities, '부채가 없습니다.')}${loanCharts}</div></div>`;
   },
   actions: {
     'acc-show-archived': (ctx, el) => {
