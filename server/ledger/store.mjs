@@ -1,32 +1,24 @@
 // Where the ledger lives: Supabase (supabase/ledger.sql) for a signed-in owner, or
 // private/ledger/state.json on the local dev server (access.mode === 'local', like Today).
 // Both stores have the same methods. `revision` is the revision of the whole ledger: every change
-// to the book or to a transaction gives it a new value (SPEC 8장 5번).
+// to the book or to a transaction gives it a new value in the same write (SPEC 8장 5번).
+// Supabase: the owner can only read the tables; every write is one call to a database function
+// that locks the ledger row, so a change and its new revision are committed together.
+// Local: every write is one step of a single queue (read, change, write a temporary file, rename).
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fail, defaultBook} from './validate.mjs';
 
 const PAGE = 1000;
-const CHUNK = 500;
 const ID_CHUNK = 150;
+const SNAPSHOT_TRIES = 3;
 
 const chunks = (list, size) => {
   const out = [];
   for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
   return out;
 };
-
-const toRow = tx => ({
-  id: tx.id,
-  date: tx.date,
-  kind: tx.kind,
-  account_id: tx.accountId,
-  to_account_id: tx.toAccountId || null,
-  amount: tx.amount,
-  data: tx,
-  updated_at: tx.updatedAt,
-});
 
 const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1);
 
@@ -37,60 +29,37 @@ export function supabaseStore({authFetch, bearer, token}) {
       ...options,
       headers: {...bearer(token), ...options.headers},
     });
-    if (response.status === 404 || response.status === 400) {
-      const detail = await response
-        .clone()
-        .json()
-        .catch(() => ({}));
-      if (detail.code === 'PGRST205' || detail.code === '42P01' || detail.code === 'PGRST202')
-        throw fail('가계부 저장소가 아직 준비되지 않았습니다.', 503, 'store_missing');
-    }
-    if (response.status === 409) {
-      const detail = await response
-        .clone()
-        .json()
-        .catch(() => ({}));
-      throw fail(
-        /valuation/.test(detail.message || '')
-          ? '한 계좌에 같은 날짜의 잔액 조정은 하나만 둘 수 있습니다.'
-          : '이미 저장된 내용입니다.',
-        409,
-        'conflict',
-      );
-    }
-    if (!response.ok) throw fail('가계부 저장소에 연결하지 못했습니다.', 503);
-    return response;
+    if (response.ok) return response;
+    const detail = await response
+      .clone()
+      .json()
+      .catch(() => ({}));
+    if (
+      (response.status === 404 || response.status === 400) &&
+      ['PGRST205', '42P01', 'PGRST202', '42883'].includes(detail.code)
+    )
+      throw fail('가계부 저장소가 아직 준비되지 않았습니다.', 503, 'store_missing');
+    if (detail.code === '23505')
+      throw fail('한 계좌에 같은 날짜의 잔액 조정은 하나만 둘 수 있습니다.', 409, 'conflict');
+    if (detail.code === '23503')
+      throw fail('없는 계좌나 카테고리를 가리키는 거래가 있습니다.', 409, 'conflict');
+    if (detail.code === '42501' || response.status === 401 || response.status === 403)
+      throw fail('가계부는 소유자만 바꿀 수 있습니다.', 403);
+    throw fail('가계부 저장소에 연결하지 못했습니다.', 503);
   };
-  const json = {'Content-Type': 'application/json', Prefer: 'return=representation'};
-  const minimal = {'Content-Type': 'application/json', Prefer: 'return=minimal'};
+  const rpc = async (name, args) =>
+    (
+      await call(`/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(args),
+      })
+    ).json();
 
   async function bookRow() {
     return (
       (await (await call('/rest/v1/ledger_book?id=eq.site&select=book,revision')).json())[0] || null
     );
-  }
-  async function bump() {
-    const revision = randomUUID();
-    const stamp = new Date().toISOString();
-    const rows = await (
-      await call('/rest/v1/ledger_book?id=eq.site', {
-        method: 'PATCH',
-        headers: json,
-        body: JSON.stringify({revision, updated_at: stamp}),
-      })
-    ).json();
-    if (rows.length) return revision;
-    try {
-      await call('/rest/v1/ledger_book', {
-        method: 'POST',
-        headers: minimal,
-        body: JSON.stringify({id: 'site', book: defaultBook(), revision, updated_at: stamp}),
-      });
-      return revision;
-    } catch (error) {
-      if (error.code === 'conflict') return bump();
-      throw error;
-    }
   }
   async function getMany(ids) {
     const out = [];
@@ -102,21 +71,35 @@ export function supabaseStore({authFetch, bearer, token}) {
     }
     return out;
   }
+  const write = args => rpc('ledger_write', {p_insert: [], p_update: [], p_delete: [], ...args});
 
   return {
+    /**
+     * The book and every transaction as of one revision. The pages are read between two reads of
+     * the revision; if a write landed in between, it reads again.
+     */
     async load() {
-      const row = await bookRow();
-      const transactions = [];
-      for (let offset = 0; ; offset += PAGE) {
-        const rows = await (
-          await call(
-            `/rest/v1/ledger_transactions?select=data&order=date.asc,id.asc&limit=${PAGE}&offset=${offset}`,
-          )
-        ).json();
-        transactions.push(...rows.map(r => r.data));
-        if (rows.length < PAGE) break;
+      for (let attempt = 0; attempt < SNAPSHOT_TRIES; attempt += 1) {
+        const before = await bookRow();
+        const transactions = [];
+        for (let offset = 0; ; offset += PAGE) {
+          const rows = await (
+            await call(
+              `/rest/v1/ledger_transactions?select=data&order=date.asc,id.asc&limit=${PAGE}&offset=${offset}`,
+            )
+          ).json();
+          transactions.push(...rows.map(r => r.data));
+          if (rows.length < PAGE) break;
+        }
+        const after = await bookRow();
+        if ((before?.revision || null) === (after?.revision || null))
+          return {
+            book: after?.book || defaultBook(),
+            revision: after?.revision || null,
+            transactions,
+          };
       }
-      return {book: row?.book || defaultBook(), revision: row?.revision || null, transactions};
+      throw fail('가계부가 바뀌는 중이라 읽지 못했습니다. 잠시 후 다시 해 주세요.', 503);
     },
     async revision() {
       return (await bookRow())?.revision || null;
@@ -124,30 +107,15 @@ export function supabaseStore({authFetch, bearer, token}) {
     async book() {
       return (await bookRow())?.book || defaultBook();
     },
-    async saveBook(book, expected) {
-      const revision = randomUUID();
-      const stamp = new Date().toISOString();
-      if (!expected) {
-        try {
-          await call('/rest/v1/ledger_book', {
-            method: 'POST',
-            headers: minimal,
-            body: JSON.stringify({id: 'site', book, revision, updated_at: stamp}),
-          });
-          return revision;
-        } catch (error) {
-          if (error.code === 'conflict') return null;
-          throw error;
-        }
-      }
-      const rows = await (
-        await call(`/rest/v1/ledger_book?id=eq.site&revision=eq.${expected}`, {
-          method: 'PATCH',
-          headers: json,
-          body: JSON.stringify({book, revision, updated_at: stamp}),
-        })
-      ).json();
-      return rows.length ? revision : null;
+    /** Saves the book (and the transactions a merge moved) if `expected` is still the revision. */
+    async saveBook(book, expected, moves = []) {
+      return (
+        (await rpc('ledger_save_book', {
+          p_book: book,
+          p_expected: expected || null,
+          p_moves: moves,
+        })) || null
+      );
     },
     async valuations() {
       const rows = await (
@@ -159,72 +127,35 @@ export function supabaseStore({authFetch, bearer, token}) {
     async get(id) {
       return (await getMany([id]))[0] || null;
     },
-    /** Inserts new transactions; ids that already exist are skipped. Returns the inserted ones. */
+    /** Inserts new transactions; ids that already exist are skipped. */
     async insert(items) {
-      const inserted = [];
-      for (const part of chunks(items, CHUNK)) {
-        const rows = await (
-          await call('/rest/v1/ledger_transactions?on_conflict=id&select=data', {
-            method: 'POST',
-            headers: {...json, Prefer: 'resolution=ignore-duplicates,return=representation'},
-            body: JSON.stringify(part.map(toRow)),
-          })
-        ).json();
-        inserted.push(...rows.map(r => r.data));
-      }
-      return {inserted, revision: inserted.length ? await bump() : await this.revision()};
+      const result = await write({p_insert: items});
+      const ids = new Set(result.inserted || []);
+      return {inserted: items.filter(tx => ids.has(tx.id)), revision: result.revision};
     },
     async update(tx) {
-      const rows = await (
-        await call(`/rest/v1/ledger_transactions?id=eq.${tx.id}&select=data`, {
-          method: 'PATCH',
-          headers: json,
-          body: JSON.stringify(toRow(tx)),
-        })
-      ).json();
-      return rows.length ? {item: rows[0].data, revision: await bump()} : null;
+      const result = await write({p_update: [tx]});
+      return result.updated ? {item: tx, revision: result.revision} : null;
     },
     async updateMany(txs) {
-      for (const part of chunks(txs, CHUNK)) {
-        await call('/rest/v1/ledger_transactions?on_conflict=id', {
-          method: 'POST',
-          headers: {...minimal, Prefer: 'resolution=merge-duplicates,return=minimal'},
-          body: JSON.stringify(part.map(toRow)),
-        });
-      }
-      return {count: txs.length, revision: txs.length ? await bump() : await this.revision()};
+      const result = await write({p_update: txs});
+      return {count: result.updated, revision: result.revision};
     },
     async remove(id) {
       return this.removeMany([id]);
     },
     async removeMany(ids) {
-      let count = 0;
-      for (const part of chunks(ids, ID_CHUNK)) {
-        const rows = await (
-          await call(`/rest/v1/ledger_transactions?id=in.(${part.join(',')})&select=id`, {
-            method: 'DELETE',
-            headers: json,
-          })
-        ).json();
-        count += rows.length;
-      }
-      return {count, revision: count ? await bump() : await this.revision()};
+      const result = await write({p_delete: ids});
+      return {count: result.deleted, revision: result.revision};
     },
     async restore(book, transactions, expected) {
-      const revision = randomUUID();
-      const result = await (
-        await call('/rest/v1/rpc/ledger_restore', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({
-            p_book: book,
-            p_transactions: transactions,
-            p_expected: expected || null,
-            p_revision: revision,
-          }),
-        })
-      ).json();
-      return result || null;
+      return (
+        (await rpc('ledger_restore', {
+          p_book: book,
+          p_transactions: transactions,
+          p_expected: expected || null,
+        })) || null
+      );
     },
   };
 }
@@ -252,39 +183,40 @@ export function localStore(file, {seed = () => null} = {}) {
         : {book: null, revision: null, transactions: []};
     }
   };
-  const write = async state => {
+  const save = async state => {
     await mkdir(path.dirname(file), {recursive: true});
-    const {seeded, ...rest} = state;
-    void seeded;
-    await writeFile(file + '.tmp', JSON.stringify(rest), {mode: 0o600});
+    const {book, revision, transactions} = state;
+    await writeFile(file + '.tmp', JSON.stringify({book, revision, transactions}), {mode: 0o600});
     await rename(file + '.tmp', file);
   };
-  // Every change runs in one queue: read, change, write to a temporary file, rename.
+  // Every change is one step of this queue. `fn` returns {value} to keep the file as it is.
   const change = fn => {
     const r = writes.then(async () => {
       const state = await read();
       const out = fn(state);
-      if (out?.unchanged) return out.value;
-      await write(state);
+      if (out && typeof out === 'object' && 'value' in out && out.keep) return out.value;
+      await save(state);
       return out;
     });
     writes = r.catch(() => {});
     return r;
   };
+  const keep = value => ({keep: true, value});
   const bump = state => (state.revision = randomUUID());
   const ensureBook = state => {
     if (!state.book) state.book = defaultBook();
   };
-  const persistSeed = async () => {
-    const state = await read();
-    if (state.seeded) await change(() => ({unchanged: false}));
-    return state.seeded ? read() : state;
+  /** Reads inside the queue, so a read never sees half of a write. */
+  const snapshot = () => {
+    const r = writes.then(read);
+    writes = r.catch(() => {});
+    return r;
   };
 
   return {
     async load() {
-      await writes;
-      const state = await persistSeed();
+      let state = await snapshot();
+      if (state.seeded) state = await change(s => (delete s.seeded, s));
       return {
         book: state.book || defaultBook(),
         revision: state.revision,
@@ -292,32 +224,34 @@ export function localStore(file, {seed = () => null} = {}) {
       };
     },
     async revision() {
-      return (await read()).revision;
+      return (await snapshot()).revision;
     },
     async book() {
-      return (await read()).book || defaultBook();
+      return (await snapshot()).book || defaultBook();
     },
-    saveBook: (book, expected) =>
+    saveBook: (book, expected, moves = []) =>
       change(state => {
-        if ((state.revision ?? null) !== (expected ?? null)) return {unchanged: true, value: null};
+        if ((state.revision ?? null) !== (expected ?? null)) return keep(null);
+        const moved = new Map(moves.map(tx => [tx.id, tx]));
+        state.transactions = state.transactions.map(tx => moved.get(tx.id) || tx);
         state.book = book;
         return bump(state);
       }),
     async valuations() {
-      return (await read()).transactions.filter(tx => tx.kind === 'valuation');
+      return (await snapshot()).transactions.filter(tx => tx.kind === 'valuation');
     },
     async getMany(ids) {
       const wanted = new Set(ids);
-      return (await read()).transactions.filter(tx => wanted.has(tx.id));
+      return (await snapshot()).transactions.filter(tx => wanted.has(tx.id));
     },
     async get(id) {
-      return (await read()).transactions.find(tx => tx.id === id) || null;
+      return (await snapshot()).transactions.find(tx => tx.id === id) || null;
     },
     insert: items =>
       change(state => {
         const have = new Set(state.transactions.map(tx => tx.id));
         const inserted = items.filter(tx => !have.has(tx.id));
-        if (!inserted.length) return {unchanged: true, value: {inserted, revision: state.revision}};
+        if (!inserted.length) return keep({inserted, revision: state.revision});
         ensureBook(state);
         state.transactions.push(...inserted);
         return {inserted, revision: bump(state)};
@@ -325,7 +259,7 @@ export function localStore(file, {seed = () => null} = {}) {
     update: tx =>
       change(state => {
         const index = state.transactions.findIndex(t => t.id === tx.id);
-        if (index < 0) return {unchanged: true, value: null};
+        if (index < 0) return keep(null);
         ensureBook(state);
         state.transactions[index] = tx;
         return {item: tx, revision: bump(state)};
@@ -339,7 +273,7 @@ export function localStore(file, {seed = () => null} = {}) {
           count += 1;
           return next.get(tx.id);
         });
-        if (!count) return {unchanged: true, value: {count, revision: state.revision}};
+        if (!count) return keep({count, revision: state.revision});
         ensureBook(state);
         return {count, revision: bump(state)};
       }),
@@ -352,13 +286,13 @@ export function localStore(file, {seed = () => null} = {}) {
         const before = state.transactions.length;
         state.transactions = state.transactions.filter(tx => !gone.has(tx.id));
         const count = before - state.transactions.length;
-        if (!count) return {unchanged: true, value: {count, revision: state.revision}};
+        if (!count) return keep({count, revision: state.revision});
         ensureBook(state);
         return {count, revision: bump(state)};
       }),
     restore: (book, transactions, expected) =>
       change(state => {
-        if ((state.revision ?? null) !== (expected ?? null)) return {unchanged: true, value: null};
+        if ((state.revision ?? null) !== (expected ?? null)) return keep(null);
         state.book = book;
         state.transactions = transactions;
         return bump(state);

@@ -13,6 +13,8 @@ import {
 } from '../server/ledger/validate.mjs';
 import {supabaseStore} from '../server/ledger/store.mjs';
 import {ledgerSummary, assistantPrompt} from '../server/ledger/assistant.mjs';
+import {pageRoutes} from '../server/page-routes.mjs';
+import {holdings} from '../public/ledger/ledger-core.js';
 import {demoLedger} from '../server/ledger/seed.mjs';
 import {encryptKey} from '../server/paper/core.mjs';
 import {safeLoginDestination} from '../server/policy.mjs';
@@ -390,7 +392,7 @@ test('시드 데이터는 서버 검증을 통과한다', () => {
   const {book, transactions} = demoLedger('2026-12-08');
   const clean = validateBook(book);
   for (const tx of transactions) validateTransaction(tx, {book: clean});
-  validateBackup({book, transactions});
+  validateBackup({format: 'kyohoon-ledger', formatVersion: 1, book, transactions});
 });
 
 test('AI: 집계만 보내고, LLM이 없으면 안내', async t => {
@@ -519,4 +521,225 @@ test('ledgerCsv는 계좌·카테고리 이름을 씀', () => {
     },
   ]);
   assert.match(csv, /2026-12-01,이체,10,월급통장,카드,,,,a b,,/);
+});
+
+test('리뷰 2: 불완전한 백업은 복원하지 않음', async t => {
+  const {call, cleanup} = harness();
+  t.after(cleanup);
+  const revision = await setup(call);
+  const {book, transactions} = demoLedger('2026-12-08');
+  const full = {format: 'kyohoon-ledger', formatVersion: 1, book, transactions, revision};
+  const cases = [
+    {format: 'kyohoon-ledger', formatVersion: 1, book: {}, transactions: [], revision},
+    {book, transactions, revision},
+    {...full, formatVersion: undefined},
+    {...full, transactions: undefined},
+    {...full, book: {...book, accounts: undefined}},
+    {
+      ...full,
+      book: {
+        ...book,
+        bills: [
+          {
+            ...book.bills[0],
+            payments: {
+              [book.bills[0].startDate]: {status: 'paid', amount: 1, transactionId: randomUUID()},
+            },
+          },
+        ],
+      },
+    },
+  ];
+  for (const input of cases) {
+    const r = await call('/api/ledger/restore', 'POST', input);
+    assert.equal(r.status, 400, JSON.stringify(r.value));
+  }
+  assert.equal((await call('/api/ledger')).value.revision, revision, '아무것도 바뀌지 않음');
+  assert.equal((await call('/api/ledger/restore', 'POST', full)).status, 200);
+});
+
+test('리뷰 4: 병합 결과가 충돌하면 아무것도 쓰지 않음', async t => {
+  const {call, cleanup} = harness();
+  t.after(cleanup);
+  await setup(call);
+  await call('/api/ledger/transactions', 'POST', {
+    items: [
+      {date: '2026-12-01', kind: 'valuation', amount: 10, accountId: 'old'},
+      {date: '2026-12-01', kind: 'valuation', amount: 20, accountId: 'bank'},
+    ],
+  });
+  const before = (await call('/api/ledger')).value;
+  const without = sampleBook();
+  without.accounts = without.accounts.filter(a => a.id !== 'old');
+  const r = await call('/api/ledger/book', 'PUT', {
+    book: without,
+    revision: before.revision,
+    merge: {accounts: {old: 'bank'}},
+  });
+  assert.equal(r.status, 400);
+  assert.match(r.value.error, /잔액 조정/);
+  const after = (await call('/api/ledger')).value;
+  assert.equal(after.revision, before.revision);
+  assert.ok(after.book.accounts.some(a => a.id === 'old'));
+});
+
+test('리뷰 5: 같은 날 매수→매도 순서가 저장되고, 매매 금액은 서버 산식', async t => {
+  const {call, cleanup} = harness();
+  t.after(cleanup);
+  const book = sampleBook();
+  book.accounts.push({
+    id: 'broker',
+    name: '증권',
+    kind: 'investment',
+    openingBalance: 0,
+    openingDate: '2026-01-01',
+  });
+  await call('/api/ledger/book', 'PUT', {book, revision: null});
+  const trade = (side, quantity, price, fee, id) => ({
+    id,
+    date: '2026-12-02',
+    kind: 'trade',
+    amount: 1, // 무시되고 산식으로 바뀜
+    accountId: 'broker',
+    trade: {symbol: 'aaa', side, quantity, price, fee},
+  });
+  // 매도의 uuid가 더 작아서 날짜·id 순으로 읽으면 매도가 먼저 온다.
+  const r = await call('/api/ledger/transactions', 'POST', {
+    items: [
+      trade('buy', 3, 1000.4, 10, 'ffffffff-ffff-4fff-bfff-ffffffffffff'),
+      trade('sell', 3, 1200, 15, '00000000-0000-4000-8000-000000000000'),
+    ],
+  });
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+  assert.deepEqual(
+    r.value.items.map(tx => tx.amount),
+    [3011, 3585],
+  );
+  assert.ok(r.value.items[0].seq < r.value.items[1].seq);
+  const loaded = (await call('/api/ledger')).value;
+  assert.equal(loaded.transactions[0].trade.side, 'sell');
+  assert.equal(holdings(loaded.book, loaded.transactions).items.length, 0);
+  const bad = await call('/api/ledger/transactions', 'POST', {
+    items: [trade('sell', 1, 10, 20, randomUUID())],
+  });
+  assert.equal(bad.status, 400);
+});
+
+test('리뷰 6: from 필터 없이 항상 전체 거래', async t => {
+  const {call, cleanup} = harness();
+  t.after(cleanup);
+  await setup(call);
+  await call('/api/ledger/transactions', 'POST', {
+    items: [{date: '2026-01-05', kind: 'income', amount: 10, accountId: 'bank'}],
+  });
+  const r = await call('/api/ledger?from=2026-12-01');
+  assert.equal(r.value.transactions.length, 1);
+});
+
+test('리뷰 7: AI 집계는 스펙 8장 6·17번의 항목만', () => {
+  const {book, transactions} = demoLedger('2026-12-08');
+  const summary = ledgerSummary(book, transactions, '2026-12-08');
+  assert.deepEqual(Object.keys(summary).sort(), [
+    'bills',
+    'budget',
+    'cashflow',
+    'goals',
+    'insights',
+    'month',
+    'monthIncomplete',
+    'netWorth',
+    'recentMonths',
+    'spendingVsNormal',
+    'today',
+  ]);
+  assert.deepEqual(Object.keys(summary.netWorth).sort(), ['assets', 'liabilities', 'netWorth']);
+  for (const goal of summary.goals) {
+    assert.match(goal.goal, /^목표 \d+$/);
+    assert.deepEqual(Object.keys(goal).sort(), ['goal', 'monthlyNeeded', 'pct', 'status']);
+  }
+  for (const item of summary.insights)
+    assert.deepEqual(Object.keys(item).sort(), ['severity', 'type']);
+});
+
+test('리뷰 10: 로그인 서비스 장애는 401이 아니라 5xx', async () => {
+  const outage = async () => {
+    throw Object.assign(new Error('auth down'), {status: 503});
+  };
+  const handle = ledgerRoutes({
+    authorize: outage,
+    clock: () => NOW,
+    body: async () => '',
+    send: (res, status, value) => Object.assign(res, {status, value}),
+  });
+  const res = {};
+  await handle({method: 'GET', headers: {}}, res, new URL('http://x/api/ledger'));
+  assert.equal(res.status, 503);
+  const pages = pageRoutes({
+    authorize: outage,
+    send: () => {},
+    redirect: () => assert.fail('로그인으로 보내면 안 됨'),
+    page: () => assert.fail('페이지를 그리면 안 됨'),
+    environment: {},
+    clock: () => NOW,
+  });
+  await assert.rejects(
+    pages({method: 'GET', headers: {}}, {}, new URL('http://x/personal/ledger')),
+    e => e.status === 503,
+  );
+});
+
+test('리뷰 11: 전각 수식 문자, 앞 공백, LF로 시작하는 셀도 막음', () => {
+  for (const value of ['＝1+1', '＋1', '－1', '＠SUM(A1)', '  =1', '\n=1', '\r=1', '\t=1', '　=1'])
+    assert.ok(csvCell(value).replace(/^"/, '').startsWith("'"), JSON.stringify(value));
+  assert.equal(csvCell('a\nb'), '"a\nb"');
+  assert.equal(csvCell('평범한 메모'), '평범한 메모');
+});
+
+test('리뷰 1·3·4: Supabase 쓰기는 모두 잠금 함수(RPC) 한 번, 테이블 직접 쓰기 없음', async () => {
+  const calls = [];
+  let revision = 'r1';
+  const authFetch = async (p, options = {}) => {
+    const method = options.method || 'GET';
+    calls.push({p, method, body: options.body ? JSON.parse(options.body) : null});
+    if (p.startsWith('/rest/v1/rpc/ledger_write'))
+      return Response.json({
+        revision: 'r2',
+        inserted: [calls.at(-1).body.p_insert[0]?.id].filter(Boolean),
+        updated: 0,
+        deleted: 0,
+      });
+    if (p.startsWith('/rest/v1/rpc/')) return Response.json('r3');
+    if (p.startsWith('/rest/v1/ledger_book')) {
+      const out = Response.json([{book: {version: 1}, revision}]);
+      return out;
+    }
+    return Response.json([]);
+  };
+  const store = supabaseStore({authFetch, bearer: () => ({}), token: 't'});
+  const tx = {id: randomUUID(), date: '2026-12-01', kind: 'expense', amount: 1, accountId: 'bank'};
+  assert.equal((await store.insert([tx])).revision, 'r2');
+  await store.updateMany([tx]);
+  await store.removeMany([tx.id]);
+  assert.equal(await store.saveBook({version: 1}, 'r1', [tx]), 'r3');
+  assert.equal(await store.restore({version: 1}, [tx], 'r1'), 'r3');
+  const writes = calls.filter(c => c.method !== 'GET');
+  assert.ok(
+    writes.every(c => c.p.startsWith('/rest/v1/rpc/')),
+    JSON.stringify(writes.map(c => c.p)),
+  );
+  const save = writes.find(c => c.p.endsWith('ledger_save_book'));
+  assert.deepEqual(save.body.p_moves, [tx]);
+
+  // 조회 중에 revision이 바뀌면 다시 읽는다 (일관된 스냅샷).
+  let reads = 0;
+  const shifting = async p => {
+    if (p.startsWith('/rest/v1/ledger_book')) {
+      reads += 1;
+      return Response.json([{book: {version: 1}, revision: reads === 2 ? 'moved' : 'same'}]);
+    }
+    return Response.json([]);
+  };
+  const data = await supabaseStore({authFetch: shifting, bearer: () => ({}), token: 't'}).load();
+  assert.equal(data.revision, 'same');
+  assert.equal(reads, 4);
 });

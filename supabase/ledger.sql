@@ -1,20 +1,31 @@
 -- Ledger (Personal › 가계부): the owner's household book. Run after calendar.sql
 -- (it adds public.is_site_owner()).
 -- ledger_book          one row: accounts, categories, budgets, bills, goals, prices, rules, settings
---                      (book jsonb). `revision` is the revision of the whole ledger: it changes
---                      when the book or any transaction changes.
+--                      (book jsonb, null until the first save). `revision` is the revision of the
+--                      whole ledger: it changes in the same database transaction as any change to
+--                      the book or to a transaction.
 -- ledger_transactions  one row per transaction. `data` is the whole transaction as the API sends it;
---                      date, kind and the accounts are copied out for indexes.
--- ledger_restore()     replaces the book and every transaction in one database transaction.
+--                      the other columns are copied from it by the write functions, for indexes.
+-- The signed-in owner may only read the tables. Every write goes through the functions below:
+-- each one checks the owner, locks the ledger row, changes the data, checks that transactions
+-- point at accounts and categories in the book and gives the ledger a new revision, all at once.
+--   ledger_save_book(book, expected, moves)  replaces the book (and moves merged transactions)
+--   ledger_write(insert, update, delete)      adds, changes and removes transactions
+--   ledger_restore(book, transactions, expected)  replaces everything with a backup
 -- Until this runs, the ledger page says the store is not ready.
 begin;
 
 create table if not exists public.ledger_book (
   id text primary key default 'site' check (id = 'site'),
-  book jsonb not null check (jsonb_typeof(book) = 'object' and pg_column_size(book) <= 1048576),
-  revision uuid not null,
+  book jsonb check (book is null or (jsonb_typeof(book) = 'object' and pg_column_size(book) <= 1048576)),
+  revision uuid,
   updated_at timestamptz not null default now()
 );
+alter table public.ledger_book alter column book drop not null;
+alter table public.ledger_book alter column revision drop not null;
+-- The row exists from the start, so the very first write can lock it too.
+insert into public.ledger_book (id, book, revision) values ('site', null, null)
+on conflict (id) do nothing;
 
 create table if not exists public.ledger_transactions (
   id uuid primary key,
@@ -39,69 +50,203 @@ create unique index if not exists ledger_transactions_valuation_once
 alter table public.ledger_book enable row level security;
 alter table public.ledger_transactions enable row level security;
 revoke all on public.ledger_book, public.ledger_transactions from anon, authenticated;
-grant select, insert, update on public.ledger_book to authenticated;
-grant select, insert, update, delete on public.ledger_transactions to authenticated;
+grant select on public.ledger_book, public.ledger_transactions to authenticated;
 grant all on public.ledger_book, public.ledger_transactions to service_role;
 
 drop policy if exists ledger_book_owner_only on public.ledger_book;
 create policy ledger_book_owner_only on public.ledger_book
-for all to authenticated
-using ((select public.is_site_owner()))
-with check ((select public.is_site_owner()));
+for select to authenticated
+using ((select public.is_site_owner()));
 
 drop policy if exists ledger_transactions_owner_only on public.ledger_transactions;
 create policy ledger_transactions_owner_only on public.ledger_transactions
-for all to authenticated
-using ((select public.is_site_owner()))
-with check ((select public.is_site_owner()));
+for select to authenticated
+using ((select public.is_site_owner()));
 
--- Replaces the whole ledger with a checked backup. The server validates the backup first; this
--- only checks the owner and the revision, then swaps everything at once. Returns the new revision,
--- or null when someone else changed the ledger since `expected` (the server answers 409).
-create or replace function public.ledger_restore(
-  p_book jsonb,
-  p_transactions jsonb,
-  p_expected uuid,
-  p_revision uuid
-)
-returns uuid language plpgsql security definer set search_path = ''
+-- Checks the owner, makes sure the ledger row exists and locks it until the transaction ends.
+create or replace function public.ledger_lock()
+returns public.ledger_book language plpgsql security definer set search_path = ''
 as $$
 declare
-  current_revision uuid;
+  current_row public.ledger_book;
 begin
   if not (select public.is_site_owner()) then
     raise exception 'not allowed' using errcode = '42501';
   end if;
+  insert into public.ledger_book (id, book, revision) values ('site', null, null)
+  on conflict (id) do nothing;
+  select * into current_row from public.ledger_book where id = 'site' for update;
+  return current_row;
+end;
+$$;
+
+-- Fails when a transaction (all of them, or only `p_ids`) points at an account or a category that
+-- the book does not have.
+create or replace function public.ledger_check_refs(p_book jsonb, p_ids uuid[] default null)
+returns void language plpgsql security definer set search_path = ''
+as $$
+declare
+  account_ids text[] := array(
+    select a->>'id' from jsonb_array_elements(coalesce(p_book->'accounts', '[]'::jsonb)) a
+  );
+  category_ids text[] := array(
+    select c->>'id' from jsonb_array_elements(coalesce(p_book->'categories', '[]'::jsonb)) c
+  );
+begin
+  if exists (
+    select 1 from public.ledger_transactions t
+    where (p_ids is null or t.id = any(p_ids))
+      and (
+        not (t.account_id = any(account_ids))
+        or (t.to_account_id is not null and not (t.to_account_id = any(account_ids)))
+        or (nullif(t.data->>'categoryId', '') is not null
+            and not ((t.data->>'categoryId') = any(category_ids)))
+        or exists (
+          select 1 from jsonb_array_elements(coalesce(t.data->'splits', '[]'::jsonb)) s
+          where nullif(s->>'categoryId', '') is not null
+            and not ((s->>'categoryId') = any(category_ids))
+        )
+      )
+  ) then
+    raise exception 'ledger reference: a transaction points at a missing account or category'
+      using errcode = '23503';
+  end if;
+end;
+$$;
+
+-- Replaces the book when `p_expected` is still the ledger's revision. `p_moves` are transactions
+-- (whole objects) that a merge moved to another account or category; they change in the same
+-- transaction. Returns the new revision, or null when someone else changed the ledger.
+create or replace function public.ledger_save_book(p_book jsonb, p_expected uuid, p_moves jsonb default '[]')
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  current_row public.ledger_book := public.ledger_lock();
+  next_revision uuid := gen_random_uuid();
+begin
+  if jsonb_typeof(p_book) <> 'object' or jsonb_typeof(coalesce(p_moves, '[]'::jsonb)) <> 'array' then
+    raise exception 'invalid book' using errcode = '22023';
+  end if;
+  if current_row.revision is distinct from p_expected then
+    return null;
+  end if;
+  update public.ledger_transactions t
+  set date = (m->>'date')::date,
+      kind = m->>'kind',
+      account_id = m->>'accountId',
+      to_account_id = nullif(m->>'toAccountId', ''),
+      amount = (m->>'amount')::bigint,
+      data = m,
+      updated_at = now()
+  from jsonb_array_elements(coalesce(p_moves, '[]'::jsonb)) m
+  where t.id = (m->>'id')::uuid;
+  update public.ledger_book
+  set book = p_book, revision = next_revision, updated_at = now()
+  where id = 'site';
+  perform public.ledger_check_refs(p_book);
+  return next_revision;
+end;
+$$;
+
+-- Adds (`p_insert`, ids that exist already are skipped), changes (`p_update`, by id) and removes
+-- (`p_delete`) transactions. Returns {revision, inserted: [ids], updated, deleted}.
+create or replace function public.ledger_write(
+  p_insert jsonb default '[]',
+  p_update jsonb default '[]',
+  p_delete uuid[] default '{}'
+)
+returns jsonb language plpgsql security definer set search_path = ''
+as $$
+declare
+  current_row public.ledger_book := public.ledger_lock();
+  inserted uuid[];
+  updated uuid[];
+  deleted_count integer;
+  next_revision uuid := current_row.revision;
+begin
+  if jsonb_typeof(coalesce(p_insert, '[]'::jsonb)) <> 'array'
+     or jsonb_typeof(coalesce(p_update, '[]'::jsonb)) <> 'array' then
+    raise exception 'invalid transactions' using errcode = '22023';
+  end if;
+  with rows as (
+    insert into public.ledger_transactions
+      (id, date, kind, account_id, to_account_id, amount, data, created_at, updated_at)
+    select (t->>'id')::uuid, (t->>'date')::date, t->>'kind', t->>'accountId',
+           nullif(t->>'toAccountId', ''), (t->>'amount')::bigint, t, now(), now()
+    from jsonb_array_elements(coalesce(p_insert, '[]'::jsonb)) t
+    on conflict (id) do nothing
+    returning id
+  )
+  select coalesce(array_agg(id), '{}') into inserted from rows;
+  with rows as (
+    update public.ledger_transactions t
+    set date = (u->>'date')::date,
+        kind = u->>'kind',
+        account_id = u->>'accountId',
+        to_account_id = nullif(u->>'toAccountId', ''),
+        amount = (u->>'amount')::bigint,
+        data = u,
+        updated_at = now()
+    from jsonb_array_elements(coalesce(p_update, '[]'::jsonb)) u
+    where t.id = (u->>'id')::uuid
+    returning t.id
+  )
+  select coalesce(array_agg(id), '{}') into updated from rows;
+  delete from public.ledger_transactions where id = any(coalesce(p_delete, '{}'));
+  get diagnostics deleted_count = row_count;
+  perform public.ledger_check_refs(coalesce(current_row.book, '{}'::jsonb), inserted || updated);
+  if cardinality(inserted) + cardinality(updated) + deleted_count > 0 then
+    next_revision := gen_random_uuid();
+    update public.ledger_book set revision = next_revision, updated_at = now() where id = 'site';
+  end if;
+  return jsonb_build_object(
+    'revision', next_revision,
+    'inserted', to_jsonb(inserted),
+    'updated', cardinality(updated),
+    'deleted', deleted_count
+  );
+end;
+$$;
+
+-- Replaces the whole ledger with a checked backup. The server validates the backup first; this
+-- checks the owner, the revision and the references, then swaps everything at once. Returns the
+-- new revision, or null when someone else changed the ledger since `p_expected` (the server answers 409).
+drop function if exists public.ledger_restore(jsonb, jsonb, uuid, uuid);
+create or replace function public.ledger_restore(p_book jsonb, p_transactions jsonb, p_expected uuid)
+returns uuid language plpgsql security definer set search_path = ''
+as $$
+declare
+  current_row public.ledger_book := public.ledger_lock();
+  next_revision uuid := gen_random_uuid();
+begin
   if jsonb_typeof(p_book) <> 'object' or jsonb_typeof(p_transactions) <> 'array' then
     raise exception 'invalid backup' using errcode = '22023';
   end if;
-  select revision into current_revision from public.ledger_book where id = 'site' for update;
-  if current_revision is distinct from p_expected then
+  if current_row.revision is distinct from p_expected then
     return null;
   end if;
   delete from public.ledger_transactions where true;
   insert into public.ledger_transactions
     (id, date, kind, account_id, to_account_id, amount, data, created_at, updated_at)
-  select
-    (t->>'id')::uuid,
-    (t->>'date')::date,
-    t->>'kind',
-    t->>'accountId',
-    nullif(t->>'toAccountId', ''),
-    (t->>'amount')::bigint,
-    t,
-    now(),
-    now()
+  select (t->>'id')::uuid, (t->>'date')::date, t->>'kind', t->>'accountId',
+         nullif(t->>'toAccountId', ''), (t->>'amount')::bigint, t, now(), now()
   from jsonb_array_elements(p_transactions) as t;
-  insert into public.ledger_book (id, book, revision, updated_at)
-  values ('site', p_book, p_revision, now())
-  on conflict (id) do update set book = excluded.book, revision = excluded.revision,
-    updated_at = excluded.updated_at;
-  return p_revision;
+  update public.ledger_book
+  set book = p_book, revision = next_revision, updated_at = now()
+  where id = 'site';
+  perform public.ledger_check_refs(p_book);
+  return next_revision;
 end;
 $$;
-revoke all on function public.ledger_restore(jsonb, jsonb, uuid, uuid) from public, anon;
-grant execute on function public.ledger_restore(jsonb, jsonb, uuid, uuid) to authenticated, service_role;
+
+revoke all on function public.ledger_lock() from public, anon, authenticated;
+revoke all on function public.ledger_check_refs(jsonb, uuid[]) from public, anon, authenticated;
+revoke all on function public.ledger_save_book(jsonb, uuid, jsonb) from public, anon;
+revoke all on function public.ledger_write(jsonb, jsonb, uuid[]) from public, anon;
+revoke all on function public.ledger_restore(jsonb, jsonb, uuid) from public, anon;
+grant execute on function public.ledger_save_book(jsonb, uuid, jsonb) to authenticated, service_role;
+grant execute on function public.ledger_write(jsonb, jsonb, uuid[]) to authenticated, service_role;
+grant execute on function public.ledger_restore(jsonb, jsonb, uuid) to authenticated, service_role;
 
 commit;
 notify pgrst, 'reload schema';

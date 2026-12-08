@@ -49,10 +49,14 @@ const KIND_LABELS = {
   valuation: '잔액 조정',
 };
 
+// A cell a spreadsheet could read as a formula: it starts (after any spaces) with = + - @ or
+// their full-width forms (＝ ＋ － ＠, which Excel and Sheets also accept), or with a tab, CR or LF.
+const FORMULA_START = /^(?:[\t\r\n]|[ \u3000]*[=+\-@\uFF1D\uFF0B\uFF0D\uFF20])/;
+
 /** A free-text cell: formula-looking text gets a leading ', then RFC 4180 quoting. */
 export function csvCell(value, {free = true} = {}) {
   let out = String(value ?? '');
-  if (free && /^[=+\-@\t\r]/.test(out)) out = "'" + out;
+  if (free && FORMULA_START.test(out)) out = "'" + out;
   return /[",\r\n]/.test(out) || /^\s|\s$/.test(out) ? `"${out.replace(/"/g, '""')}"` : out;
 }
 
@@ -193,7 +197,8 @@ export function ledgerRoutes({
     const p = url.pathname;
     if (p !== '/api/ledger' && !p.startsWith('/api/ledger/')) return false;
     try {
-      const access = await authorize(req, res).catch(() => null);
+      // A sign-in service outage throws (5xx); only a real visitor without a session gets 401.
+      const access = await authorize(req, res);
       if (!access) throw fail('로그인 후 볼 수 있습니다.', 401);
       if (!canManageHomeSettings(access)) throw fail('가계부는 소유자만 볼 수 있습니다.', 403);
       const store =
@@ -224,16 +229,12 @@ export function ledgerRoutes({
           });
           return true;
         }
-        const from = url.searchParams.get('from');
-        const transactions =
-          from && /^\d{4}-\d{2}-\d{2}$/.test(from)
-            ? data.transactions.filter(tx => tx.date >= from)
-            : data.transactions;
+        // Always the whole ledger: balances need every transaction (SPEC 8장 4번).
         send(res, 200, {
           ready: true,
           book: data.book,
           revision: data.revision,
-          transactions,
+          transactions: data.transactions,
           today: today(),
           llm,
         });
@@ -264,10 +265,18 @@ export function ledgerRoutes({
           const next = applyMerge(tx, merge, now);
           if (next) moved.push(next);
         }
-        let revision = await store.saveBook(book, input.revision ?? null);
+        // Check what the merge leads to before anything is written, then write it all at once.
+        if (moved.length) {
+          const movedIds = new Set(moved.map(tx => tx.id));
+          checkValuations(
+            moved,
+            current.transactions.filter(tx => !movedIds.has(tx.id)),
+            '병합하면 한 계좌에 같은 날짜의 잔액 조정이 두 개가 됩니다. 하나를 먼저 지워 주세요.',
+          );
+        }
+        const revision = await store.saveBook(book, input.revision ?? null, moved);
         if (!revision)
           return (send(res, 409, {error: CONFLICT, revision: await store.revision()}), true);
-        if (moved.length) revision = (await store.updateMany(moved)).revision;
         send(res, 200, {revision, moved: moved.length});
         return true;
       }
@@ -296,6 +305,8 @@ export function ledgerRoutes({
           if (seen.has(tx.id)) return; // the same id twice in one request: keep the first
           seen.add(tx.id);
           tx.createdAt = now;
+          // 같은 날 거래의 순서를 저장해 둔다 (매매는 이 순서로 FIFO 처리).
+          if (tx.seq == null) tx.seq = clock() * 1000 + index;
           items.push(tx);
         });
         if (items.some(tx => tx.kind === 'valuation'))

@@ -40,17 +40,31 @@ export function llmSummary(row, environment) {
   };
 }
 
-/** {provider, key, model, effort} for providers.generate. Throws a friendly message when not set up. */
-export function llmCredentials(row, owner, environment, missingMessage) {
+/**
+ * The chosen provider, model and effort, and its saved (still encrypted) key record.
+ * Throws a friendly message when no key is saved. Decrypt later with `withKey`, after the request
+ * itself has been checked, so an input error is reported before a key error (Paper's order).
+ */
+export function llmChoice(row, environment, missingMessage) {
   const config = publicSettings(row, environment);
   const provider = config.provider;
   const record = row?.encrypted_keys?.[provider];
   if (!record)
     throw fail(missingMessage || '설정에서 선택한 제공사의 API 키를 먼저 저장해 주세요.');
+  return {provider, record, model: config.models[provider], effort: config.efforts[provider]};
+}
+
+/** {provider, key, model, effort} for providers.generate. */
+export function withKey(choice, owner, environment) {
   return {
-    provider,
-    key: decryptKey(record, owner, provider, environment),
-    model: config.models[provider],
-    effort: config.efforts[provider],
+    provider: choice.provider,
+    key: decryptKey(choice.record, owner, choice.provider, environment),
+    model: choice.model,
+    effort: choice.effort,
   };
+}
+
+/** llmChoice and withKey at once, for callers with nothing else to check first. */
+export function llmCredentials(row, owner, environment, missingMessage) {
+  return withKey(llmChoice(row, environment, missingMessage), owner, environment);
 }

@@ -15,6 +15,17 @@ export const MAX_BOOK_BYTES = 1024 * 1024;
 export const MAX_ITEMS = 2000;
 export const MAX_BULK = 5000;
 export const MAX_RESTORE_TRANSACTIONS = 100000;
+const BACKUP_BOOK_FIELDS = [
+  'version',
+  'accounts',
+  'categories',
+  'budgets',
+  'bills',
+  'goals',
+  'prices',
+  'rules',
+  'settings',
+];
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 const ACCOUNT_KINDS = [...ASSET_KINDS, ...LIABILITY_KINDS];
@@ -389,7 +400,7 @@ export function validateTransaction(input, {book = null, now = new Date().toISOS
   const kind = oneOf(input.kind, TX_KINDS, '거래 종류');
   const txId = input.id == null ? randomUUID() : input.id;
   if (typeof txId !== 'string' || !UUID.test(txId)) throw fail('거래 id를 확인해 주세요.');
-  const value = amount(input.amount);
+  const value = kind === 'trade' ? tradeAmount(input.trade) : amount(input.amount);
   const accountId = id(input.accountId, '계좌');
   let toAccountId = null;
   if (kind === 'transfer') {
@@ -424,6 +435,7 @@ export function validateTransaction(input, {book = null, now = new Date().toISOS
       price: number(t.price, '가격', {max: MAX_AMOUNT}),
       fee: number(t.fee ?? 0, '수수료', {max: MAX_AMOUNT}),
     };
+    if (trade.side === 'dividend') trade.fee = 0;
   }
   if (book) {
     const accounts = new Set((book.accounts || []).map(a => a.id));
@@ -452,9 +464,32 @@ export function validateTransaction(input, {book = null, now = new Date().toISOS
     excluded: bool(input.excluded, '리포트 제외 여부'),
     locked: bool(input.locked, '잠금 여부'),
     source: oneOf(input.source ?? 'manual', SOURCES, '입력 경로'),
+    seq: (() => {
+      if (input.seq == null) return null;
+      if (!Number.isSafeInteger(input.seq) || input.seq < 0)
+        throw fail('거래 순서를 확인해 주세요.');
+      return input.seq;
+    })(),
     createdAt: stamp,
     updatedAt: now,
   };
+}
+
+/**
+ * 매매 금액 (SPEC 8장 12번): 매수 = 수량×가격+수수료, 매도 = 수량×가격−수수료,
+ * 배당 = 수량×1주당 배당금. 원 단위로 반올림하고 클라이언트가 보낸 amount 대신 쓴다.
+ */
+export function tradeAmount(t) {
+  if (!isObject(t)) throw fail('매매 내용을 확인해 주세요.');
+  const quantity = number(t.quantity, '수량', {max: 1e12});
+  const price = number(t.price, '가격', {max: MAX_AMOUNT});
+  const fee = t.side === 'dividend' ? 0 : number(t.fee ?? 0, '수수료', {max: MAX_AMOUNT});
+  const gross = quantity * price;
+  const total = Math.round(
+    t.side === 'buy' ? gross + fee : t.side === 'sell' ? gross - fee : gross,
+  );
+  if (total < 0) throw fail('매도 수수료가 매도 금액보다 큽니다.');
+  return amount(total, '매매 금액');
 }
 
 /** Fields a PATCH may change. id, createdAt and updatedAt are the server's. */
@@ -474,6 +509,7 @@ const PATCHABLE = [
   'excluded',
   'locked',
   'source',
+  'seq',
 ];
 /** Fields the bulk edit may change. */
 export const BULK_PATCHABLE = ['categoryId', 'tags', 'excluded', 'locked', 'merchant', 'memo'];
@@ -490,15 +526,18 @@ export function patchFields(input, allowed = PATCHABLE) {
 }
 
 /** Valuations: one per account and date (SPEC 8장 3번). `existing` are stored transactions. */
-export function checkValuations(items, existing = []) {
+export function checkValuations(
+  items,
+  existing = [],
+  message = '한 계좌에 같은 날짜의 잔액 조정은 하나만 둘 수 있습니다.',
+) {
   const keys = new Map();
   for (const tx of existing)
     if (tx.kind === 'valuation') keys.set(`${tx.accountId}|${tx.date}`, tx.id);
   for (const tx of items) {
     if (tx.kind !== 'valuation') continue;
     const key = `${tx.accountId}|${tx.date}`;
-    if (keys.has(key) && keys.get(key) !== tx.id)
-      throw fail('한 계좌에 같은 날짜의 잔액 조정은 하나만 둘 수 있습니다.');
+    if (keys.has(key) && keys.get(key) !== tx.id) throw fail(message);
     keys.set(key, tx.id);
   }
 }
@@ -506,11 +545,14 @@ export function checkValuations(items, existing = []) {
 /** A backup file: {format, formatVersion, book, transactions}. Checks schema, duplicate ids and references. */
 export function validateBackup(input) {
   if (!isObject(input)) throw fail('백업 파일을 확인해 주세요.');
-  if (input.format != null && input.format !== 'kyohoon-ledger')
-    throw fail('kyohoon.app 가계부 백업 파일이 아닙니다.');
-  if (input.formatVersion != null && input.formatVersion !== 1)
-    throw fail('지원하지 않는 백업 버전입니다.');
-  if (Buffer.byteLength(JSON.stringify(input.book ?? null)) > MAX_BOOK_BYTES)
+  if (input.format !== 'kyohoon-ledger') throw fail('kyohoon.app 가계부 백업 파일이 아닙니다.');
+  if (input.formatVersion !== 1) throw fail('지원하지 않는 백업 버전입니다.');
+  if (!isObject(input.book)) throw fail('백업에 가계부 설정이 없습니다.');
+  for (const key of BACKUP_BOOK_FIELDS)
+    if (!(key in input.book)) throw fail(`백업의 가계부 설정에 ${key}가 없습니다.`);
+  if (input.book.version !== 1) throw fail('지원하지 않는 가계부 버전입니다.');
+  if (!Array.isArray(input.transactions)) throw fail('백업에 거래 목록이 없습니다.');
+  if (Buffer.byteLength(JSON.stringify(input.book)) > MAX_BOOK_BYTES)
     throw fail('가계부 설정이 1MB를 넘습니다.', 413);
   const book = validateBook(input.book);
   const raw = list(input.transactions, MAX_RESTORE_TRANSACTIONS, '거래');
@@ -528,8 +570,16 @@ export function validateBackup(input) {
     }
     if (seen.has(clean.id)) throw fail('백업에 같은 id의 거래가 두 번 있습니다.');
     seen.add(clean.id);
+    // 같은 날 매매의 순서: 순서가 없던 거래는 백업 안의 순서를 따른다.
+    if (clean.seq == null) clean.seq = index;
     return clean;
   });
   checkValuations(transactions);
+  for (const bill of book.bills) {
+    for (const payment of Object.values(bill.payments)) {
+      if (payment.transactionId && !seen.has(payment.transactionId))
+        throw fail(`청구서 '${bill.name}'의 납부 기록이 백업에 없는 거래를 가리킵니다.`);
+    }
+  }
   return {book, transactions};
 }
