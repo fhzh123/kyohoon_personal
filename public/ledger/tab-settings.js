@@ -27,7 +27,9 @@ const ACTIONS = {
   tag: '태그 추가',
   exclude: '리포트 제외',
 };
-const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+// The server refuses restore and preview bodies over 4,400,000 bytes (final review C).
+export const MAX_BACKUP_BYTES = 4_400_000;
+const BACKUP_LIMIT_TEXT = '백업 파일은 4,400,000바이트(약 4.4MB)까지 복원할 수 있습니다.';
 
 /** Rule editor rows -> {rule} or {error}. */
 export function validateRule(v, conditions, actions, existing = null) {
@@ -233,7 +235,7 @@ function dataCard(ctx) {
         )
         .join(
           '',
-        )}</tbody></table>${pending.unlinked ? `<p class="lg-small">연결이 끊긴 납부 기록 ${pending.unlinked.toLocaleString('ko-KR')}건은 납부 상태만 남깁니다.</p>` : ''}<p class="lg-warn-text">지금 가계부의 모든 내용이 백업 내용으로 바뀝니다. 되돌리려면 먼저 지금 상태를 백업해 두세요.</p><div class="lg-row-actions"><button type="button" class="btn btn--secondary" data-act="restore-cancel">취소</button><button type="button" class="btn btn--primary lg-danger-fill" data-act="restore-confirm">복원 확정</button></div></div>`
+        )}</tbody></table>${pending.unlinked ? `<p class="lg-small">연결이 끊긴 납부 기록 ${pending.unlinked.toLocaleString('ko-KR')}건은 납부 상태만 남깁니다.</p>` : ''}<p class="lg-warn-text">지금 가계부의 모든 내용이 백업 내용으로 바뀝니다. 되돌리려면 먼저 지금 상태를 백업해 두세요.</p><div class="lg-row-actions"><button type="button" class="btn btn--secondary" data-act="restore-cancel">취소</button>${pending.blocked ? '<p class="lg-error" role="alert">미리보기 응답에 revision이 없어 복원을 확정할 수 없습니다. 파일을 다시 골라 주세요.</p>' : ''}<button type="button" class="btn btn--primary lg-danger-fill" data-act="restore-confirm"${pending.blocked ? ' disabled' : ''}>복원 확정</button></div></div>`
     : '';
   return card({
     title: '백업·복원·내보내기',
@@ -247,6 +249,8 @@ function dataCard(ctx) {
  * The restore request, built from the fields the server takes and nothing else, so a dryRun or
  * any other key in the uploaded file never reaches the confirm.
  */
+const byteLength = text => new TextEncoder().encode(text).length;
+
 export function restoreBody(data, revision, {dryRun = false} = {}) {
   const body = {
     format: data.format,
@@ -436,8 +440,7 @@ export default {
       const file = el.files?.[0];
       el.value = '';
       if (!file) return;
-      if (file.size > MAX_BACKUP_BYTES)
-        return ctx.toast('백업 파일이 너무 큽니다 (20MB까지).', {error: true});
+      if (file.size > MAX_BACKUP_BYTES) return ctx.toast(BACKUP_LIMIT_TEXT, {error: true});
       let data;
       try {
         data = JSON.parse(await file.text());
@@ -447,6 +450,12 @@ export default {
       const result = inspectBackup(data);
       if (result.error) return ctx.toast(result.error, {error: true});
       // The server checks the backup first (schema, ids, references, size) and says what it holds.
+      // What is sent, not the file, is what the server measures.
+      if (
+        byteLength(JSON.stringify(restoreBody(data, ctx.revision, {dryRun: true}))) >
+        MAX_BACKUP_BYTES
+      )
+        return ctx.toast(BACKUP_LIMIT_TEXT, {error: true});
       // The server checks the backup first (schema, ids, references, size) and says what it holds.
       const dry = await ctx.api('/api/ledger/restore', {
         method: 'POST',
@@ -457,8 +466,10 @@ export default {
       ctx.ui.settings.restore = {
         ...result,
         data,
-        // The confirm is sent with the revision this preview was made against, never a newer one.
-        revision: typeof dry.revision === 'string' ? dry.revision : ctx.revision,
+        // The confirm is sent with the revision this preview was made against, never a newer one;
+        // null (an empty ledger) is kept as null. No revision field at all: no confirm.
+        revision: dry && 'revision' in dry ? dry.revision : undefined,
+        blocked: !dry || !('revision' in dry),
         counts: {
           ...result.counts,
           accounts: pv.accounts ?? result.counts.accounts,
@@ -489,6 +500,10 @@ export default {
     'restore-confirm': async (ctx, el) => {
       const pending = ctx.ui.settings.restore;
       if (!pending || el.disabled) return;
+      if (pending.blocked || pending.revision === undefined)
+        throw new Error(
+          '미리보기에서 지금 가계부의 revision을 받지 못해 복원할 수 없습니다. 다시 시도해 주세요.',
+        );
       el.disabled = true;
       let result;
       try {

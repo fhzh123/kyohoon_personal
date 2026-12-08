@@ -343,9 +343,14 @@ export function mountLedger(
       }).then(result => ({next, result}));
     };
     const job = queue.then(async () => {
+      // Final review A2: the book this change was made to, and its revision, are fixed here. A
+      // reload that lands while the request is out replaces ctx.book, so the 409 check compares
+      // the server's book with this original, not with whatever is on screen by then.
+      const base = ctx.book;
+      const baseRevision = ctx.bookRevision;
       let done;
       try {
-        done = await put(ctx.book, ctx.bookRevision);
+        done = await put(base, baseRevision);
       } catch (error) {
         if (error.status !== 409) throw error;
         // Someone wrote since this book was read. Read everything again; if only transactions
@@ -353,7 +358,7 @@ export function mountLedger(
         // to, so it is safe to apply it once more. If the book itself changed, show the new one
         // and let the person look before saving again.
         const fresh = await fetchJson('/api/ledger', {error: '가계부를 다시 불러오지 못했습니다.'});
-        const sameBook = fresh.ready && stable(fresh.book) === stable(ctx.book);
+        const sameBook = fresh.ready && stable(fresh.book) === stable(base);
         adopt(fresh);
         calc.setData(ctx.book, ctx.txs);
         if (!sameBook) {

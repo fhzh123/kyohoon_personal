@@ -59,12 +59,86 @@ export function providerInfo(llm) {
 }
 
 // Only when the ledger answer had no llm: ask the settings API once.
+// Final review A7: what an AI answer may contain, applied by DOMPurify in its own inert
+// document before anything reaches this page. No images, media, SVG, frames or forms; links only
+// to http(s) and mailto.
+const AI_TAGS = [
+  'p',
+  'br',
+  'hr',
+  'strong',
+  'em',
+  'b',
+  'i',
+  'del',
+  's',
+  'code',
+  'pre',
+  'blockquote',
+  'ul',
+  'ol',
+  'li',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'table',
+  'thead',
+  'tbody',
+  'tr',
+  'th',
+  'td',
+  'a',
+];
+const AI_ATTRS = ['href', 'title', 'align', 'colspan', 'rowspan', 'start'];
+const AI_DROP_WITH_CONTENT = [
+  'img',
+  'picture',
+  'video',
+  'audio',
+  'source',
+  'track',
+  'svg',
+  'math',
+  'iframe',
+  'object',
+  'embed',
+  'canvas',
+  'form',
+  'style',
+  'script',
+  'template',
+];
+
+/** Markdown -> a fragment for this document, through the AI allow-list. */
+export function createAiRenderer(markdownit, DOMPurify, doc) {
+  const md = markdownit({html: false, linkify: true, breaks: true});
+  const config = {
+    ALLOWED_TAGS: AI_TAGS,
+    ALLOWED_ATTR: AI_ATTRS,
+    ALLOW_DATA_ATTR: false,
+    ALLOWED_URI_REGEXP: /^(?:https?:|mailto:)/i,
+    FORBID_CONTENTS: AI_DROP_WITH_CONTENT,
+    KEEP_CONTENT: true,
+    RETURN_DOM_FRAGMENT: true,
+  };
+  return text => {
+    const fragment = DOMPurify.sanitize(md.render(String(text || '')), config);
+    scrubAnswer(fragment);
+    return doc.importNode(fragment, true);
+  };
+}
+
 async function loadProvider(ctx) {
   const ui = ctx.ui.ai;
   if (ctx.llm || ui.fallbackLoaded || ui.providerLoading) return;
   ui.providerLoading = true;
   try {
     ctx.llm = await latestLlm(ctx);
+  } catch {
+    // The notice then names no provider; sending still checks again first.
   } finally {
     ui.providerLoading = false;
     ui.fallbackLoaded = true;
@@ -72,35 +146,45 @@ async function loadProvider(ctx) {
   }
 }
 
+/** The provider as the settings API says now. Throws when it cannot be read. */
 async function latestLlm(ctx) {
-  try {
-    const r = await ctx.api('/api/settings/llm', {error: 'LLM 설정을 읽지 못했습니다.'});
-    const p = r.settings?.provider;
-    if (!p) return ctx.llm;
-    return {
-      provider: p,
-      model: r.settings?.models?.[p] || '',
-      configured: Boolean(r.settings?.keys?.[p]?.configured),
-    };
-  } catch {
-    return ctx.llm;
-  }
+  const r = await ctx.api('/api/settings/llm', {error: 'LLM 설정을 읽지 못했습니다.'});
+  const p = r?.settings?.provider;
+  if (!p) throw new Error('LLM 설정에 제공사가 없습니다.');
+  return {
+    provider: p,
+    model: r.settings?.models?.[p] || '',
+    configured: Boolean(r.settings?.keys?.[p]?.configured),
+  };
 }
 
 /**
- * Review 8: right before sending, check the provider is still the one the notice named. If it
- * changed, the notice is redrawn and nothing is sent until the person sends again.
+ * Review 8 / final A8: right before sending, read the provider again. It must be the one the
+ * notice named; if it changed, the notice is redrawn and nothing is sent until the person sends
+ * again. If it cannot be read, nothing is sent either. Answers the confirmed {provider, model},
+ * which go with the request so the server can refuse when its setting moved on in between.
  */
-async function providerStillShown(ctx) {
-  const latest = await latestLlm(ctx);
+async function confirmProvider(ctx) {
+  let latest;
+  try {
+    latest = await latestLlm(ctx);
+  } catch {
+    ctx.toast('AI 설정을 확인하지 못해 보내지 않았습니다. 잠시 뒤 다시 시도해 주세요.', {
+      error: true,
+    });
+    return null;
+  }
   const now = providerInfo(latest);
-  if (!now || now.key === ctx.ui.ai.shownKey) return true;
+  if (now.key !== ctx.ui.ai.shownKey) {
+    ctx.llm = latest;
+    ctx.render();
+    ctx.toast(`AI 제공사가 ${now.name}(으)로 바뀌었습니다. 위 안내를 확인한 뒤 다시 보내 주세요.`, {
+      error: true,
+    });
+    return null;
+  }
   ctx.llm = latest;
-  ctx.render();
-  ctx.toast(`AI 제공사가 ${now.name}(으)로 바뀌었습니다. 위 안내를 확인한 뒤 다시 보내 주세요.`, {
-    error: true,
-  });
-  return false;
+  return {confirmedProvider: latest.provider, confirmedModel: latest.model};
 }
 
 function notice(ctx) {
@@ -191,7 +275,8 @@ export default {
       ui.reportMonth = form.elements.month.value;
       if (ui.reportBusy) return;
       ui.reportBusy = true;
-      if (!(await providerStillShown(ctx))) {
+      const confirmed = await confirmProvider(ctx);
+      if (!confirmed) {
         ui.reportBusy = false;
         return ctx.render();
       }
@@ -199,7 +284,7 @@ export default {
       try {
         const r = await ctx.api('/api/ledger/report', {
           method: 'POST',
-          body: {month: ui.reportMonth},
+          body: {month: ui.reportMonth, ...confirmed},
           error: '리포트를 만들지 못했습니다.',
         });
         ui.report = r.markdown || '';
@@ -220,7 +305,8 @@ async function ask(ctx, text) {
     .slice(0, TEXT_LIMIT);
   if (!question || ui.busy) return;
   ui.busy = true;
-  if (!(await providerStillShown(ctx))) {
+  const confirmed = await confirmProvider(ctx);
+  if (!confirmed) {
     ui.busy = false;
     ctx.render();
     const box = ctx.root.querySelector('#lg-ai-q');
@@ -234,7 +320,7 @@ async function ask(ctx, text) {
   try {
     const r = await ctx.api('/api/ledger/assistant', {
       method: 'POST',
-      body: {question, history},
+      body: {question, history, ...confirmed},
       error: '답을 받지 못했습니다.',
     });
     ui.history.push({role: 'assistant', text: r.answer || '(빈 답)'});

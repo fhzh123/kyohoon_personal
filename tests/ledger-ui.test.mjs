@@ -11,10 +11,10 @@ import {
   sortTransactions,
 } from '../public/ledger/tab-transactions.js';
 import {TAB_LABELS} from '../public/ledger/tabs.js';
-import {inspectBackup, restoreBody} from '../public/ledger/tab-settings.js';
+import {inspectBackup, restoreBody, MAX_BACKUP_BYTES} from '../public/ledger/tab-settings.js';
 import {bar, money} from '../public/ledger/ui.js';
 import {safeUrl} from '../public/ledger/tab-bills.js';
-import {scrubAnswer, providerInfo} from '../public/ledger/tab-ai.js';
+import {scrubAnswer, providerInfo, createAiRenderer} from '../public/ledger/tab-ai.js';
 import {readFileSync} from 'node:fs';
 import {ledgerPage} from '../views/ledger.mjs';
 import {personalPage, accessDeniedPage} from '../views/pages.mjs';
@@ -560,11 +560,11 @@ function backupFile() {
     transactions: [tx('r1', {})],
   };
 }
-async function restoreFlow(handle) {
+async function restoreFlow(handle, file = backupFile()) {
   const ui = await mount({handle});
   ui.root.querySelector('#lg-tab-settings').click();
   const input = ui.root.querySelector('[data-change="restore-file"]');
-  const data = JSON.stringify(backupFile());
+  const data = JSON.stringify(file);
   Object.defineProperty(input, 'files', {
     value: [{name: 'backup.json', size: data.length, text: async () => data}],
     configurable: true,
@@ -866,4 +866,136 @@ test('review 11: focus comes back to an id-less button after a redraw, and the c
 test('classifier training passes the book threshold to the core', () => {
   const src = readFileSync(new URL('../public/ledger/state.js', import.meta.url), 'utf8');
   assert.match(src, /threshold: book\?\.settings\?\.classifier\?\.threshold \?\? 0\.7/);
+});
+
+/* ---------------------------------------------------------------- final review */
+
+test("final A2: a reload during the save does not hide another window's change", async () => {
+  const theirs = smallBook();
+  theirs.accounts[0].name = '다른 창에서 바꾼 이름';
+  let loads = 0;
+  let ui;
+  const puts = [];
+  ui = await mount({
+    handle: async ({url, body}) => {
+      if (url === '/api/ledger' && ++loads > 1)
+        return {
+          ready: true,
+          book: theirs,
+          revision: '00000000-0000-4000-8000-000000000009',
+          transactions: [],
+          today: TODAY,
+          llm: null,
+        };
+      if (url === '/api/ledger/book') {
+        puts.push(body);
+        // Another reload lands while this request is out, then the server answers 409.
+        await ui.app.ctx.reload();
+        throw Object.assign(new Error('충돌'), {status: 409});
+      }
+      return undefined;
+    },
+  });
+  await assert.rejects(
+    ui.app.ctx.saveBook(b => (b.accounts[0].name = '오래된 폼 값')),
+    /다른 창/,
+  );
+  assert.equal(puts.length, 1, 'not sent again over their change');
+  assert.equal(ui.app.ctx.book.accounts[0].name, '다른 창에서 바꾼 이름');
+});
+
+test('final A3: a null preview revision is sent as null, and a missing one blocks the confirm', async () => {
+  const empty = await restoreFlow(({url, body}) => {
+    if (url !== '/api/ledger/restore') return undefined;
+    return body.dryRun
+      ? {preview: {accounts: 2, transactions: 1}, revision: null}
+      : {revision: '00000000-0000-4000-8000-0000000000bb', transactions: 1};
+  });
+  empty.app.ctx.revision = '00000000-0000-4000-8000-0000000000cc';
+  empty.root.querySelector('[data-act="restore-confirm"]').click();
+  for (let i = 0; i < 6; i++) await tick();
+  const sent = empty.calls.filter(c => c.url === '/api/ledger/restore')[1];
+  assert.equal(sent.body.revision, null);
+
+  const missing = await restoreFlow(({url, body}) =>
+    url === '/api/ledger/restore' && body.dryRun
+      ? {preview: {accounts: 2, transactions: 1}}
+      : undefined,
+  );
+  const button = missing.root.querySelector('[data-act="restore-confirm"]');
+  assert.equal(button.disabled, true);
+  assert.match(missing.root.querySelector('.lg-restore').textContent, /revision이 없어/);
+  assert.equal(missing.calls.filter(c => c.url === '/api/ledger/restore').length, 1);
+});
+
+test('final A8: no send when the settings cannot be read, and the request names what was confirmed', async () => {
+  let down = true;
+  const ui = await mount({
+    llm: {provider: 'openai', model: 'gpt', configured: true},
+    handle: ({url}) => {
+      if (url === '/api/settings/llm') {
+        if (down) throw Object.assign(new Error('down'), {status: 503});
+        return {
+          settings: {
+            provider: 'openai',
+            models: {openai: 'gpt'},
+            keys: {openai: {configured: true}},
+          },
+        };
+      }
+      if (url === '/api/ledger/assistant' || url === '/api/ledger/report')
+        return {answer: '답', markdown: '# 리포트'};
+      return undefined;
+    },
+  });
+  ui.root.querySelector('#lg-tab-ai').click();
+  const ask = () => {
+    const form = ui.root.querySelector('[data-form="ai-ask"]');
+    form.elements.question.value = '식비?';
+    submit(ui.window, form);
+  };
+  ask();
+  for (let i = 0; i < 6; i++) await tick();
+  assert.ok(!ui.calls.some(c => c.url === '/api/ledger/assistant'), 'not sent');
+  down = false;
+  ask();
+  for (let i = 0; i < 6; i++) await tick();
+  const sent = ui.calls.find(c => c.url === '/api/ledger/assistant');
+  assert.equal(sent.body.confirmedProvider, 'openai');
+  assert.equal(sent.body.confirmedModel, 'gpt');
+  submit(ui.window, ui.root.querySelector('[data-form="ai-report"]'));
+  for (let i = 0; i < 6; i++) await tick();
+  assert.equal(ui.calls.find(c => c.url === '/api/ledger/report').body.confirmedProvider, 'openai');
+});
+
+test('final A7: the AI renderer keeps text and links, and drops images, media and SVG before the page sees them', () => {
+  const dom = new JSDOM('<!doctype html><body></body>', {runScripts: 'outside-only'});
+  for (const f of ['markdown-it-14.3.3.min.js', 'purify-3.4.17.min.js'])
+    dom.window.eval(readFileSync(new URL(`../public/vendor/${f}`, import.meta.url), 'utf8'));
+  const render = createAiRenderer(dom.window.markdownit, dom.window.DOMPurify, dom.window.document);
+  const out = dom.window.document.createElement('div');
+  out.appendChild(
+    render(
+      '## 요약\n\n**식비**가 늘었습니다. ![추적](https://evil.example/t.png)\n\n[자세히](https://example.com) [나쁜](javascript:alert(1))\n\n<svg><text>x</text></svg> <video src="v.mp4"></video> <img src=x onerror=alert(1)>',
+    ),
+  );
+  assert.equal(out.querySelector('img, video, audio, svg, iframe, source'), null);
+  assert.equal(out.querySelector('h2').textContent, '요약');
+  assert.equal(out.querySelector('strong').textContent, '식비');
+  const links = [...out.querySelectorAll('a')];
+  assert.deepEqual(
+    links.map(a => a.getAttribute('href')),
+    ['https://example.com'],
+  );
+  assert.ok(links.every(a => a.getAttribute('rel').includes('noopener')));
+  assert.equal(out.querySelector('[onerror], [data-act]'), null);
+});
+
+test('final C: restore checks the server limit of 4,400,000 bytes before sending', async () => {
+  assert.equal(MAX_BACKUP_BYTES, 4_400_000);
+  const big = backupFile();
+  big.transactions = Array.from({length: 1}, () => tx('big', {memo: '가'.repeat(1_500_000)}));
+  const ui = await restoreFlow(() => undefined, big);
+  assert.equal(ui.calls.filter(c => c.url === '/api/ledger/restore').length, 0);
+  assert.match(ui.doc.body.textContent, /4,400,000바이트/);
 });
