@@ -19,6 +19,7 @@ import {travelPage} from '../views/travel.mjs';
 import {galleryPage} from '../views/gallery.mjs';
 import {calendarPage} from '../views/calendar.mjs';
 import {todayPage} from '../views/today.mjs';
+import {ledgerPage} from '../views/ledger.mjs';
 
 const DAY = 86_400_000;
 
@@ -100,9 +101,6 @@ export function pageRoutes({
       const access = await authorize(req, res);
       if (!access) return redirect(res, '/login?next=%2Fpersonal%2Fledger');
       if (!canManageHomeSettings(access)) return denied(req, res, access, 'ledger');
-      // views/ledger.mjs comes from the front-end branch; it is loaded here so the rest of the site
-      // keeps working until it is merged.
-      const {ledgerPage} = await import('../views/ledger.mjs');
       return page(req, res, 200, () => ledgerPage(access));
     },
 

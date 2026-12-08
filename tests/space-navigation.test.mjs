@@ -278,7 +278,13 @@ test('space dropdowns list the same pages for every visitor, signed in or not', 
       '/work/council',
     ],
     '/paper': ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'],
-    '/personal': ['/personal/travel', '/personal/gallery', '/personal/markdown', '/resume'],
+    '/personal': [
+      '/personal/travel',
+      '/personal/gallery',
+      '/personal/markdown',
+      '/personal/ledger',
+      '/resume',
+    ],
   };
   // Pages that need an account ask for a sign-in when opened; the menu hides nothing.
   assert.deepEqual(menus(personalPage(owner)), {'/today': [], '/calendar': [], ...all});
