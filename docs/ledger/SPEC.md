@@ -231,3 +231,11 @@ Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문�
     - 지난 `due` 회차는 overdue, 단 autopay면 paid로 봄. paused 청구서는 납부 기록이 있는 회차만. 예산 80% 이상 warn. insights의 `link`는 탭 해시(`#overview` 등).
     - 과거 날짜의 투자 평가도 현재 `prices` 사용 (시세 이력 없음).
 15. **예산 이월은 남은 금액(양수)만 넘김.** 초과분(음수)은 다음 달에서 빼지 않음 (Sure와 같음).
+16. **API 응답 모양 확정** (백엔드 b7958b8 기준, 4장 표보다 우선).
+    - 거래를 바꾸는 응답은 모두 원장 `revision`을 함께 줌: `POST transactions` → `{items, skipped, revision}`, `PATCH` → `{item, revision}`, `DELETE` → `{ok, revision}`, `bulk` → `{count, revision}`. 프론트는 항상 최신 revision을 들고 있다가 `PUT book`에 씀.
+    - `GET /api/ledger` → `{ready, book, revision, transactions, today, llm: {provider, model, configured}}`. `ready:false`면 `book:null`.
+    - `PUT /api/ledger/book` → 요청 `{book, revision, merge?: {accounts: {from: to}, categories: {from: to}}}`, 응답 `{revision, moved}`. 거래가 걸린 계좌·카테고리를 merge 없이 지우면 409.
+    - `POST /api/ledger/restore` → 요청 `{format, formatVersion, book, transactions, revision, dryRun?}`. `dryRun:true` → `{preview: {accounts, categories, transactions, currentAccounts, currentTransactions}, revision}`. 확정은 revision 필수.
+    - bulk patch 허용 필드: `categoryId, tags, excluded, locked, merchant, memo`.
+    - assistant/report 응답에 `provider, model`. LLM 미설정 400, 동시 요청 429.
+    - 로컬 모드에서 저장 파일이 없으면 `demoLedger(today)`로 시작.
