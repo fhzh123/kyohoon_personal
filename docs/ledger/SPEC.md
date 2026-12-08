@@ -218,3 +218,5 @@ Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문�
 9. **숫자·CSV.** 거래 1건 금액 상한 1e12원(1조), 합계는 Number로 충분. KRW만 입력. 실제 존재하는 날짜만 허용. CSV 내보내기는 `=`,`+`,`-`,`@`, 탭, CR로 시작하는 자유 입력 셀 앞에 `'`를 붙이고 RFC 4180 인용. 가져오기는 2MB·5,000행 상한, 클라이언트가 uuid를 만들어 보내고 서버는 같은 id면 건너뜀 (재시도 중복 방지).
 10. **로컬 저장.** `private/ledger/state.json`은 Today와 같이 `access.mode === 'local'`일 때만. 운영에서 설정·연결 오류는 오류 응답(5xx), `ready:false`는 테이블이 없을 때만.
 11. **문서·응답.** README 설치 순서에 `ledger.sql`(calendar.sql 다음) 추가. CSV는 `text/csv; charset=utf-8`, `ledger-YYYY-MM-DD.csv`, 백업은 `application/json`, `ledger-backup-YYYY-MM-DD.json`. 모두 `private, no-store`.
+12. **trade 금액 규칙** (Junior 시드에서 확정). `amount` = 매수: 수량×가격+수수료 (투자 계좌 현금 −), 매도: 수량×가격−수수료 (현금 +), 배당: 수량×1주당 배당금 (현금 +, `trade.quantity`는 보유 수량, `trade.price`는 1주당 배당금). 투자 계좌 잔액 = 현금 + 보유 종목 평가액 (평가액은 `prices` 기준, 없으면 평균 단가).
+13. **카테고리 아이콘.** 대분류는 이모지 한 글자, 하위 분류는 `''` (상위 아이콘을 물려받아 표시).
