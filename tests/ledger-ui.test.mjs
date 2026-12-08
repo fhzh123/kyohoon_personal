@@ -11,7 +11,11 @@ import {
   sortTransactions,
 } from '../public/ledger/tab-transactions.js';
 import {TAB_LABELS} from '../public/ledger/tabs.js';
-import {inspectBackup} from '../public/ledger/tab-settings.js';
+import {inspectBackup, restoreBody} from '../public/ledger/tab-settings.js';
+import {bar, money} from '../public/ledger/ui.js';
+import {safeUrl} from '../public/ledger/tab-bills.js';
+import {scrubAnswer, providerInfo} from '../public/ledger/tab-ai.js';
+import {readFileSync} from 'node:fs';
 import {ledgerPage} from '../views/ledger.mjs';
 import {personalPage, accessDeniedPage} from '../views/pages.mjs';
 import {demoLedger} from '../server/ledger/seed.mjs';
@@ -88,13 +92,22 @@ const tx = (id, fields) => ({
 });
 
 /** Mounts the screen with a fake API that records every call. */
-async function mount({ready = true, book = smallBook(), transactions = [], llm = null} = {}) {
+async function mount({
+  ready = true,
+  book = smallBook(),
+  transactions = [],
+  llm = null,
+  handle = null,
+} = {}) {
   const dom = new JSDOM(ledgerPage(OWNER), {url: 'http://127.0.0.1/personal/ledger'});
   const calls = [];
   let revision = '00000000-0000-4000-8000-000000000001';
   const next = () => (revision = revision.replace(/\d$/, d => String((Number(d) + 1) % 10)));
   const fetchJson = async (url, {method = 'GET', body} = {}) => {
     calls.push({url, method, body});
+    // A test can answer a request itself; undefined falls through to the defaults below.
+    const own = handle ? await handle({url, method, body, revision, next}) : undefined;
+    if (own !== undefined) return own;
     if (url === '/api/ledger')
       return ready
         ? {ready: true, book, revision, transactions, today: TODAY, llm}
@@ -259,11 +272,14 @@ test('quick entry shows the error in the form, then saves and keeps the new revi
   assert.match(post.body.items[0].id, UUID);
   assert.ok(root.querySelector('.lg-tx-list').textContent.includes('점심'));
 
-  // The next book save carries the revision the transaction write returned (spec 8-16).
-  const afterTx = app.ctx.revision;
-  assert.notEqual(afterTx, '00000000-0000-4000-8000-000000000001');
+  // The transaction write's revision is tracked (spec 8-16), but a book save sends the revision
+  // its book was read with (review 2); the server's 409 then decides.
+  assert.notEqual(app.ctx.revision, '00000000-0000-4000-8000-000000000001');
   await app.ctx.saveBook(b => (b.settings.payday = 10));
-  assert.equal(calls.find(c => c.url === '/api/ledger/book').body.revision, afterTx);
+  assert.equal(
+    calls.find(c => c.url === '/api/ledger/book').body.revision,
+    '00000000-0000-4000-8000-000000000001',
+  );
 });
 
 test('filters combine: search, period, amount, kind, account, category with children, tags, uncategorized', () => {
@@ -449,4 +465,405 @@ test("transactions of one day keep the server's seq order, newest first", () => 
     sortTransactions(list).map(t => t.id),
     ['b', 'c', 'a', 'd'],
   );
+});
+
+/* ---------------------------------------------------------------- frontend review 1 */
+
+test('review 1: a category name with quotes cannot break out of the progress bar label', async () => {
+  const html = bar(0.5, 'ok', '"><img src=x onerror=alert(1)> 예산');
+  const doc = new JSDOM(`<div>${html}</div>`).window.document;
+  assert.equal(doc.querySelector('img'), null);
+  assert.equal(
+    doc.querySelector('[role="progressbar"]').getAttribute('aria-label'),
+    '"><img src=x onerror=alert(1)> 예산',
+  );
+  // And on the budget screen itself.
+  const book = smallBook();
+  book.categories[0].name = '식비 "외식" <b>';
+  book.budgets = {
+    '2026-12': {expectedIncome: 0, total: null, lines: {food: {amount: 100000, rollover: false}}},
+  };
+  const {root} = await mount({book, transactions: [tx('a', {categoryId: 'food', amount: 5000})]});
+  root.querySelector('#lg-tab-budget').click();
+  assert.equal(root.querySelector('[data-lg-panel] b'), null);
+  assert.ok(
+    [...root.querySelectorAll('[role="progressbar"]')].some(el =>
+      el.getAttribute('aria-label').startsWith('식비 "외식" <b>'),
+    ),
+  );
+});
+
+test('review 2: a book save after a transaction write uses the revision read with the book', async () => {
+  const first = '00000000-0000-4000-8000-000000000001';
+  const sent = [];
+  const {app, calls} = await mount({
+    handle: ({url, method, body}) => {
+      if (url === '/api/ledger/book') {
+        sent.push(body.revision);
+        // The server's revision moved on with the transaction write: the stale one conflicts.
+        if (body.revision === first)
+          return Promise.reject(Object.assign(new Error('충돌'), {status: 409}));
+      }
+      return undefined;
+    },
+  });
+  await app.ctx.tx.create([tx('n', {name: '점심'})]);
+  await app.ctx.saveBook(b => (b.settings.monthStartDay = 5));
+  // First try with the book's own revision, then (book unchanged on the server) once more.
+  assert.equal(sent[0], first);
+  assert.equal(sent.length, 2);
+  assert.notEqual(sent[1], first);
+  assert.equal(app.ctx.book.settings.monthStartDay, 5);
+  assert.equal(calls.filter(c => c.url === '/api/ledger').length, 2, 'reloaded once');
+});
+
+test('review 2: when another window changed the book, the save stops and shows the new book', async () => {
+  const theirs = smallBook();
+  theirs.settings.payday = 10;
+  let loads = 0;
+  const puts = [];
+  const {app} = await mount({
+    handle: ({url, body}) => {
+      if (url === '/api/ledger' && ++loads > 1)
+        return {
+          ready: true,
+          book: theirs,
+          revision: '00000000-0000-4000-8000-000000000009',
+          transactions: [],
+          today: TODAY,
+          llm: null,
+        };
+      if (url === '/api/ledger/book') {
+        puts.push(body);
+        return Promise.reject(Object.assign(new Error('충돌'), {status: 409}));
+      }
+      return undefined;
+    },
+  });
+  await assert.rejects(
+    app.ctx.saveBook(b => (b.settings.monthStartDay = 5)),
+    /다른 창/,
+  );
+  assert.equal(puts.length, 1, 'not retried over a changed book');
+  assert.equal(app.ctx.book.settings.payday, 10, 'their change is on screen');
+  assert.equal(app.ctx.book.settings.monthStartDay, 1);
+});
+
+function backupFile() {
+  return {
+    format: 'kyohoon-ledger',
+    formatVersion: 1,
+    exportedAt: '2026-12-01',
+    dryRun: true,
+    extra: 'x',
+    book: smallBook(),
+    transactions: [tx('r1', {})],
+  };
+}
+async function restoreFlow(handle) {
+  const ui = await mount({handle});
+  ui.root.querySelector('#lg-tab-settings').click();
+  const input = ui.root.querySelector('[data-change="restore-file"]');
+  const data = JSON.stringify(backupFile());
+  Object.defineProperty(input, 'files', {
+    value: [{name: 'backup.json', size: data.length, text: async () => data}],
+    configurable: true,
+  });
+  input.dispatchEvent(new ui.window.Event('change', {bubbles: true}));
+  for (let i = 0; i < 6; i++) await tick();
+  return ui;
+}
+
+test('review 3: restore confirm keeps the preview revision and sends only the allowed fields', async () => {
+  const previewRevision = '00000000-0000-4000-8000-0000000000aa';
+  const ui = await restoreFlow(({url, body}) => {
+    if (url !== '/api/ledger/restore') return undefined;
+    if (body.dryRun)
+      return {
+        preview: {
+          accounts: 2,
+          categories: 3,
+          transactions: 1,
+          currentAccounts: 7,
+          currentTransactions: 40,
+          unlinkedPayments: 2,
+        },
+        revision: previewRevision,
+      };
+    return {revision: '00000000-0000-4000-8000-0000000000bb', transactions: 1};
+  });
+  const region = ui.root.querySelector('.lg-restore');
+  assert.ok(region, 'preview shown');
+  assert.match(region.textContent, /연결이 끊긴 납부 기록 2건/);
+  assert.match(region.querySelector('tbody').textContent, /40/, 'current count from the preview');
+  assert.equal(ui.root.querySelector('#lg-restore-title').getAttribute('tabindex'), '-1');
+  ui.app.ctx.revision = '00000000-0000-4000-8000-0000000000cc'; // a later write elsewhere
+  ui.root.querySelector('[data-act="restore-confirm"]').click();
+  for (let i = 0; i < 6; i++) await tick();
+  const confirm = ui.calls.filter(c => c.url === '/api/ledger/restore')[1];
+  assert.deepEqual(Object.keys(confirm.body).sort(), [
+    'book',
+    'format',
+    'formatVersion',
+    'revision',
+    'transactions',
+  ]);
+  assert.equal(confirm.body.revision, previewRevision);
+  assert.deepEqual(restoreBody(backupFile(), 'r').dryRun, undefined);
+});
+
+test('review 3: a 409 on confirm throws the preview away', async () => {
+  const ui = await restoreFlow(({url, body}) => {
+    if (url !== '/api/ledger/restore') return undefined;
+    if (body.dryRun)
+      return {
+        preview: {accounts: 2, transactions: 1},
+        revision: '00000000-0000-4000-8000-0000000000aa',
+      };
+    return Promise.reject(Object.assign(new Error('충돌'), {status: 409}));
+  });
+  ui.root.querySelector('[data-act="restore-confirm"]').click();
+  for (let i = 0; i < 6; i++) await tick();
+  assert.equal(ui.app.ctx.ui.settings.restore, null);
+  assert.equal(ui.root.querySelector('.lg-restore'), null);
+  assert.match(
+    ui.doc.querySelector('[data-lg-toast]')?.textContent || ui.doc.body.textContent,
+    /다시 골라/,
+  );
+});
+
+test('review 3: a dry-run answer to the confirm is not reported as a restore', async () => {
+  const ui = await restoreFlow(({url}) =>
+    url === '/api/ledger/restore'
+      ? {preview: {accounts: 2, transactions: 1}, revision: '00000000-0000-4000-8000-0000000000aa'}
+      : undefined,
+  );
+  ui.root.querySelector('[data-act="restore-confirm"]').click();
+  for (let i = 0; i < 6; i++) await tick();
+  assert.doesNotMatch(ui.doc.body.textContent, /백업에서 복원했습니다/);
+});
+
+test('review 4: saving the same CSV preview twice sends the same ids, one request at a time', async () => {
+  let fail = true;
+  const ui = await mount({
+    handle: ({url, method}) => {
+      if (url === '/api/ledger/transactions' && method === 'POST' && fail) {
+        fail = false;
+        return Promise.reject(Object.assign(new Error('연결이 끊겼습니다'), {status: 502}));
+      }
+      return undefined;
+    },
+  });
+  ui.root.querySelector('#lg-tab-transactions').click();
+  ui.root.querySelector('[data-act="csv-open"]').click();
+  const read = ui.doc.querySelector('[data-form="csv-read"]');
+  read.elements.text.value = 'date,name,amount\n2026-12-01,a,1000\nbad,b,2\n2026-12-02,c,3000\n';
+  read.elements.accountId.value = 'cash';
+  submit(ui.window, read);
+  for (let i = 0; i < 4; i++) await tick();
+  const save = ui.doc.querySelector('[data-form="csv-save"]');
+  const button = save.querySelector('button[type="submit"]');
+  submit(ui.window, save);
+  assert.equal(button.disabled, true, 'locked while saving');
+  submit(ui.window, save); // a second press while the first is in flight does nothing
+  for (let i = 0; i < 4; i++) await tick();
+  assert.equal(button.disabled, false);
+  submit(ui.window, save);
+  for (let i = 0; i < 4; i++) await tick();
+  const posts = ui.calls.filter(c => c.url === '/api/ledger/transactions');
+  assert.equal(posts.length, 2);
+  assert.deepEqual(
+    posts[0].body.items.map(i => i.id),
+    posts[1].body.items.map(i => i.id),
+  );
+  assert.equal(posts[0].body.items.length, 2);
+});
+
+test('review 5: one shrinkable column and grids that fit 320px', () => {
+  const css = readFileSync(new URL('../public/ledger/ledger.css', import.meta.url), 'utf8');
+  const rule = sel => css.slice(css.indexOf(sel + ' {'), css.indexOf('}', css.indexOf(sel + ' {')));
+  assert.match(rule('.lg-app'), /grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(rule('.lg-panel'), /grid-template-columns: minmax\(0, 1fr\)/);
+  assert.match(rule('.lg-tabs'), /overflow-x: auto/);
+  assert.match(rule('.lg-goals'), /minmax\(min\(320px, 100%\), 1fr\)/);
+  assert.match(rule('.lg-msg'), /overflow-wrap: anywhere/);
+  // No fixed minimum wider than a 320px screen left anywhere.
+  for (const m of css.matchAll(/minmax\((\d+)px/g)) assert.ok(Number(m[1]) <= 160, m[0]);
+});
+
+test('review 6: only http(s) addresses become links', async () => {
+  assert.equal(safeUrl('javascript:alert(1)'), '');
+  assert.equal(safeUrl(' JAVASCRIPT:alert(1)'), '');
+  assert.equal(safeUrl('data:text/html,x'), '');
+  assert.equal(safeUrl('https://example.com/a?b=1'), 'https://example.com/a?b=1');
+  const book = smallBook();
+  book.bills = [
+    {
+      id: 'b1',
+      name: '넷플릭스',
+      kind: 'subscription',
+      amount: 17000,
+      cadence: 'monthly',
+      day: 7,
+      startDate: '2026-01-07',
+      accountId: 'card',
+      categoryId: null,
+      autopay: true,
+      url: 'javascript:alert(1)',
+      paused: false,
+      payments: {},
+    },
+  ];
+  const {root} = await mount({book});
+  root.querySelector('#lg-tab-bills').click();
+  assert.ok(
+    ![...root.querySelectorAll('a')].some(a => /^javascript:/i.test(a.getAttribute('href'))),
+  );
+});
+
+test('review 7: model output loses app attributes and remote images, and cannot run actions', async () => {
+  const doc = new JSDOM('').window.document;
+  const box = doc.createElement('div');
+  box.innerHTML =
+    '<p data-act="tx-delete" data-id="a">지우기</p><img src="https://evil.example/t.png" alt="그래프"><a href="https://x.example" data-tab="settings">링크</a>';
+  scrubAnswer(box);
+  assert.equal(box.querySelector('[data-act],[data-id],[data-tab]'), null);
+  assert.equal(box.querySelector('img'), null);
+  assert.match(box.textContent, /\[이미지: 그래프\]/);
+  assert.equal(box.querySelector('a').getAttribute('rel'), 'noopener noreferrer nofollow');
+
+  // Even an answer drawn without scrubbing cannot reach the ledger's actions.
+  const ui = await mount({llm: {provider: 'openai', model: 'm', configured: true}});
+  ui.root.querySelector('#lg-tab-ai').click();
+  const holder = ui.doc.createElement('div');
+  holder.setAttribute('data-lg-untrusted', '');
+  holder.innerHTML = '<button data-act="ai-clear">x</button>';
+  ui.root.querySelector('[data-lg-panel]').appendChild(holder);
+  ui.app.ctx.ui.ai.history = [{role: 'user', text: 'q'}];
+  holder.querySelector('button').click();
+  await tick();
+  assert.equal(ui.app.ctx.ui.ai.history.length, 1);
+});
+
+test('review 8: the notice follows ctx.llm, and a provider change stops the send', async () => {
+  assert.equal(providerInfo({provider: 'gemini', model: 'g'}).name, 'Google Gemini');
+  let provider = 'openai';
+  const ui = await mount({
+    llm: {provider: 'openai', model: 'gpt', configured: true},
+    handle: ({url}) =>
+      url === '/api/settings/llm'
+        ? {settings: {provider, models: {[provider]: 'x'}, keys: {[provider]: {configured: true}}}}
+        : url === '/api/ledger/assistant'
+          ? {answer: '답'}
+          : undefined,
+  });
+  ui.root.querySelector('#lg-tab-ai').click();
+  assert.match(ui.root.querySelector('.lg-ai-notice').textContent, /OpenAI/);
+  ui.app.ctx.llm = {provider: 'anthropic', model: 'c', configured: true};
+  ui.app.ctx.render();
+  assert.match(
+    ui.root.querySelector('.lg-ai-notice').textContent,
+    /Anthropic/,
+    'redrawn from ctx.llm',
+  );
+
+  provider = 'gemini'; // changed in settings after the notice was drawn
+  const form = ui.root.querySelector('[data-form="ai-ask"]');
+  form.elements.question.value = '이번 달 식비?';
+  submit(ui.window, form);
+  for (let i = 0; i < 6; i++) await tick();
+  assert.ok(!ui.calls.some(c => c.url === '/api/ledger/assistant'), 'not sent');
+  assert.match(ui.root.querySelector('.lg-ai-notice').textContent, /Google Gemini/);
+  assert.equal(ui.root.querySelector('#lg-ai-q').value, '이번 달 식비?');
+  submit(ui.window, ui.root.querySelector('[data-form="ai-ask"]'));
+  for (let i = 0; i < 6; i++) await tick();
+  assert.ok(
+    ui.calls.some(c => c.url === '/api/ledger/assistant'),
+    'sent after the new notice',
+  );
+});
+
+test('review 10: net spending keeps its sign, and totals show without holdings', async () => {
+  const won = n => '₩' + n.toLocaleString('ko-KR');
+  assert.match(money(won, -5000, {sign: 'out'}), /is-in">\+₩5,000/);
+  assert.match(money(won, 5000, {sign: 'out'}), /is-out">−₩5,000/);
+  assert.match(money(won, -100, {sign: 'in'}), /is-out">−₩100/);
+  const book = smallBook();
+  book.accounts.push({
+    id: 'inv',
+    name: '증권',
+    kind: 'investment',
+    currency: 'KRW',
+    openingBalance: 0,
+    openingDate: '2026-01-01',
+    archived: false,
+    order: 3,
+  });
+  const trade = (id, side, quantity, price, date) =>
+    tx(id, {
+      kind: 'trade',
+      accountId: 'inv',
+      date,
+      amount: quantity * price,
+      name: `AAA ${side}`,
+      trade: {symbol: 'AAA', side, quantity, price, fee: 0},
+    });
+  const {root} = await mount({
+    book,
+    transactions: [
+      trade('t1', 'buy', 10, 1000, '2026-11-01'),
+      trade('t2', 'sell', 10, 1500, '2026-11-20'),
+    ],
+  });
+  root.querySelector('#lg-tab-invest').click();
+  const text = root.querySelector('[data-lg-panel]').textContent;
+  assert.match(text, /실현 손익/);
+  assert.match(text, /최근 매매/);
+  assert.doesNotMatch(text, /보유 종목/);
+});
+
+test('review 11: focus comes back to an id-less button after a redraw, and the calendar says its state', async () => {
+  const book = smallBook();
+  book.bills = [
+    {
+      id: 'b1',
+      name: '월세',
+      kind: 'bill',
+      amount: 500000,
+      cadence: 'monthly',
+      day: 1,
+      startDate: '2026-01-01',
+      accountId: 'cash',
+      categoryId: null,
+      autopay: false,
+      url: '',
+      paused: false,
+      payments: {},
+    },
+  ];
+  const {root, doc} = await mount({book});
+  root.querySelector('#lg-tab-bills').click();
+  const next = [...root.querySelectorAll('[data-lg-panel] button')].find(
+    b => !b.id && /다음/.test(b.getAttribute('aria-label') || ''),
+  );
+  assert.ok(next, 'month arrow');
+  next.focus();
+  next.click();
+  await tick();
+  assert.equal(doc.activeElement.getAttribute('aria-label'), next.getAttribute('aria-label'));
+  assert.notEqual(doc.activeElement, doc.body);
+  // Back to this month: the overdue bill carries a "!" mark and a count, not colour alone.
+  [...root.querySelectorAll('[data-lg-panel] button')]
+    .find(b => /이전/.test(b.getAttribute('aria-label') || ''))
+    .click();
+  const cell = root.querySelector('.lg-cal-grid li.has-bills');
+  assert.equal(cell.querySelector('.lg-cal-sum').textContent, '!1건');
+  assert.match(cell.getAttribute('aria-label'), /월세/);
+  const overdue = root.querySelector('.lg-cal-bill.is-overdue');
+  assert.match(overdue.textContent, /^! 월세/);
+});
+
+test('classifier training passes the book threshold to the core', () => {
+  const src = readFileSync(new URL('../public/ledger/state.js', import.meta.url), 'utf8');
+  assert.match(src, /threshold: book\?\.settings\?\.classifier\?\.threshold \?\? 0\.7/);
 });

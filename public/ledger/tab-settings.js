@@ -208,7 +208,8 @@ function generalCard(ctx) {
 
 function dataCard(ctx) {
   const pending = ctx.ui.settings.restore;
-  const cur = {
+  // The "now" column is the ledger as it was when the preview was made (spec 8-5, review 3).
+  const cur = pending?.current || {
     accounts: (ctx.book.accounts || []).length,
     categories: (ctx.book.categories || []).length,
     bills: (ctx.book.bills || []).length,
@@ -223,7 +224,7 @@ function dataCard(ctx) {
     transactions: '거래',
   };
   const preview = pending
-    ? `<div class="lg-restore" role="region" aria-labelledby="lg-restore-title"><h3 id="lg-restore-title" class="lg-h3">복원하면 이렇게 바뀝니다</h3><p class="lg-small lg-muted">${ctx.esc(pending.fileName)}${pending.exportedAt ? ` · ${ctx.esc(pending.exportedAt)} 백업` : ''}</p><table class="lg-table"><thead><tr><th scope="col">항목</th><th scope="col" class="is-num">지금</th><th scope="col" class="is-num">복원 후</th></tr></thead><tbody>${Object.entries(
+    ? `<div class="lg-restore" role="region" aria-labelledby="lg-restore-title"><h3 id="lg-restore-title" class="lg-h3" tabindex="-1">복원하면 이렇게 바뀝니다</h3><p class="lg-small lg-muted">${ctx.esc(pending.fileName)}${pending.exportedAt ? ` · ${ctx.esc(pending.exportedAt)} 백업` : ''}</p><table class="lg-table"><thead><tr><th scope="col">항목</th><th scope="col" class="is-num">지금</th><th scope="col" class="is-num">복원 후</th></tr></thead><tbody>${Object.entries(
         labels,
       )
         .map(
@@ -242,6 +243,22 @@ function dataCard(ctx) {
 }
 
 /** Parsed backup -> {counts, data} or {error}. Format from spec 8-5. */
+/**
+ * The restore request, built from the fields the server takes and nothing else, so a dryRun or
+ * any other key in the uploaded file never reaches the confirm.
+ */
+export function restoreBody(data, revision, {dryRun = false} = {}) {
+  const body = {
+    format: data.format,
+    formatVersion: data.formatVersion,
+    book: data.book,
+    transactions: data.transactions,
+    revision: revision ?? null,
+  };
+  if (dryRun) body.dryRun = true;
+  return body;
+}
+
 export function inspectBackup(data) {
   if (!data || typeof data !== 'object') return {error: '백업 파일이 아닙니다.'};
   if (data.format !== 'kyohoon-ledger') return {error: '이 사이트의 가계부 백업 파일이 아닙니다.'};
@@ -430,27 +447,31 @@ export default {
       const result = inspectBackup(data);
       if (result.error) return ctx.toast(result.error, {error: true});
       // The server checks the backup first (schema, ids, references, size) and says what it holds.
+      // The server checks the backup first (schema, ids, references, size) and says what it holds.
       const dry = await ctx.api('/api/ledger/restore', {
         method: 'POST',
-        body: {
-          ...data,
-          format: data.format,
-          formatVersion: data.formatVersion,
-          revision: ctx.revision,
-          dryRun: true,
-        },
+        body: restoreBody(data, ctx.revision, {dryRun: true}),
         error: '백업 파일을 확인하지 못했습니다.',
       });
       const pv = dry.preview || {};
-      const counts = {
-        ...result.counts,
-        accounts: pv.accounts ?? result.counts.accounts,
-        categories: pv.categories ?? result.counts.categories,
-        transactions: pv.transactions ?? result.counts.transactions,
-      };
       ctx.ui.settings.restore = {
         ...result,
-        counts,
+        data,
+        // The confirm is sent with the revision this preview was made against, never a newer one.
+        revision: typeof dry.revision === 'string' ? dry.revision : ctx.revision,
+        counts: {
+          ...result.counts,
+          accounts: pv.accounts ?? result.counts.accounts,
+          categories: pv.categories ?? result.counts.categories,
+          transactions: pv.transactions ?? result.counts.transactions,
+        },
+        current: {
+          accounts: pv.currentAccounts ?? (ctx.book.accounts || []).length,
+          categories: (ctx.book.categories || []).length,
+          bills: (ctx.book.bills || []).length,
+          goals: (ctx.book.goals || []).length,
+          transactions: pv.currentTransactions ?? ctx.txs.length,
+        },
         fileName: file.name,
         exportedAt: data.exportedAt || '',
         // Bill payments whose transaction is not in the backup keep only their paid state.
@@ -465,26 +486,31 @@ export default {
       ctx.ui.settings.restore = null;
       ctx.render();
     },
-    'restore-confirm': async ctx => {
+    'restore-confirm': async (ctx, el) => {
       const pending = ctx.ui.settings.restore;
-      if (!pending) return;
-      const result = await ctx
-        .api('/api/ledger/restore', {
+      if (!pending || el.disabled) return;
+      el.disabled = true;
+      let result;
+      try {
+        result = await ctx.api('/api/ledger/restore', {
           method: 'POST',
-          body: {
-            ...pending.data,
-            format: pending.data.format,
-            formatVersion: pending.data.formatVersion,
-            revision: ctx.revision,
-          },
+          body: restoreBody(pending.data, pending.revision),
           error: '복원하지 못했습니다.',
-        })
-        .catch(error => {
-          if (error.status === 409)
-            error.message = '그사이 가계부가 바뀌었습니다. 새로 불러온 뒤 다시 복원해 주세요.';
-          throw error;
         });
-      ctx.adoptRevision(result);
+      } catch (error) {
+        if (error.status !== 409) {
+          el.disabled = false;
+          throw error;
+        }
+        // The ledger changed after the preview: what was shown is no longer what would happen.
+        ctx.ui.settings.restore = null;
+        await ctx.reload();
+        throw new Error(
+          '미리보기 뒤에 가계부가 바뀌었습니다. 바뀐 내용을 확인한 뒤 백업 파일을 다시 골라 주세요.',
+        );
+      }
+      if (!result || result.preview || typeof result.revision !== 'string')
+        throw new Error('복원이 끝났다는 응답을 받지 못했습니다. 새로 불러와 확인해 주세요.');
       ctx.ui.settings.restore = null;
       await ctx.reload();
       ctx.toast('백업에서 복원했습니다.');

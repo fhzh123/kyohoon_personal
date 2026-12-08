@@ -23,36 +23,90 @@ export const trimHistory = history =>
     .slice(-HISTORY_LIMIT)
     .map(m => ({role: m.role, text: String(m.text).slice(0, TEXT_LIMIT)}));
 
+/**
+ * Review 7: model output may not drive the page or load anything. DOMPurify keeps data-*
+ * attributes (the ledger's actions read data-act and friends) and remote images, so both go:
+ * every data-* attribute is removed, and an image becomes its alt text. Links stay, opened in a
+ * new tab without a referrer. The containers also carry data-lg-untrusted, which the action
+ * delegation ignores.
+ */
+export function scrubAnswer(root) {
+  for (const el of root.querySelectorAll('*')) {
+    for (const name of [...el.getAttributeNames()])
+      if (name.startsWith('data-') || name.startsWith('on') || name === 'id' || name === 'form')
+        el.removeAttribute(name);
+    const tag = el.tagName.toLowerCase();
+    if (['img', 'picture', 'source', 'video', 'audio', 'iframe', 'object', 'embed'].includes(tag)) {
+      const alt = el.getAttribute('alt');
+      el.replaceWith(root.ownerDocument.createTextNode(alt ? `[이미지: ${alt}]` : ''));
+    } else if (tag === 'a') {
+      el.setAttribute('target', '_blank');
+      el.setAttribute('rel', 'noopener noreferrer nofollow');
+    }
+  }
+  return root;
+}
+
+/** {name, model, configured, key} from GET /api/ledger's llm (spec 8-16) or the settings API. */
+export function providerInfo(llm) {
+  if (!llm || !llm.provider) return null;
+  return {
+    name: PROVIDERS[llm.provider] || llm.provider,
+    model: llm.model || '',
+    configured: Boolean(llm.configured),
+    key: `${llm.provider}|${llm.model || ''}`,
+  };
+}
+
+// Only when the ledger answer had no llm: ask the settings API once.
 async function loadProvider(ctx) {
   const ui = ctx.ui.ai;
-  if (ui.provider !== undefined || ui.providerLoading) return;
-  // GET /api/ledger already says which provider and whether a key is set (spec 8-16).
-  if (ctx.llm) {
-    ui.provider = {
-      name: PROVIDERS[ctx.llm.provider] || ctx.llm.provider || '설정한 제공사',
-      model: ctx.llm.model || '',
-      configured: Boolean(ctx.llm.configured),
-    };
-    return;
-  }
+  if (ctx.llm || ui.fallbackLoaded || ui.providerLoading) return;
   ui.providerLoading = true;
   try {
-    const r = await ctx.api('/api/settings/llm', {error: 'LLM 설정을 읽지 못했습니다.'});
-    const p = r.settings?.provider;
-    ui.provider = {
-      name: PROVIDERS[p] || p || '설정한 제공사',
-      configured: Boolean(r.settings?.keys?.[p]?.configured),
-    };
-  } catch {
-    ui.provider = null;
+    ctx.llm = await latestLlm(ctx);
   } finally {
     ui.providerLoading = false;
+    ui.fallbackLoaded = true;
     if (ctx.tab === 'ai') ctx.render();
   }
 }
 
+async function latestLlm(ctx) {
+  try {
+    const r = await ctx.api('/api/settings/llm', {error: 'LLM 설정을 읽지 못했습니다.'});
+    const p = r.settings?.provider;
+    if (!p) return ctx.llm;
+    return {
+      provider: p,
+      model: r.settings?.models?.[p] || '',
+      configured: Boolean(r.settings?.keys?.[p]?.configured),
+    };
+  } catch {
+    return ctx.llm;
+  }
+}
+
+/**
+ * Review 8: right before sending, check the provider is still the one the notice named. If it
+ * changed, the notice is redrawn and nothing is sent until the person sends again.
+ */
+async function providerStillShown(ctx) {
+  const latest = await latestLlm(ctx);
+  const now = providerInfo(latest);
+  if (!now || now.key === ctx.ui.ai.shownKey) return true;
+  ctx.llm = latest;
+  ctx.render();
+  ctx.toast(`AI 제공사가 ${now.name}(으)로 바뀌었습니다. 위 안내를 확인한 뒤 다시 보내 주세요.`, {
+    error: true,
+  });
+  return false;
+}
+
 function notice(ctx) {
-  const p = ctx.ui.ai.provider;
+  // Always the latest ctx.llm, never a copy kept from an earlier render.
+  const p = providerInfo(ctx.llm);
+  ctx.ui.ai.shownKey = p?.key || '';
   const who = p
     ? `<strong>${ctx.esc(p.name)}</strong>${p.model ? ` (${ctx.esc(p.model)})` : ''}`
     : '설정에서 고른 LLM 제공사';
@@ -72,7 +126,7 @@ export default {
           .map((m, i) =>
             m.role === 'user'
               ? `<li class="lg-msg is-user"><span class="sr-only">나:</span><p>${esc(m.text)}</p></li>`
-              : `<li class="lg-msg is-ai${m.error ? ' is-error' : ''}"><img src="/mascot/ledger-assistant.webp" alt="" width="32" height="32" loading="lazy"><span class="sr-only">AI:</span><div class="lg-md" data-md-index="${i}"></div></li>`,
+              : `<li class="lg-msg is-ai${m.error ? ' is-error' : ''}"><img src="/mascot/ledger-assistant.webp" alt="" width="32" height="32" loading="lazy"><span class="sr-only">AI:</span><div class="lg-md" data-lg-untrusted data-md-index="${i}"></div></li>`,
           )
           .join('')
       : `<li class="lg-msg-empty"><img src="/mascot/ledger-assistant.webp" alt="" width="96" height="96" loading="lazy"><p>가계부에 대해 물어보세요. 아래 예시를 눌러도 됩니다.</p></li>`;
@@ -94,7 +148,7 @@ export default {
         </section>
         <section class="lg-card lg-ai-report" aria-labelledby="lg-ai-report-title"><div class="lg-card-head"><h2 id="lg-ai-report-title">월간 소비 리포트</h2></div>
           <form class="lg-inline-form" data-form="ai-report"><label for="lg-ai-month">달</label><select id="lg-ai-month" name="month">${monthOptions}</select><button type="submit" class="btn btn--secondary"${ui.reportBusy ? ' disabled' : ''}>${ui.reportBusy ? '만드는 중…' : '리포트 만들기'}</button></form>
-          ${ui.report ? `<article class="lg-md lg-report-md" data-md-report></article>` : '<p class="lg-muted">한 달의 소비를 요약하고 다음 달에 해 볼 일을 제안합니다.</p>'}
+          ${ui.report ? `<article class="lg-md lg-report-md" data-lg-untrusted data-md-report></article>` : '<p class="lg-muted">한 달의 소비를 요약하고 다음 달에 해 볼 일을 제안합니다.</p>'}
         </section>
       </div></div>`;
   },
@@ -106,6 +160,7 @@ export default {
         el.textContent = '';
         el.appendChild(ctx.renderMarkdown(text));
       } else el.innerHTML = miniMarkdown(ctx.esc, text);
+      scrubAnswer(el);
     };
     for (const el of panel.querySelectorAll('[data-md-index]'))
       put(el, ui.history[Number(el.dataset.mdIndex)]?.text || '');
@@ -134,7 +189,12 @@ export default {
     'ai-report': async (ctx, form) => {
       const ui = ctx.ui.ai;
       ui.reportMonth = form.elements.month.value;
+      if (ui.reportBusy) return;
       ui.reportBusy = true;
+      if (!(await providerStillShown(ctx))) {
+        ui.reportBusy = false;
+        return ctx.render();
+      }
       ctx.render();
       try {
         const r = await ctx.api('/api/ledger/report', {
@@ -159,6 +219,14 @@ async function ask(ctx, text) {
     .trim()
     .slice(0, TEXT_LIMIT);
   if (!question || ui.busy) return;
+  ui.busy = true;
+  if (!(await providerStillShown(ctx))) {
+    ui.busy = false;
+    ctx.render();
+    const box = ctx.root.querySelector('#lg-ai-q');
+    if (box) box.value = question;
+    return;
+  }
   const history = trimHistory(ui.history || []);
   ui.history = [...(ui.history || []), {role: 'user', text: question}];
   ui.busy = true;

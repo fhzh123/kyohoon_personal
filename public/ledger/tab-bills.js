@@ -15,6 +15,23 @@ const STATUS = {
 };
 const WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 
+// Status in a symbol as well as colour: paid ✓, skipped –, overdue !.
+const CAL_MARK = {paid: '✓ ', skipped: '– ', overdue: '! '};
+/**
+ * A bill's management address as a link target, or '' when it is not plain http(s). A restored
+ * backup can hold any string, and escaping alone does not stop a javascript: address.
+ */
+export function safeUrl(value) {
+  const text = String(value || '').trim();
+  if (!/^https?:\/\/[^\s"'<>]+$/i.test(text)) return '';
+  try {
+    const url = new URL(text);
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
 export function cadenceText(bill) {
   const n = bill.interval > 1 ? bill.interval : 1;
   if (bill.cadence === 'monthly')
@@ -149,10 +166,16 @@ function calendar(ctx, month, items) {
     cells.push(
       `<li class="${date === today ? 'is-today' : ''}${list.length ? ' has-bills' : ''}" aria-label="${esc(label)}"><span class="lg-cal-day">${d}</span>${list
         .slice(0, 3)
-        .map(i => `<span class="lg-cal-bill is-${esc(i.status)}">${esc(i.name)}</span>`)
-        .join(
-          '',
-        )}${list.length > 3 ? `<span class="lg-cal-more">+${list.length - 3}</span>` : ''}</li>`,
+        .map(
+          i =>
+            `<span class="lg-cal-bill is-${esc(i.status)}"><span class="lg-cal-mark" aria-hidden="true">${CAL_MARK[i.status] || ''}</span>${esc(i.name)}</span>`,
+        )
+        .join('')}${list.length > 3 ? `<span class="lg-cal-more">+${list.length - 3}</span>` : ''}${
+        // Narrow screens hide the names; the count and a "!" for overdue stay as text.
+        list.length
+          ? `<span class="lg-cal-sum" aria-hidden="true">${list.some(i => i.status === 'overdue') ? '!' : ''}${list.length}건</span>`
+          : ''
+      }</li>`,
     );
   }
   return `<div class="lg-cal"><ol class="lg-cal-head" aria-hidden="true">${WEEK.map(w => `<li>${w}</li>`).join('')}</ol><ol class="lg-cal-grid">${cells.join('')}</ol></div>`;
@@ -214,7 +237,7 @@ export default {
         ? `<div class="lg-table-wrap"><table class="lg-table"><caption class="sr-only">등록한 청구서와 구독</caption><thead><tr><th scope="col">이름</th><th scope="col">주기</th><th scope="col" class="is-num">금액</th><th scope="col" class="is-num">연간 환산</th><th scope="col"><span class="sr-only">관리</span></th></tr></thead><tbody>${bills
             .map(
               b =>
-                `<tr${b.paused ? ' class="is-paused"' : ''}><th scope="row">${esc(b.name)} <span class="lg-chip is-plain">${esc(KINDS[b.kind])}</span>${b.paused ? ' <span class="lg-chip is-plain">일시정지</span>' : ''}${b.autopay ? ' <span class="lg-chip is-plain">자동이체</span>' : ''}${b.url ? ` <a class="lg-text-btn" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">관리</a>` : ''}</th><td>${esc(cadenceText(b))}${b.kind === 'installment' && b.installmentsTotal ? ` · ${b.installmentsTotal}회` : ''}</td><td class="is-num">${ctx.won(b.amount)}${b.amountMin != null || b.amountMax != null ? `<span class="lg-small lg-muted"> (${b.amountMin != null ? ctx.won(b.amountMin) : ''}~${b.amountMax != null ? ctx.won(b.amountMax) : ''})</span>` : ''}</td><td class="is-num">${ctx.won(calc.billYearlyCost(b) || 0)}</td><td class="lg-row-actions"><button type="button" class="lg-text-btn" data-act="bill-edit" data-id="${esc(b.id)}">수정</button><button type="button" class="lg-text-btn" data-act="bill-pause" data-id="${esc(b.id)}">${b.paused ? '재개' : '일시정지'}</button></td></tr>`,
+                `<tr${b.paused ? ' class="is-paused"' : ''}><th scope="row">${esc(b.name)} <span class="lg-chip is-plain">${esc(KINDS[b.kind])}</span>${b.paused ? ' <span class="lg-chip is-plain">일시정지</span>' : ''}${b.autopay ? ' <span class="lg-chip is-plain">자동이체</span>' : ''}${safeUrl(b.url) ? ` <a class="lg-text-btn" href="${esc(safeUrl(b.url))}" target="_blank" rel="noopener noreferrer">관리</a>` : ''}</th><td>${esc(cadenceText(b))}${b.kind === 'installment' && b.installmentsTotal ? ` · ${b.installmentsTotal}회` : ''}</td><td class="is-num">${ctx.won(b.amount)}${b.amountMin != null || b.amountMax != null ? `<span class="lg-small lg-muted"> (${b.amountMin != null ? ctx.won(b.amountMin) : ''}~${b.amountMax != null ? ctx.won(b.amountMax) : ''})</span>` : ''}</td><td class="is-num">${ctx.won(calc.billYearlyCost(b) || 0)}</td><td class="lg-row-actions"><button type="button" class="lg-text-btn" data-act="bill-edit" data-id="${esc(b.id)}">수정</button><button type="button" class="lg-text-btn" data-act="bill-pause" data-id="${esc(b.id)}">${b.paused ? '재개' : '일시정지'}</button></td></tr>`,
             )
             .join('')}</tbody></table></div>`
         : '<p class="lg-muted">아직 없습니다.</p>',

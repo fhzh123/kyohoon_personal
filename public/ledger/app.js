@@ -125,15 +125,30 @@ export function mountLedger(
   });
 
   /* ------------------------------------------------------------------ drawing */
+  const signature = el =>
+    [
+      el.tagName,
+      el.getAttribute('name') || '',
+      ...el
+        .getAttributeNames()
+        .filter(n => n.startsWith('data-') || n === 'aria-label')
+        .sort()
+        .map(n => `${n}=${el.getAttribute(n)}`),
+    ].join('|');
+
   function render() {
     if (!ctx.ready) return;
     const tab = TABS.find(t => t.id === ctx.tab) || TABS[0];
     // Keep the focused field (and its caret) across a redraw, e.g. while typing in a filter.
     const active = doc.activeElement;
     const keep =
-      active && panel.contains(active) && active.id
+      active && active !== panel && panel.contains(active)
         ? {
             id: active.id,
+            sig: signature(active),
+            nth: [...panel.querySelectorAll(active.tagName)]
+              .filter(e => signature(e) === signature(active))
+              .indexOf(active),
             start: typeof active.selectionStart === 'number' ? active.selectionStart : null,
           }
         : null;
@@ -147,7 +162,15 @@ export function mountLedger(
     panel.innerHTML = html;
     tab.after?.(ctx, panel);
     if (keep) {
-      const again = doc.getElementById(keep.id);
+      // Review 11: buttons without an id (month arrows, row actions) are found again by their
+      // tag, name and data-* attributes; failing that, focus stays in the panel, not on <body>.
+      let again = keep.id ? doc.getElementById(keep.id) : null;
+      if (!again || !panel.contains(again)) {
+        const tag = keep.sig.split('|')[0];
+        const same = [...panel.querySelectorAll(tag)].filter(e => signature(e) === keep.sig);
+        again = same[keep.nth] || same[0] || null;
+      }
+      if (!again) panel.focus({preventScroll: true});
       if (again && panel.contains(again)) {
         again.focus();
         if (keep.start != null && typeof again.setSelectionRange === 'function')
@@ -206,6 +229,8 @@ export function mountLedger(
   });
 
   /* ------------------------------------------------------------------ events */
+  // Text a model wrote is shown inside [data-lg-untrusted]; nothing in there may run an action.
+  const untrusted = el => Boolean(el.parentElement?.closest('[data-lg-untrusted]'));
   const run = async (name, el, event) => {
     const fn = actions[name];
     if (!fn) return;
@@ -219,23 +244,23 @@ export function mountLedger(
   };
   root.addEventListener('click', event => {
     const el = event.target.closest('[data-act]');
-    if (!el || !root.contains(el) || el.disabled) return;
+    if (!el || !root.contains(el) || el.disabled || untrusted(el)) return;
     if (el.tagName === 'A' && !el.dataset.actFollow) event.preventDefault();
     run(el.dataset.act, el, event);
   });
   root.addEventListener('submit', event => {
     const form = event.target.closest('form[data-form]');
-    if (!form) return;
+    if (!form || untrusted(form)) return;
     event.preventDefault();
     run(form.dataset.form, form, event);
   });
   root.addEventListener('change', event => {
     const el = event.target.closest('[data-change]');
-    if (el) run(el.dataset.change, el, event);
+    if (el && !untrusted(el)) run(el.dataset.change, el, event);
   });
   root.addEventListener('input', event => {
     const el = event.target.closest('[data-input]');
-    if (el) run(el.dataset.input, el, event);
+    if (el && !untrusted(el)) run(el.dataset.input, el, event);
   });
 
   /* ------------------------------------------------------------------ data */
@@ -243,6 +268,28 @@ export function mountLedger(
     calc.setData(ctx.book, ctx.txs);
     render();
   }
+
+  // The book and the revision it was read with travel together: a book save sends that revision,
+  // never one a transaction write returned, so it cannot overwrite a change made in another window.
+  function adopt(data) {
+    ctx.llm = data.llm || null;
+    ctx.book = data.book;
+    ctx.revision = data.revision;
+    ctx.bookRevision = data.revision;
+    ctx.txs = data.transactions || [];
+  }
+
+  // JSON with sorted keys, so two books with the same content compare equal.
+  const stable = value =>
+    JSON.stringify(value, (key, v) =>
+      v && typeof v === 'object' && !Array.isArray(v)
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map(k => [k, v[k]]),
+          )
+        : v,
+    );
 
   async function load() {
     root.setAttribute('aria-busy', 'true');
@@ -264,10 +311,7 @@ export function mountLedger(
       // The server's Seoul day wins over the browser clock (spec 8-16), so both agree on "today".
       if (typeof data.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.today))
         ctx.today = data.today;
-      ctx.llm = data.llm || null;
-      ctx.book = data.book;
-      ctx.revision = data.revision;
-      ctx.txs = data.transactions || [];
+      adopt(data);
       for (const b of tabButtons()) b.disabled = false;
       calc.setData(ctx.book, ctx.txs);
       const fromHash = (view?.location?.hash || '').replace('#', '');
@@ -289,42 +333,57 @@ export function mountLedger(
   // merge ({categories: {from: to}, accounts: {from: to}}) moves transactions in the same request
   // (spec 8-8); the moved rows are mirrored here so the screen matches without a reload.
   function saveBook(mutate, {message = '저장했습니다.', merge = null} = {}) {
-    const job = queue.then(async () => {
-      const next = clone(ctx.book);
+    const put = (base, revision) => {
+      const next = clone(base);
       mutate(next);
+      return fetchJson('/api/ledger/book', {
+        method: 'PUT',
+        body: merge ? {book: next, revision, merge} : {book: next, revision},
+        error: '저장하지 못했습니다.',
+      }).then(result => ({next, result}));
+    };
+    const job = queue.then(async () => {
+      let done;
       try {
-        const result = await fetchJson('/api/ledger/book', {
-          method: 'PUT',
-          body: merge
-            ? {book: next, revision: ctx.revision, merge}
-            : {book: next, revision: ctx.revision},
-          error: '저장하지 못했습니다.',
-        });
-        ctx.book = next;
-        ctx.revision = result.revision;
-        if (merge && result.moved) {
-          const cats = merge.categories || {};
-          const accs = merge.accounts || {};
-          const move = (map, v) => (v && map[v]) || v;
-          ctx.txs = ctx.txs.map(t => ({
-            ...t,
-            accountId: move(accs, t.accountId),
-            toAccountId: move(accs, t.toAccountId),
-            categoryId: move(cats, t.categoryId),
-            splits: (t.splits || []).map(s => ({...s, categoryId: move(cats, s.categoryId)})),
-          }));
-        }
-        refresh();
-        if (message) toast(message);
+        done = await put(ctx.book, ctx.bookRevision);
       } catch (error) {
-        if (error.status === 409) {
-          toast('다른 창에서 먼저 바뀌어 최신 내용을 다시 불러왔습니다. 한 번 더 저장해 주세요.', {
-            error: true,
-          });
-          await load();
+        if (error.status !== 409) throw error;
+        // Someone wrote since this book was read. Read everything again; if only transactions
+        // moved on (this window's own entries included), the book is the one the change was made
+        // to, so it is safe to apply it once more. If the book itself changed, show the new one
+        // and let the person look before saving again.
+        const fresh = await fetchJson('/api/ledger', {error: '가계부를 다시 불러오지 못했습니다.'});
+        const sameBook = fresh.ready && stable(fresh.book) === stable(ctx.book);
+        adopt(fresh);
+        calc.setData(ctx.book, ctx.txs);
+        if (!sameBook) {
+          render();
+          const conflict = new Error(
+            '다른 창에서 가계부 설정이 바뀌어 최신 내용을 불러왔습니다. 확인한 뒤 다시 저장해 주세요.',
+          );
+          conflict.status = 409;
+          throw conflict;
         }
-        throw error;
+        done = await put(ctx.book, ctx.bookRevision);
       }
+      const {next, result} = done;
+      ctx.book = next;
+      ctx.revision = result.revision;
+      ctx.bookRevision = result.revision;
+      if (merge && result.moved) {
+        const cats = merge.categories || {};
+        const accs = merge.accounts || {};
+        const move = (map, v) => (v && map[v]) || v;
+        ctx.txs = ctx.txs.map(t => ({
+          ...t,
+          accountId: move(accs, t.accountId),
+          toAccountId: move(accs, t.toAccountId),
+          categoryId: move(cats, t.categoryId),
+          splits: (t.splits || []).map(s => ({...s, categoryId: move(cats, s.categoryId)})),
+        }));
+      }
+      refresh();
+      if (message) toast(message);
     });
     queue = job.catch(() => {});
     return job;

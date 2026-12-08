@@ -537,7 +537,27 @@ function csvCandidates(ctx) {
       accountId: csv.accountId,
     },
   );
-  const ok = items.filter(t => t && isDate(t.date) && t.amount > 0 && t.amount <= MAX_AMOUNT);
+  // Spec 8-9 / review 4: every source row gets its id once, when the file is read, so pressing
+  // save again (after a dropped answer, say) sends the same ids and the server skips the rows it
+  // already has. The core returns the good rows in order and names each bad row (line = index + 2).
+  csv.ids ||= csv.rows.map(() => uuid());
+  const bad = new Set(errors.map(e => e.row - 2));
+  const rowOf = csv.rows.map((_, i) => i).filter(i => !bad.has(i));
+  let withIds;
+  if (rowOf.length === items.length)
+    withIds = items.map((t, k) => t && {...t, id: csv.ids[rowOf[k]]});
+  else
+    withIds = csv.rows.map((row, i) => {
+      const one = ctx.calc.mapCsv(
+        [csv.headers, row],
+        {header: true, ...csv.mapping},
+        {
+          accountId: csv.accountId,
+        },
+      ).items[0];
+      return one && {...one, id: csv.ids[i]};
+    });
+  const ok = withIds.filter(t => t && isDate(t.date) && t.amount > 0 && t.amount <= MAX_AMOUNT);
   return {items: ok, errors};
 }
 
@@ -889,6 +909,7 @@ export default {
     'csv-save': async (ctx, form) => {
       const csv = ctx.ui.transactions.csv;
       if (!csv) return ctx.dialog.close();
+      if (csv.saving) return;
       let {items} = csvCandidates(ctx);
       if (form.elements.skipDuplicates?.checked) {
         const existing = new Set(ctx.txs.map(t => `${t.date}|${t.amount}|${t.accountId}`));
@@ -908,14 +929,23 @@ export default {
           excluded: false,
           locked: false,
           ...t,
-          id: t.id || uuid(),
+          id: t.id,
           accountId: t.accountId || csv.accountId,
           source: 'csv',
         }),
       );
+      // One save at a time: the button stays locked until the answer comes back.
+      const button = form.querySelector('button[type="submit"]');
+      csv.saving = true;
+      if (button) button.disabled = true;
       const saved = [];
-      for (let i = 0; i < items.length; i += 2000)
-        saved.push(...(await ctx.tx.create(items.slice(i, i + 2000))));
+      try {
+        for (let i = 0; i < items.length; i += 2000)
+          saved.push(...(await ctx.tx.create(items.slice(i, i + 2000))));
+      } finally {
+        csv.saving = false;
+        if (button) button.disabled = false;
+      }
       ctx.ui.transactions.csv = null;
       ctx.dialog.close();
       ctx.toast(`${saved.length.toLocaleString('ko-KR')}건을 가져왔습니다.`);
