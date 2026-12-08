@@ -25,10 +25,12 @@ html[data-theme='dark'] .lg-shell {
   --lg-s0: #7d9bff;
   --lg-s1: #6c7890;
 }
-.lg-shell :is(h1, h2, h3, p, dl, dd, figure) {
+/* Resets stay at the lowest weight (:where) so a component's own class wins: with :is() they
+   outranked single-class rules and wiped the padding of .lg-acc-list, .lg-chat-log and .lg-h3. */
+.lg-shell :where(h1, h2, h3, p, dl, dd, figure) {
   margin: 0;
 }
-.lg-shell :is(ul, ol) {
+.lg-shell :where(ul, ol) {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -207,7 +209,6 @@ html[data-theme='dark'] .lg-shell {
   min-height: 32px;
 }
 .lg-card-head h2,
-.lg-acc-group summary h2,
 .lg-goal h2 {
   font-size: 1.0625rem;
   font-weight: 700;
@@ -1262,80 +1263,288 @@ html[data-theme='dark'] .lg-danger-fill {
 }
 
 /* ---------------------------------------------------------------- accounts */
-.lg-acc-group {
-  padding: 0;
-}
-.lg-acc-group summary {
+/* One figure leads (net worth), then two sheets: what you own and what you owe. Inside a sheet
+   the kinds are plain sub-headings, not boxes, and each account is one line with its
+   institution's badge; the row's actions sit behind a menu button. */
+.lg-acc-hero {
+  display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 40px;
+  padding: 4px 2px 0;
+}
+.lg-acc-net {
+  display: grid;
+  gap: 2px;
+}
+.lg-acc-net-note {
+  font-size: 0.875rem;
+  color: var(--k-graphite);
+}
+.lg-acc-col {
+  display: grid;
+  gap: 18px;
   min-width: 0;
+}
+.lg-acc-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-left: auto;
+  padding-bottom: 2px;
+}
+.lg-acc-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.lg-acc-side {
+  gap: 6px;
+  padding: 20px 22px 12px;
+}
+.lg-acc-side-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-bottom: 6px;
+}
+.lg-acc-side-head h2 {
+  font-size: 1.1875rem;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+}
+.lg-acc-total {
+  font-size: 1.1875rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+.lg-acc-count {
+  font-size: 0.8125rem;
+  color: var(--k-graphite);
+}
+.lg-acc-empty {
+  padding: 8px 0 12px;
+}
+.lg-acc-group + .lg-acc-group {
+  margin-top: 10px;
+}
+.lg-acc-group > summary {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 -8px;
+  padding: 10px 8px 6px;
+  border-radius: 8px;
   cursor: pointer;
   list-style: none;
 }
-.lg-acc-group summary::-webkit-details-marker {
+.lg-acc-group > summary::-webkit-details-marker {
   display: none;
 }
-.lg-acc-group summary::before {
+.lg-acc-group > summary::before {
   content: '';
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--k-graphite);
-  border-bottom: 2px solid var(--k-graphite);
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 2px 1px;
+  border-right: 1.75px solid var(--k-graphite);
+  border-bottom: 1.75px solid var(--k-graphite);
   transform: rotate(-45deg);
   transition: transform 0.15s var(--k-ease);
 }
-.lg-acc-group[open] summary::before {
+.lg-acc-group[open] > summary::before {
   transform: rotate(45deg);
 }
-.lg-acc-group summary h2 {
-  margin-right: 0;
+.lg-acc-group > summary:hover {
+  background: color-mix(in srgb, var(--k-ink) 4%, transparent);
 }
-.lg-acc-list {
-  padding: 0 20px 8px;
+.lg-acc-group > summary h3 {
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--k-graphite);
+}
+.lg-acc-sum {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--k-graphite);
 }
 .lg-acc {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 16px;
+  grid-template-columns: 36px minmax(0, 1fr) auto 32px;
+  align-items: center;
+  gap: 2px 14px;
   padding: 12px 0;
+}
+.lg-acc + .lg-acc {
   border-top: 1px solid var(--lg-hair);
 }
-.lg-acc.is-archived {
-  opacity: 0.7;
+.lg-acc.is-archived > :not(.lg-menu) {
+  opacity: 0.6;
 }
 .lg-acc-main {
   display: grid;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
-.lg-acc-main > .lg-muted {
-  font-size: 0.8125rem;
+.lg-acc-name {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.lg-acc-extra {
-  display: grid;
-  gap: 4px;
-  margin-top: 4px;
-  font-size: 0.8125rem;
-  max-width: 480px;
-}
-.lg-acc-balance {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  display: grid;
-  justify-items: end;
-  align-content: start;
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-.lg-acc-actions {
-  grid-column: 1 / -1;
+.lg-acc-sub {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
-  margin-left: -8px;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 0.8125rem;
+  color: var(--k-graphite);
+}
+.lg-acc-balance {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: right;
+}
+.lg-acc-extra {
+  grid-column: 2 / 4;
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.lg-acc-usage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.lg-acc-usage .lg-bar {
+  height: 6px;
+}
+.lg-ink {
+  color: var(--k-ink);
+  font-weight: 600;
+}
+
+/* Institution badge (brands.js): the brand's colour, a neutral monogram, or the kind's icon. */
+.lg-inst {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--inst-bg, color-mix(in srgb, var(--k-ink) 7%, var(--k-sheet)));
+  color: var(--inst-fg, var(--k-graphite));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k-ink) 8%, transparent);
+  font-size: 0.75rem;
+  font-weight: 760;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+}
+.lg-inst.is-long {
+  font-size: 0.625rem;
+  letter-spacing: -0.06em;
+}
+.lg-inst.is-brand {
+  box-shadow: none;
+}
+html[data-theme='dark'] .lg-inst.is-brand {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.lg-inst img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+/* Row menu: a native <details>; app.js closes it on outside clicks and Esc. */
+.lg-menu {
+  position: relative;
+  justify-self: end;
+}
+.lg-menu > summary {
+  width: 32px;
+  height: 32px;
+  list-style: none;
+}
+.lg-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.lg-menu-btn svg {
+  stroke-width: 3.2;
+}
+.lg-menu[open] > summary {
+  background: color-mix(in srgb, var(--k-ink) 8%, transparent);
+  color: var(--k-ink);
+}
+.lg-menu-list {
+  position: absolute;
+  z-index: 4;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  min-width: 148px;
+  padding: 6px;
+  border: 1px solid var(--k-line);
+  border-radius: 12px;
+  background: var(--k-sheet);
+  box-shadow: 0 12px 32px rgb(10 20 40 / 0.18);
+}
+.lg-menu-list button {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--k-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lg-menu-list button:hover,
+.lg-menu-list button:focus-visible {
+  background: color-mix(in srgb, var(--k-ink) 7%, transparent);
+}
+
+@media (max-width: 1023px) {
+  .lg-acc-sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .lg-acc-hero {
+    gap: 14px 28px;
+  }
+  .lg-acc-tools {
+    margin-left: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lg-acc-side {
+    padding: 16px 14px 8px;
+  }
+  .lg-acc {
+    grid-template-columns: 32px minmax(0, 1fr) auto 28px;
+    gap: 2px 10px;
+  }
+  .lg-inst {
+    width: 32px;
+    height: 32px;
+  }
+  .lg-acc-extra {
+    grid-column: 2 / -1;
+  }
 }
 
 /* ---------------------------------------------------------------- budget */

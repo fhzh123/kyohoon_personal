@@ -242,11 +242,34 @@ export function mountLedger(
       else toast(error.message || '처리하지 못했습니다.', {error: true});
     }
   };
+  // Row menus (<details class="lg-menu">): one open at a time, closed by a click outside or Esc.
+  // A choice closes its menu and hands focus back to the menu button first, so a dialog that
+  // opens from it returns focus there.
+  const closeMenus = (except = null) => {
+    for (const m of root.querySelectorAll('details.lg-menu[open]'))
+      if (m !== except) m.open = false;
+  };
   root.addEventListener('click', event => {
+    const menu = event.target.closest?.('details.lg-menu');
+    closeMenus(menu);
     const el = event.target.closest('[data-act]');
+    if (el && menu && menu.contains(el)) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
     if (!el || !root.contains(el) || el.disabled || untrusted(el)) return;
     if (el.tagName === 'A' && !el.dataset.actFollow) event.preventDefault();
     run(el.dataset.act, el, event);
+  });
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const menu = event.target.closest?.('details.lg-menu[open]');
+    if (!menu) return;
+    menu.open = false;
+    menu.querySelector('summary')?.focus();
+  });
+  doc.addEventListener?.('click', event => {
+    if (!root.contains(event.target)) closeMenus();
   });
   root.addEventListener('submit', event => {
     const form = event.target.closest('form[data-form]');
