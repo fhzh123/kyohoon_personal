@@ -1058,3 +1058,55 @@ test('final A8: with only a 409 status (as KH.fetchJson gives it), the notice is
     'not resent by itself',
   );
 });
+
+test('final-2 A8: two requests sent back to back are each checked against what was on screen', async () => {
+  let settingsReads = 0;
+  const ui = await mount({
+    llm: {provider: 'openai', model: 'm', configured: true},
+    handle: async ({url}) => {
+      if (url === '/api/settings/llm') {
+        // The setting already changed to Anthropic; the second answer comes after the first
+        // has redrawn the notice.
+        const n = ++settingsReads;
+        for (let i = 0; i < n * 2; i++) await tick();
+        return {
+          settings: {
+            provider: 'anthropic',
+            models: {anthropic: 'c'},
+            keys: {anthropic: {configured: true}},
+          },
+        };
+      }
+      if (url === '/api/ledger/assistant') return {answer: '답'};
+      if (url === '/api/ledger/report') return {markdown: '# 리포트'};
+      return undefined;
+    },
+  });
+  ui.root.querySelector('#lg-tab-ai').click();
+  const form = ui.root.querySelector('[data-form="ai-ask"]');
+  form.elements.question.value = '식비?';
+  // Question, then report, both clicked while the notice still says OpenAI.
+  submit(ui.window, form);
+  submit(ui.window, ui.root.querySelector('[data-form="ai-report"]'));
+  for (let i = 0; i < 16; i++) await tick();
+  assert.equal(settingsReads, 2, 'each request checked on its own');
+  assert.match(ui.root.querySelector('.lg-ai-notice').textContent, /Anthropic/);
+  // Neither went out: both were asked for under the OpenAI notice.
+  assert.ok(!ui.calls.some(c => c.url === '/api/ledger/assistant'));
+  assert.ok(!ui.calls.some(c => c.url === '/api/ledger/report'));
+});
+
+test('final-2: the restore confirm body itself, with the preview revision, is held to the limit', async () => {
+  // Fits for the preview, but the confirm body is measured on its own too.
+  const ui = await restoreFlow(({url, body}) =>
+    url === '/api/ledger/restore' && body.dryRun
+      ? {preview: {accounts: 2, transactions: 1}, revision: '00000000-0000-4000-8000-0000000000aa'}
+      : undefined,
+  );
+  const pending = ui.app.ctx.ui.settings.restore;
+  pending.data = {...pending.data, transactions: [tx('big', {memo: '가'.repeat(1_500_000)})]};
+  ui.root.querySelector('[data-act="restore-confirm"]').click();
+  for (let i = 0; i < 6; i++) await tick();
+  assert.equal(ui.calls.filter(c => c.url === '/api/ledger/restore').length, 1, 'confirm not sent');
+  assert.match(ui.doc.body.textContent, /4,400,000바이트/);
+});
