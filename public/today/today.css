@@ -570,30 +570,10 @@ html[data-theme='dark'] .td-add input[type='date'] {
   color: var(--c-ink);
   background: color-mix(in srgb, var(--c) var(--cal-fill), transparent);
 }
-.td-chip-lane {
-  font-weight: 500;
-  font-size: 0.6875rem;
-  color: color-mix(in srgb, var(--c-ink) 80%, transparent);
-}
 .td-timeline {
   --axis: 46px;
   display: grid;
   gap: 6px;
-}
-.td-lanes-head {
-  display: grid;
-  grid-template-columns: var(--axis) 1fr 1fr;
-  gap: 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-.td-lanes-head span[data-cal] {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--c-ink);
-  padding: 4px 2px;
-  border-bottom: 2px solid var(--c);
 }
 .td-axis {
   position: relative;
@@ -620,8 +600,6 @@ html[data-theme='dark'] .td-add input[type='date'] {
   position: absolute;
   inset: 0 0 0 var(--axis);
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
 }
 .td-lane {
   position: relative;

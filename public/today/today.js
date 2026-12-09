@@ -1,5 +1,5 @@
 // Today: routines for the weekday, to-dos for the day, to-dos with a due date, quick links,
-// today's Outlook and Personal schedule, and starred conferences with a deadline in two weeks.
+// today's Outlook and Personal schedule in one timeline, and starred conferences with a deadline in two weeks.
 // Everything comes from /api/today. Dates and times are Korea time, as on the rest of the site.
 (() => {
   'use strict';
@@ -271,8 +271,7 @@
     // placeholder stays until the second answer arrives (see load).
     if (s.refreshing && !s.events.length) {
       $('[data-td-allday]').hidden = true;
-      $('[data-td-timeline]').innerHTML =
-        '<div class="td-lanes-head"><span data-cal="work">Outlook</span><span data-cal="personal">Personal</span></div><div class="td-skel-block" aria-hidden="true"></div>';
+      $('[data-td-timeline]').innerHTML = '<div class="td-skel-block" aria-hidden="true"></div>';
       $('[data-td-schedule-note]').hidden = true;
       range = null;
       return;
@@ -287,7 +286,7 @@
     box.innerHTML = allDay
       .map(
         e =>
-          `<span class="td-chip" data-cal="${esc(e.cal)}"${e.tag ? ` data-tag="${esc(e.tag)}"` : ''}><span class="td-chip-lane">${e.cal === 'work' ? 'Outlook' : 'Personal'}</span>${esc(e.title)}</span>`,
+          `<span class="td-chip" data-cal="${esc(e.cal)}"${e.tag ? ` data-tag="${esc(e.tag)}"` : ''}>${esc(e.title)}</span>`,
       )
       .join('');
     // 9 to 18 at least, stretched to every event and to the current time so the now line shows.
@@ -297,8 +296,9 @@
     range = [Math.floor(first / 60), Math.min(24, Math.ceil(last / 60))];
     const hours = range[1] - range[0],
       top = m => ((m - range[0] * 60) / 60) * HOUR_PX;
-    const lane = cal => {
-      const list = columns(timed.filter(e => e.cal === cal));
+    // Outlook and Personal share one lane: each event's own color tells them apart.
+    const lane = () => {
+      const list = columns(timed);
       const items = list
         .map(e => {
           const h = Math.max(top(e.m[1]) - top(e.m[0]), 24),
@@ -309,13 +309,11 @@
           <time>${hm(e.start)}</time><strong>${esc(e.title)}</strong>${e.place && roomy ? `<span>${esc(e.place)}</span>` : ''}</article>`;
         })
         .join('');
-      return `<div class="td-lane" data-cal="${cal}">${list.length ? '' : '<p class="td-lane-empty">일정 없음</p>'}${items}</div>`;
+      return `<div class="td-lane">${list.length ? '' : '<p class="td-lane-empty">일정 없음</p>'}${items}</div>`;
     };
-    $('[data-td-timeline]').innerHTML =
-      `<div class="td-lanes-head" aria-hidden="true"><span></span><span data-cal="work">Outlook</span><span data-cal="personal">Personal</span></div>
-      <div class="td-axis" style="height:${hours * HOUR_PX}px">
+    $('[data-td-timeline]').innerHTML = `<div class="td-axis" style="height:${hours * HOUR_PX}px">
         <ol class="td-hours" aria-hidden="true">${Array.from({length: hours + 1}, (_, i) => `<li style="top:${i * HOUR_PX}px"><span>${String(range[0] + i).padStart(2, '0')}:00</span></li>`).join('')}</ol>
-        <div class="td-lanes"><h3 class="sr-only">Outlook</h3>${lane('work')}<h3 class="sr-only">Personal</h3>${lane('personal')}</div>
+        <div class="td-lanes">${lane()}</div>
         <div class="td-now" data-td-now hidden><span></span></div>
       </div>`;
     const note = $('[data-td-schedule-note]'),

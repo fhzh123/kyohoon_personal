@@ -78,7 +78,7 @@ export function todayPage(access) {
         id: 'schedule',
         title: '오늘 일정',
         action: '<a class="td-text-btn" href="/calendar">Calendar</a>',
-        body: `<div class="td-allday" data-td-allday hidden></div><div class="td-timeline" data-td-timeline><div class="td-lanes-head"><span data-cal="work">Outlook</span><span data-cal="personal">Personal</span></div><div class="td-skel-block" aria-hidden="true"></div></div><p class="td-note" data-td-schedule-note hidden></p>`,
+        body: `<div class="td-allday" data-td-allday hidden></div><div class="td-timeline" data-td-timeline><div class="td-skel-block" aria-hidden="true"></div></div><p class="td-note" data-td-schedule-note hidden></p>`,
       })}
       ${section({
         id: 'deadlines',
