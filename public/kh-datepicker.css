@@ -256,14 +256,16 @@ html[data-theme='dark'] #kh-datepicker#kh-datepicker {
   background: currentColor;
 }
 #kh-datepicker#kh-datepicker .kh-dp-day.is-selected,
-#kh-datepicker#kh-datepicker .kh-dp-month.is-selected {
+#kh-datepicker#kh-datepicker .kh-dp-month.is-selected,
+#kh-datepicker#kh-datepicker .kh-dp-year.is-selected {
   background: var(--dp-accent);
   color: #fff;
   font-weight: 700;
   opacity: 1;
 }
 #kh-datepicker#kh-datepicker .kh-dp-day:disabled,
-#kh-datepicker#kh-datepicker .kh-dp-month:disabled {
+#kh-datepicker#kh-datepicker .kh-dp-month:disabled,
+#kh-datepicker#kh-datepicker .kh-dp-year:disabled {
   opacity: 0.28;
 }
 
@@ -272,16 +274,26 @@ html[data-theme='dark'] #kh-datepicker#kh-datepicker {
   gap: 6px;
   margin-bottom: 6px;
 }
-#kh-datepicker#kh-datepicker .kh-dp-month {
+#kh-datepicker#kh-datepicker .kh-dp-month,
+#kh-datepicker#kh-datepicker .kh-dp-year {
   height: 44px;
   border-radius: 10px;
   font-size: 14px;
   font-weight: 500;
 }
-#kh-datepicker#kh-datepicker .kh-dp-month:hover:not(:disabled):not(.is-selected) {
+#kh-datepicker#kh-datepicker .kh-dp-month:hover:not(:disabled):not(.is-selected),
+#kh-datepicker#kh-datepicker .kh-dp-year:hover:not(:disabled):not(.is-selected) {
   background: var(--dp-hover);
 }
-#kh-datepicker#kh-datepicker .kh-dp-month.is-today:not(.is-selected) {
+/* The years either side of the decade, dimmed like the days of the next and previous month. */
+#kh-datepicker#kh-datepicker .kh-dp-year {
+  font-variant-numeric: tabular-nums;
+}
+#kh-datepicker#kh-datepicker .kh-dp-year.is-other:not(.is-selected):not(:disabled) {
+  opacity: 0.45;
+}
+#kh-datepicker#kh-datepicker .kh-dp-month.is-today:not(.is-selected),
+#kh-datepicker#kh-datepicker .kh-dp-year.is-today:not(.is-selected) {
   color: var(--dp-accent-text);
   font-weight: 700;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dp-accent-text) 45%, transparent);
