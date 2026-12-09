@@ -47,7 +47,7 @@ test('all home destinations and tools use unique illustrations', () => {
     5,
   );
   const personal = new JSDOM(personalPage()).window.document;
-  assert.equal(personal.querySelectorAll('.personal-tools .tool-card').length, 4);
+  assert.equal(personal.querySelectorAll('.personal-tools .tool-card').length, 5);
   assert.equal(personal.querySelectorAll('.personal-tools .is-pending').length, 0);
   assert.equal(
     personal.querySelector('.personal-tools a').getAttribute('href'),

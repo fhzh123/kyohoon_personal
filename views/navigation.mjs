@@ -13,10 +13,18 @@ export function spaceNavigation(section = '', className = '') {
 // The home page's menu bar: the same space links on every top-level page, so
 // moving between Today, Calendar, Selectstar and the rest never needs a detour
 // through home. The order is the owner's day: Today, Calendar, Selectstar, Paper,
-// Personal. Paper is hidden for the company reader account, Calendar for the
-// company reader too. Today appears for the owner, and for visitors who have not
-// signed in yet, so they can open it and sign in from there; other members never see it.
+// Personal.
+//
+// Site rule (CLAUDE.md, "메뉴는 숨기지 않습니다"): every space and every page stays in
+// the menu whether or not the visitor is signed in, and whatever their account may
+// open. A page that needs an account sends a signed-out visitor to /login?next=…
+// and back again afterwards; an account that may not open it gets the "이 페이지를 열
+// 수 없어요" page. The pages and their APIs guard the data, never the menu.
+// The one exception is the company reader account (selectstar_reader), whose whole
+// site is narrowed to Selectstar on purpose: it has no Today, Calendar or Paper.
 // Resume lives under Personal; its address stays /resume.
+// Spaces the company reader account does not get (see above). Nothing else is ever left out.
+const COMPANY_HIDDEN = new Set(['today', 'calendar', 'paper']);
 const SITE_SPACES = [
   {id: 'today', href: '/today', title: 'Today', pose: 'today-planner.webp'},
   {id: 'calendar', href: '/calendar', title: 'Calendar', pose: 'calendar-planner.webp'},
@@ -25,8 +33,8 @@ const SITE_SPACES = [
   {id: 'personal', href: '/personal', title: 'Personal', pose: 'personal-pose.webp'},
 ];
 
-// Each space's dropdown: the pages its home shows as cards, in the same order, kept to
-// every visitor sees them all; a page that needs an account asks for a sign-in when opened.
+// Each space's dropdown: the pages its home shows as cards, in the same order. Every
+// visitor sees them all; a page that needs an account asks for a sign-in when opened.
 // A one-colour line icon sits before the name. It draws in the link's own colour
 // (cobalt on hover, light in dark mode) and is decoration, so screen readers read only
 // the name. The shapes are Lucide's (lucide-static 1.88.0, ISC licence), the same
@@ -103,20 +111,8 @@ export function siteMenuId(pathname = '') {
   return SITE_SPACES.find(s => s.href === path)?.id || '';
 }
 
-export function siteSpaces({
-  current = '',
-  selectstarOnly = false,
-  owner = false,
-  signedOut = false,
-  poses = false,
-} = {}) {
-  const spaces = SITE_SPACES.filter(s =>
-    s.id === 'paper' || s.id === 'calendar'
-      ? !selectstarOnly
-      : s.id === 'today'
-        ? owner || signedOut
-        : true,
-  );
+export function siteSpaces({current = '', selectstarOnly = false, poses = false} = {}) {
+  const spaces = SITE_SPACES.filter(s => !selectstarOnly || !COMPANY_HIDDEN.has(s.id));
   const pose = s => (poses && s.pose ? ` data-pose="/mascot/${s.pose}"` : '');
   const item = s => {
     const menu = SPACE_MENUS[s.id] || [];

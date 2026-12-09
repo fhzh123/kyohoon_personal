@@ -43,7 +43,7 @@ const check = (html, parent, icon) => {
   w.window.close();
 };
 // Top-level pages carry the home page's menu bar with their own space marked.
-const bar = (html, current, {selectstarOnly = false, owner = false, signedOut = false} = {}) => {
+const bar = (html, current, {selectstarOnly = false} = {}) => {
   const w = new JSDOM(html),
     d = w.window.document,
     header = d.querySelector('.site-header.site-bar');
@@ -55,8 +55,8 @@ const bar = (html, current, {selectstarOnly = false, owner = false, signedOut = 
     'the menu bar replaces the icon shortcuts',
   );
   const expected = [
-    ...(owner || signedOut ? ['/today'] : []),
-    ...(selectstarOnly ? [] : ['/calendar']),
+    // Nothing hides because of sign-in or grade; only the company reader is narrowed.
+    ...(selectstarOnly ? [] : ['/today', '/calendar']),
     '/work',
     ...(selectstarOnly ? [] : ['/paper']),
     '/personal',
@@ -83,15 +83,15 @@ const bar = (html, current, {selectstarOnly = false, owner = false, signedOut = 
 };
 test('Selectstar, Paper and Personal keep the home menu bar and mark the current space', () => {
   bar(workPage({mode: 'supabase', role: 'editor'}), '/work');
-  bar(workPage({mode: 'local', role: 'editor'}), '/work', {owner: true});
+  bar(workPage({mode: 'local', role: 'editor'}), '/work');
   bar(workPage({mode: 'supabase', role: 'selectstar_reader'}), '/work', {selectstarOnly: true});
-  bar(paperPage(), '/paper', {signedOut: true});
-  bar(personalPage(), '/personal', {signedOut: true});
-  bar(personalPage({role: 'editor', isOwner: true}), '/personal', {owner: true});
-  bar(travelPage(null), '/personal', {signedOut: true});
+  bar(paperPage(), '/paper');
+  bar(personalPage(), '/personal');
+  bar(personalPage({role: 'editor', isOwner: true}), '/personal');
+  bar(travelPage(null), '/personal');
   bar(travelPage({role: 'editor'}), '/personal');
-  bar(settingsPage(), '', {signedOut: true});
-  bar(settingsPage({authenticated: true, manageHome: true}), '', {owner: true});
+  bar(settingsPage(), '');
+  bar(settingsPage({authenticated: true, manageHome: true}), '');
 });
 test('Work tool pages open with the site menu bar above their sidebar shell', async () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true},
@@ -288,7 +288,7 @@ test('space dropdowns list the same pages for every visitor, signed in or not', 
   };
   // Pages that need an account ask for a sign-in when opened; the menu hides nothing.
   assert.deepEqual(menus(personalPage(owner)), {'/today': [], '/calendar': [], ...all});
-  assert.deepEqual(menus(personalPage(editor)), {'/calendar': [], ...all});
+  assert.deepEqual(menus(personalPage(editor)), {'/today': [], '/calendar': [], ...all});
   // The company reader still has no Paper or Calendar space at all.
   const {'/paper': _paper, ...withoutPaper} = all;
   assert.deepEqual(menus(personalPage(reader)), withoutPaper);
@@ -298,14 +298,53 @@ test('space dropdowns list the same pages for every visitor, signed in or not', 
   for (const href of ['/today', '/calendar'])
     assert.equal(d.querySelector(`.space-item > a[href="${href}"]`).nextElementSibling, null);
 });
-test("each dropdown matches its space's home cards for the owner", () => {
-  const owner = {role: 'editor', mode: 'supabase', isOwner: true};
+// Site rule (CLAUDE.md, "메뉴는 숨기지 않습니다"): a page that needs an account still shows
+// in the menu and on its space's home for everyone; opening it asks for a sign-in.
+test("each dropdown matches its space's home cards for every visitor, signed in or not", () => {
+  const owner = {role: 'editor', mode: 'supabase', isOwner: true},
+    editor = {role: 'editor', mode: 'supabase'},
+    reader = {role: 'reader', mode: 'supabase'};
   const cards = html =>
     [...new JSDOM(html).window.document.querySelectorAll('.space-cards a.space-card')].map(a =>
       a.getAttribute('href'),
     );
-  assert.deepEqual(menus(personalPage(owner))['/personal'], cards(personalPage(owner)));
+  const full = cards(personalPage(owner));
+  assert.ok(full.includes('/personal/ledger') && full.includes('/personal/markdown'));
+  for (const access of [owner, editor, reader, null]) {
+    assert.deepEqual(menus(personalPage(access))['/personal'], full, JSON.stringify(access));
+    assert.deepEqual(cards(personalPage(access)), full, JSON.stringify(access));
+  }
   assert.deepEqual(menus(workPage(owner))['/work'], cards(workPage(owner)));
+  assert.deepEqual(cards(workPage(editor)), cards(workPage(owner)));
+});
+test('home shortcuts offer the same tools signed in or not; locked ones lead to the sign-in', () => {
+  const tools = html =>
+    [
+      ...new JSDOM(html).window.document.querySelectorAll(
+        'template[data-desk-options] [data-tool], [data-desk-tools] [data-tool]',
+      ),
+    ].map(li => li.dataset.tool);
+  const offered = html => new Set(tools(html));
+  const out = homePage();
+  // Signed out: every locked shortcut goes through /login and comes back.
+  for (const a of new JSDOM(out).window.document.querySelectorAll('[data-desk-tools] a'))
+    if (/로그인 후 이용/.test(a.textContent))
+      assert.match(a.getAttribute('href'), /^\/login\?next=%2F/);
+  // A member who is not the owner still gets the owner's tools offered (they open the "can't open" page).
+  const member = homePage({
+    authenticated: true,
+    markdownAllowed: false,
+    manageHome: true,
+    access: {role: 'editor', mode: 'supabase'},
+  });
+  const owner = homePage({
+    authenticated: true,
+    markdownAllowed: true,
+    manageHome: true,
+    access: {role: 'editor', mode: 'supabase', isOwner: true},
+  });
+  assert.deepEqual([...offered(member)], [...offered(owner)]);
+  assert.ok(offered(owner).has('markdown'));
 });
 test("Paper's dropdown opens its views by hash, named and ordered as its landing cards", async () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true};
@@ -349,7 +388,7 @@ test('Resume sits under Personal, keeps /resume and marks Personal as the space'
   assert.equal(siteMenuId('/resume'), 'resume');
   assert.equal(siteMenuId('/work/expenses/index.html'), 'expenses');
   assert.equal(siteMenuId('/personal/'), 'personal');
-  const d = new JSDOM(siteSpaces({current: 'resume', signedOut: true})).window.document;
+  const d = new JSDOM(siteSpaces({current: 'resume'})).window.document;
   assert.equal(d.querySelector('.space-item > a[href="/resume"]'), null);
   assert.equal(d.querySelector('a[href="/personal"]').getAttribute('aria-current'), 'true');
   const resume = d.querySelector(
@@ -358,7 +397,7 @@ test('Resume sits under Personal, keeps /resume and marks Personal as the space'
   assert.equal(resume.getAttribute('aria-current'), 'page');
   assert.equal(d.querySelectorAll('[aria-current="page"]').length, 1);
   // Personal's subpages work the same way.
-  const md = new JSDOM(siteSpaces({current: 'markdown', signedOut: true})).window.document;
+  const md = new JSDOM(siteSpaces({current: 'markdown'})).window.document;
   assert.equal(md.querySelector('a[href="/personal"]').getAttribute('aria-current'), 'true');
   assert.equal(
     md.querySelector('a[href="/personal/markdown"]').getAttribute('aria-current'),
@@ -420,10 +459,9 @@ test('dropdowns open on hover with fine pointers, on keyboard focus, and rest un
   assert.doesNotMatch(css, /\.home-spaces a\b/);
 });
 const keyboard = async () => {
-  const w = new JSDOM(
-    `<body>${siteSpaces({signedOut: true})}<a id="out" href="/x">out</a></body>`,
-    {runScripts: 'outside-only'},
-  ).window;
+  const w = new JSDOM(`<body>${siteSpaces()}<a id="out" href="/x">out</a></body>`, {
+    runScripts: 'outside-only',
+  }).window;
   w.eval(await source('public/site-bar.js'));
   const d = w.document,
     item = d.querySelector('.has-menu[data-space="personal"]'),

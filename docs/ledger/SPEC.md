@@ -12,7 +12,7 @@ Manager가 관리하는 공통 계약서입니다. 모든 담당자는 이 문�
 | --- | --- |
 | 페이지 | `/personal/ledger` (서버 렌더 셸 + 브라우저 스크립트) |
 | 권한 | 주인만 (`canManageHomeSettings(access)`), Today·Calendar와 같음. 비로그인 → `/login?next=%2Fpersonal%2Fledger`, 다른 역할 → `denied(...)` |
-| Personal 허브 | `views/pages.mjs`의 `personalPage` 카드 목록에 "가계부" 카드 추가. 주인이 아니면 meta에 `Owner 전용` |
+| Personal 허브 | `views/pages.mjs`의 `personalPage` 카드 목록에 "가계부" 카드 추가. 카드와 메뉴는 누구에게나 보이고(CLAUDE.md "메뉴는 숨기지 않습니다"), 주인이 아니면 meta에 `Owner 전용` |
 | API 접두사 | `/api/ledger` (모든 API 주인 전용, 아니면 403) |
 | 저장소 | Supabase (`supabase/ledger.sql`). Supabase가 설정되지 않은 개발 환경에서는 `private/ledger/state.json` (Today·Travel과 같은 방식) |
 | 통화 | 기본 KRW. 금액은 **원 단위 정수** (소수 없음). 외화는 `currency` 필드만 두고 1차에서는 KRW만 계산 |

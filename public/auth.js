@@ -49,6 +49,12 @@
     event.currentTarget.setAttribute('aria-pressed', String(visible));
     event.currentTarget.setAttribute('aria-label', visible ? '비밀번호 숨기기' : '비밀번호 표시');
   });
+  // A menu link such as /paper#deadlines reaches this page through the server's
+  // redirect, which keeps the #part in the address bar but cannot put it in `next`
+  // (browsers never send it). Hand it on so signing in lands on the same view.
+  const nextField = document.querySelector('[data-login-form] input[name="next"]');
+  if (nextField && location.hash.length > 1 && !nextField.value.includes('#'))
+    nextField.value += location.hash;
   document.querySelector('[data-login-form]')?.addEventListener('submit', event => {
     if (event.defaultPrevented) return;
     const button = event.currentTarget.querySelector('[type=submit]');

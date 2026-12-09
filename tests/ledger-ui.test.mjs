@@ -141,16 +141,15 @@ test('the page frame has the ten tabs, one panel and loads the module', () => {
   assert.ok(doc.querySelector('.site-bar'), 'site header');
 });
 
-test('only the owner sees the ledger card on the Personal hub', () => {
-  const cards = access =>
-    [...new JSDOM(personalPage(access)).window.document.querySelectorAll('.space-card')].map(a =>
-      a.getAttribute('href'),
+test('every visitor sees the ledger card on the Personal hub; only the owner gets in', () => {
+  const card = access =>
+    new JSDOM(personalPage(access)).window.document.querySelector(
+      'a.space-card[href="/personal/ledger"]',
     );
-  assert.ok(cards(OWNER).includes('/personal/ledger'));
-  assert.ok(
-    !cards({mode: 'supabase', role: 'editor', isOwner: false}).includes('/personal/ledger'),
-  );
-  assert.ok(!cards(null).includes('/personal/ledger'));
+  assert.match(card(OWNER).textContent, /거래 · 예산/);
+  // Signed out or another account: the card stays, marked as the owner's.
+  for (const access of [null, {mode: 'supabase', role: 'editor', isOwner: false}])
+    assert.match(card(access)?.textContent ?? '', /Owner 전용/);
   assert.match(accessDeniedPage({ledger: true}), /가계부는 사이트 소유자만/);
 });
 
