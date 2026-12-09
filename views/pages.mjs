@@ -164,16 +164,16 @@ export const homePage = ({
   manageHome = false,
   access = null,
 } = {}) => {
-  const tools = HOME_TOOLS.filter(
-    tool =>
-      (!selectstarOnly || (!tool.fullAccess && !tool.owner)) && (!tool.owner || markdownAllowed),
-  );
+  // Shortcuts follow the menu rule (CLAUDE.md): nothing is left out because of sign-in or
+  // grade; a locked tool asks for a sign-in when opened. Only the company reader account,
+  // narrowed to Selectstar, does not get the Paper and owner tools.
+  const tools = HOME_TOOLS.filter(tool => !selectstarOnly || (!tool.fullAccess && !tool.owner));
   return shell(
     '진교훈',
     `
 <div class="home">
   <header class="site-header home-header">${brand()}
-    ${siteSpaces({selectstarOnly, owner: manageHome, signedOut: !authenticated, poses: true})}
+    ${siteSpaces({selectstarOnly, poses: true})}
     <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? profileMenu(access) + logoutButton() : loginButton()}</nav>
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
@@ -238,6 +238,7 @@ export function escapeHtml(value) {
 // One sentence under the login title: where the visitor was headed, or what signing in opens.
 const LOGIN_DESTINATIONS = [
   ['/personal/markdown', '마크다운 에디터는'],
+  ['/personal/ledger', '가계부는'],
   ['/work', 'Selectstar는'],
   ['/paper', 'Paper는'],
   ['/calendar', 'Calendar는'],
@@ -302,7 +303,7 @@ export const loginButton = (href = '/login') =>
 const spaceOf = back =>
   back === '/personal' ? 'personal' : back === '/paper' ? 'paper' : back === '/work' ? 'work' : '';
 function siteBar(current, access, actions) {
-  return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access), owner: canManageHomeSettings(access), signedOut: !access})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
+  return `<header class="site-header home-header site-bar">${brand()}${siteSpaces({current, selectstarOnly: isSelectstarReader(access)})}<div class="header-actions hub-header-actions">${actions}</div></header>`;
 }
 function privateHeader(back = '/', section = '', access = null) {
   return siteBar(
@@ -474,20 +475,17 @@ export function personalPage(access) {
       href: '/personal/markdown',
       action: '마크다운 에디터 열기',
     },
-    // Spec 8-2: the ledger card is shown to the owner only; nobody else sees that it exists.
-    ...(canManageHomeSettings(access)
-      ? [
-          {
-            kicker: '살림',
-            title: '가계부',
-            image: 'ledger.webp',
-            description: '수입과 지출, 예산과 목표를<br>한 장부에서 챙깁니다.',
-            meta: '거래 · 예산 · 청구서 · 리포트',
-            href: '/personal/ledger',
-            action: '가계부 열기',
-          },
-        ]
-      : []),
+    // Every visitor sees the card (CLAUDE.md, "메뉴는 숨기지 않습니다"); opening it asks a
+    // signed-out visitor to sign in, and only the owner gets past /personal/ledger.
+    {
+      kicker: '살림',
+      title: '가계부',
+      image: 'ledger.webp',
+      description: '수입과 지출, 예산과 목표를<br>한 장부에서 챙깁니다.',
+      meta: canManageHomeSettings(access) ? '거래 · 예산 · 청구서 · 리포트' : 'Owner 전용',
+      href: '/personal/ledger',
+      action: '가계부 열기',
+    },
     {
       kicker: '경력',
       title: '이력서',

@@ -210,7 +210,7 @@ test('travel HTTP writes reject foreign origins before auth or storage, public p
   assert.equal(res.status, 403);
   assert.equal(calls, 0);
   const d = new JSDOM(personalPage()).window.document;
-  assert.equal(d.querySelectorAll('.personal-tools .tool-card').length, 4);
+  assert.equal(d.querySelectorAll('.personal-tools .tool-card').length, 5);
   assert.equal(d.querySelectorAll('.personal-tools .is-pending').length, 0);
   const t = new JSDOM(travelPage()).window.document;
   assert.equal(t.querySelector('[data-role=editor]'), null);
