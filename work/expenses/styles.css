@@ -651,7 +651,8 @@ details > summary {
 .upload-rows {
   min-width: 820px;
 }
-.upload-rows input[type='date'] {
+.upload-rows input[type='date'],
+.upload-rows .kh-date {
   min-width: 145px;
 }
 .upload-rows input[type='number'] {
