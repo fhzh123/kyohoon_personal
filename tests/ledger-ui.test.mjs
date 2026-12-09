@@ -1110,3 +1110,29 @@ test('final-2: the restore confirm body itself, with the preview revision, is he
   assert.equal(ui.calls.filter(c => c.url === '/api/ledger/restore').length, 1, 'confirm not sent');
   assert.match(ui.doc.body.textContent, /4,400,000바이트/);
 });
+
+test('개요의 돈의 흐름: 기록이 없으면 무엇을 입력할지, 수입이 없으면 왜 모아둔 돈에서인지 알려 준다', async () => {
+  const empty = await mount();
+  const flow = () => empty.root.querySelector('section[aria-labelledby="lg-flow-title"]');
+  assert.ok(flow().textContent.includes('이 기간에 기록된 수입과 지출이 없습니다'));
+  assert.ok(flow().querySelector('[data-act="goto"][data-tab="transactions"]'));
+
+  const spentOnly = await mount({transactions: [tx('a', {categoryId: 'cafe', amount: 6500})]});
+  const section = spentOnly.root.querySelector('section[aria-labelledby="lg-flow-title"]');
+  assert.ok(section.querySelector('.lg-sankey-wide svg'));
+  assert.ok(section.querySelector('.lg-sankey-compact .lg-sankey-legend'));
+  assert.ok(section.textContent.includes('모아둔 돈에서'));
+  assert.ok(section.textContent.includes('기록된 수입이 아직 없어서'));
+
+  const paid = await mount({
+    transactions: [
+      tx('p', {kind: 'income', categoryId: 'pay', amount: 3000000, date: '2026-11-25'}),
+      tx('b', {categoryId: 'food', amount: 1000000, date: '2026-11-26'}),
+    ],
+  });
+  paid.root.querySelector('[data-act="overview-flow"][data-flow="last-month"]').click();
+  const last = paid.root.querySelector('section[aria-labelledby="lg-flow-title"]');
+  assert.ok(last.textContent.includes('2026년 11월'));
+  assert.ok(last.textContent.includes('저축·남은 돈'));
+  assert.ok(!last.textContent.includes('모아둔 돈에서'));
+});

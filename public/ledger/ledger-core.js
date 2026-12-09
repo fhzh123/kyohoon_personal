@@ -825,22 +825,31 @@ export function holdings(book, txs) {
 // ---------------------------------------------------------------- 리포트
 
 /**
- * 수입 카테고리 → '수입' → 지출 카테고리(맨 위 카테고리로 묶음) + 저축.
- * 지출이 수입보다 크면 '부족분' 노드가 '수입'으로 들어간다.
+ * 수입 카테고리 → 가운데 합계('income') → 지출 카테고리(맨 위 카테고리로 묶음) + 저축.
+ * 지출이 수입보다 크면 모자란 만큼 '모아둔 돈에서'(deficit) 노드가 가운데로 들어간다.
+ * 지출 카테고리가 maxTargets개보다 많으면 작은 것들은 '그 밖의 지출'로 묶는다.
+ * 노드에는 화면이 쓸 색(color, 카테고리 색)과 역할(role: source·total·expense·savings·deficit)이 붙고,
+ * income·expense 합계도 함께 돌려준다.
  */
-export function sankey(book, txs, from, to) {
+export function sankey(book, txs, from, to, {maxTargets = 8} = {}) {
   const ctx = context(book);
   const {income, expense, byExpense, byIncome} = flows(book, txs, from, to, ctx);
-  const nodes = [{id: 'income', label: '수입'}];
+  const color = id => ctx.categories.get(id)?.color || null;
+  const nodes = [{id: 'income', label: '합계', role: 'total'}];
   const links = [];
   for (const {categoryId, amount} of sortedEntries(byIncome)) {
     if (amount <= 0) continue;
     const id = `in:${categoryId ?? 'none'}`;
-    nodes.push({id, label: categoryName(ctx.categories, categoryId)});
+    nodes.push({
+      id,
+      label: categoryName(ctx.categories, categoryId),
+      role: 'source',
+      color: color(categoryId),
+    });
     links.push({source: id, target: 'income', value: amount});
   }
   if (expense > income) {
-    nodes.push({id: 'deficit', label: '부족분'});
+    nodes.push({id: 'deficit', label: '모아둔 돈에서', role: 'deficit'});
     links.push({source: 'deficit', target: 'income', value: expense - income});
   }
   const grouped = new Map();
@@ -848,17 +857,28 @@ export function sankey(book, txs, from, to) {
     const root = categoryId ? rootCategory(ctx.categories, categoryId) : null;
     grouped.set(root, (grouped.get(root) || 0) + amount);
   }
-  for (const {categoryId, amount} of sortedEntries(grouped)) {
-    if (amount <= 0) continue;
+  const targets = sortedEntries(grouped).filter(e => e.amount > 0);
+  const keep = targets.length > maxTargets ? targets.slice(0, maxTargets - 1) : targets;
+  const rest = targets.slice(keep.length).reduce((sum, e) => sum + e.amount, 0);
+  for (const {categoryId, amount} of keep) {
     const id = `out:${categoryId ?? 'none'}`;
-    nodes.push({id, label: categoryName(ctx.categories, categoryId)});
+    nodes.push({
+      id,
+      label: categoryName(ctx.categories, categoryId),
+      role: 'expense',
+      color: color(categoryId),
+    });
     links.push({source: 'income', target: id, value: amount});
   }
+  if (rest > 0) {
+    nodes.push({id: 'out:rest', label: '그 밖의 지출', role: 'expense'});
+    links.push({source: 'income', target: 'out:rest', value: rest});
+  }
   if (income > expense) {
-    nodes.push({id: 'savings', label: '저축'});
+    nodes.push({id: 'savings', label: '저축·남은 돈', role: 'savings'});
     links.push({source: 'income', target: 'savings', value: income - expense});
   }
-  return {nodes, links};
+  return {nodes, links, income, expense: Math.max(0, expense)};
 }
 
 /**

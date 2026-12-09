@@ -899,25 +899,57 @@ html[data-theme='dark'] .lg-danger-fill {
   gap: 8px;
   font-size: 0.875rem;
 }
+/* Under 640px the labels would shrink past reading size: a smaller drawing and a list instead. */
+.lg-sankey-compact {
+  display: none;
+}
+@media (max-width: 640px) {
+  .lg-sankey-wide {
+    display: none;
+  }
+  .lg-sankey-compact {
+    display: block;
+  }
+}
+.lg-sankey-legend li.is-source + li:not(.is-source) {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--lg-hair);
+}
 .lg-sankey-link {
   fill: none;
   stroke: var(--c);
-  stroke-opacity: 0.32;
+  stroke-opacity: 0.3;
 }
 .lg-sankey-link:hover {
   stroke-opacity: 0.55;
 }
 .lg-sankey-node {
-  fill: var(--k-ink);
+  fill: var(--c, var(--k-ink));
 }
 .lg-sankey-label {
   fill: var(--k-ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+}
+.lg-sankey-label.is-total {
+  font-size: 15px;
+  font-weight: 700;
 }
 .lg-sankey-label .lg-muted {
   fill: var(--k-graphite);
   font-weight: 400;
+}
+.lg-sankey-note {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+.lg-sankey-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
 }
 .lg-spark {
   display: inline-block;
