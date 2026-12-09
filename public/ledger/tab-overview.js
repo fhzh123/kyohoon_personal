@@ -1,8 +1,9 @@
 // 개요: net worth and its trend, this month's cash flow, spending pace against last month, top
-// categories, account balances, insights (dismissable) and bills due this week.
+// categories, where this month's (or last month's) money went (Sankey), account balances, insights (dismissable) and bills due this week.
 import {dates, formatDay, formatMonth} from './state.js';
 import {card, stat, pct, bar, emptyState, KIND_LABELS, isLiability, icon} from './ui.js';
 import {lineChart, ring, compactWon} from './charts.js';
+import {flowBody, reportRange} from './tab-reports.js';
 
 const RANGES = [
   ['1M', '1개월', -1, 'day'],
@@ -145,6 +146,27 @@ function topCategories(ctx) {
   });
 }
 
+function flowCard(ctx) {
+  const {esc, today} = ctx;
+  const which = ctx.ui.overview.flow === 'last-month' ? 'last-month' : 'month';
+  const range = reportRange(which, today);
+  const seg = [
+    ['month', '이번 달'],
+    ['last-month', '지난달'],
+  ]
+    .map(
+      ([id, label]) =>
+        `<button type="button" class="lg-seg-btn" data-act="overview-flow" data-flow="${id}" aria-pressed="${id === which}">${label}</button>`,
+    )
+    .join('');
+  return card({
+    title: `돈의 흐름 <span class="lg-muted lg-small">${esc(range.label)}</span>`,
+    id: 'lg-flow-title',
+    action: `<div class="lg-sankey-foot"><div class="lg-seg" role="group" aria-label="돈의 흐름 기간">${seg}</div><button type="button" class="lg-text-btn" data-act="goto" data-tab="reports">리포트에서 기간 바꾸기</button></div>`,
+    body: flowBody(ctx, range),
+  });
+}
+
 function accountsCard(ctx) {
   const {book, calc, today, esc} = ctx;
   const balances = calc.accountBalances(today) || {};
@@ -224,6 +246,7 @@ export default {
   render(ctx) {
     return `<div class="lg-overview">
       ${netWorthCard(ctx)}
+      ${flowCard(ctx)}
       <div class="lg-grid-2">${monthCard(ctx)}${paceCard(ctx)}</div>
       ${insightsCard(ctx)}
       <div class="lg-grid-3">${topCategories(ctx)}${accountsCard(ctx)}${weekBills(ctx)}</div>
@@ -232,6 +255,10 @@ export default {
   actions: {
     'overview-range': (ctx, el) => {
       ctx.ui.overview.range = el.dataset.range;
+      ctx.render();
+    },
+    'overview-flow': (ctx, el) => {
+      ctx.ui.overview.flow = el.dataset.flow;
       ctx.render();
     },
     'insights-more': ctx => {

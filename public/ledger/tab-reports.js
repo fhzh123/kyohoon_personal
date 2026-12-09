@@ -1,7 +1,7 @@
 // 리포트: a period, its income, spending, net and savings rate, where the money went (Sankey),
 // category trends by month, spending against the usual, the largest expenses, print and CSV.
 import {dates, formatDay, formatMonth, isDate} from './state.js';
-import {card, icon, pct, stat} from './ui.js';
+import {card, emptyState, icon, pct, stat} from './ui.js';
 import {sankey, compactWon} from './charts.js';
 
 /** Preset -> {from, to, label}. */
@@ -34,6 +34,35 @@ const PRESETS = [
   ['year', '올해'],
   ['custom', '직접 고르기'],
 ];
+
+/**
+ * The money-flow (Sankey) card body for a period, shared with 개요. With nothing recorded it says
+ * what to enter and where; with spending but no income it says why the left side reads
+ * '모아둔 돈에서'.
+ */
+export function flowBody(ctx, range) {
+  const {esc, calc} = ctx;
+  const flow = calc.sankey(range.from, range.to);
+  if (!flow?.links?.some(l => l.value > 0))
+    return emptyState(esc, {
+      title: '이 기간에 기록된 수입과 지출이 없습니다',
+      body: '거래 탭의 빠른 입력에서 월급 같은 들어온 돈은 "수입", 쓴 돈은 "지출"로 카테고리와 함께 기록하면 여기에 돈의 흐름이 그려집니다. 내 계좌끼리 옮긴 돈(이체)은 지출로 세지 않습니다.',
+      action:
+        '<button type="button" class="btn btn--primary" data-act="goto" data-tab="transactions">거래 기록하러 가기</button>',
+    });
+  const short = flow.expense - flow.income;
+  const note = !flow.income
+    ? `<p class="lg-sankey-note lg-muted">이 기간에는 기록된 수입이 아직 없어서, 쓴 돈 전부를 "모아둔 돈에서" 나간 것으로 그렸습니다. 월급 등을 거래 탭에서 "수입"으로 기록하면 왼쪽에 수입 줄기가 생기고 남은 돈은 "저축·남은 돈"으로 표시됩니다.</p>`
+    : short > 0
+      ? `<p class="lg-sankey-note lg-muted">수입보다 ${esc(ctx.won(short))} 더 써서, 모자란 만큼을 "모아둔 돈에서"로 표시했습니다.</p>`
+      : '';
+  const opts = {
+    ariaLabel: `${range.label} 수입이 지출 카테고리와 저축으로 나뉜 흐름`,
+    format: v => compactWon(v),
+  };
+  // Wide screens get the labelled drawing; narrow ones a smaller drawing with a list under it.
+  return `<div class="lg-sankey-wide">${sankey(esc, flow, opts)}</div><div class="lg-sankey-compact">${sankey(esc, flow, {...opts, width: 400, height: 240, labels: false})}</div>${note}`;
+}
 
 function trend(ctx, to) {
   const {esc, calc} = ctx;
@@ -115,9 +144,8 @@ export default {
     const stats = cf
       ? `<section class="lg-card lg-stat-row" aria-label="${esc(range.label)} 요약">${stat('수입', ctx.money(cf.income, {sign: 'in'}))}${stat('지출', ctx.money(cf.expense, {sign: 'out'}), '환불 차감, 이체 제외')}${stat('순수입', ctx.money(cf.net, {sign: 'auto'}))}${stat('저축률', `<span class="lg-num">${pct(cf.savingsRate)}</span>`)}</section>`
       : '';
-    const flow = calc.sankey(range.from, range.to);
     return `<div class="lg-reports"><h2 class="lg-print-title">${esc(range.label)} 리포트 <span class="lg-muted">${esc(formatDay(range.from, {withYear: true, weekday: false}))} ~ ${esc(formatDay(range.to, {withYear: true, weekday: false}))}</span></h2>${head}${stats}
-      ${card({title: '돈의 흐름', id: 'lg-sankey-title', body: sankey(esc, flow, {ariaLabel: `${range.label} 수입이 지출 카테고리와 저축으로 나뉜 흐름`, format: v => compactWon(v)})})}
+      ${card({title: '돈의 흐름', id: 'lg-sankey-title', body: flowBody(ctx, range)})}
       <div class="lg-grid-2">${card({title: '카테고리 추세', id: 'lg-trend-title', body: trend(ctx, range.to)})}${card({title: '평소 대비 소비', id: 'lg-normal-title', body: vsNormal(ctx)})}</div>
       ${card({
         title: '가장 큰 지출',

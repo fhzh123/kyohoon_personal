@@ -1,6 +1,7 @@
 // /api/ledger: the owner's household book (docs/ledger/SPEC.md 4장, 8장).
 // Every request is checked before the store is touched: signed out → 401, not the owner → 403.
 import path from 'node:path';
+import {mkdir, readFile, rm, writeFile} from 'node:fs/promises';
 import {canManageHomeSettings} from '../policy.mjs';
 import {kstDay} from '../today/routes.mjs';
 import {generate} from '../paper/providers.mjs';
@@ -9,6 +10,16 @@ import {isMonth} from '../../public/ledger/ledger-core.js';
 import {demoLedger} from './seed.mjs';
 import {tripSpending} from './links.mjs';
 import {supabaseStore, localStore} from './store.mjs';
+import {
+  RECEIPT_BUCKET,
+  RECEIPT_TYPES,
+  MAX_RECEIPT_BYTES,
+  newReceiptPath,
+  parseReceiptPath,
+  receiptLink,
+  receiptPathsIn,
+  sniffReceipt,
+} from './receipts.mjs';
 import {ledgerSummary, assistantPrompt, reportPrompt, MESSAGE_LIMIT} from './assistant.mjs';
 import {
   fail,
@@ -103,6 +114,12 @@ export function ledgerRoutes({
     seed: () => (demoSeed ? demoLedger(today()) : null),
   });
   const active = new Set();
+  const receiptDir = path.join(rootDir, 'private/ledger/receipts');
+  const receiptFile = receipt => path.join(receiptDir, ...receipt.path.split('/'));
+  const supabaseUrl = () => String(environment.SUPABASE_URL || '').replace(/\/$/, '');
+
+  // 예정 거래 (dated after today) are not money that moved yet: the AI sees what the screen counts.
+  const settled = transactions => transactions.filter(t => t.date <= today());
 
   const readJson = async (req, max) => {
     let raw;
@@ -389,6 +406,142 @@ export function ledgerRoutes({
         throw fail('허용되지 않은 요청입니다.', 405);
       }
 
+      // ------------------------------------------------------------ receipts
+      // Step 1: the server picks the file name and hands out a one-time upload address
+      // (locally: just the name, and the bytes come to /api/ledger/receipts).
+      const storage = (route, options = {}) =>
+        authFetch('/storage/v1/' + route, {
+          ...options,
+          headers: {...bearer(access.token), ...options.headers},
+        });
+      const storageProblem = async response => {
+        const details = await response.json().catch(() => ({}));
+        if (/bucket not found/i.test(String(details.message || details.error || '')))
+          return fail(
+            '영수증 저장소가 아직 준비되지 않았습니다. supabase/ledger-receipts.sql을 먼저 실행해 주세요.',
+            503,
+            'receipts_missing',
+          );
+        if (response.status === 401) return fail('로그인이 필요합니다.', 401);
+        if (response.status === 403) return fail('영수증을 다룰 권한이 없습니다.', 403);
+        return fail('영수증 저장소에 연결하지 못했습니다.', 503);
+      };
+      if (p === '/api/ledger/receipts/upload') {
+        only('POST');
+        const input = await readJson(req, 2000);
+        if (!RECEIPT_TYPES[input.type])
+          throw fail('영수증은 사진(PNG, JPG, GIF, WebP)이나 PDF만 올릴 수 있습니다.', 415);
+        if (!Number.isInteger(input.size) || input.size < 12) throw fail('파일을 읽지 못했습니다.');
+        if (input.size > MAX_RECEIPT_BYTES) throw fail('영수증은 10MB까지 올릴 수 있습니다.', 413);
+        const file = newReceiptPath(input.type, new Date(clock()));
+        if (access.mode === 'local') {
+          send(res, 200, {local: true, path: file, url: receiptLink(file)});
+          return true;
+        }
+        const response = await storage('object/upload/sign/' + RECEIPT_BUCKET + '/' + file, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: '{}',
+        });
+        if (!response.ok) throw await storageProblem(response);
+        const signed = await response.json();
+        if (
+          typeof signed.url !== 'string' ||
+          !signed.url.startsWith('/object/upload/sign/' + RECEIPT_BUCKET + '/' + file + '?') ||
+          !supabaseUrl()
+        )
+          throw fail('영수증 올리기를 준비하지 못했습니다.', 503);
+        send(res, 200, {
+          path: file,
+          url: receiptLink(file),
+          uploadUrl: supabaseUrl() + '/storage/v1' + signed.url,
+        });
+        return true;
+      }
+      if (p === '/api/ledger/receipts') {
+        // Local preview only: the browser sends the bytes here instead of to Supabase.
+        if (method !== 'POST' || access.mode !== 'local')
+          throw fail('허용되지 않은 요청입니다.', 405);
+        const input = await readJson(req, Math.ceil(MAX_RECEIPT_BYTES / 3) * 4 + 4096);
+        const receipt = parseReceiptPath(input.path);
+        if (!receipt) throw fail('영수증 경로가 올바르지 않습니다.');
+        if (typeof input.base64 !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(input.base64))
+          throw fail('파일을 읽지 못했습니다.');
+        const bytes = Buffer.from(input.base64, 'base64');
+        if (bytes.length > MAX_RECEIPT_BYTES)
+          throw fail('영수증은 10MB까지 올릴 수 있습니다.', 413);
+        if (sniffReceipt(bytes) !== receipt.type)
+          throw fail('영수증은 사진(PNG, JPG, GIF, WebP)이나 PDF만 올릴 수 있습니다.', 415);
+        await mkdir(path.dirname(receiptFile(receipt)), {recursive: true});
+        await writeFile(receiptFile(receipt), bytes, {mode: 0o600, flag: 'wx'});
+        send(res, 200, {path: receipt.path, url: receiptLink(receipt.path)});
+        return true;
+      }
+      if (p.startsWith('/api/ledger/receipts/')) {
+        let receipt = null;
+        try {
+          receipt = parseReceiptPath(decodeURIComponent(p.slice('/api/ledger/receipts/'.length)));
+        } catch {}
+        if (!receipt) throw fail('영수증을 찾을 수 없습니다.', 404);
+        if (method === 'DELETE') {
+          // Only a file no transaction points at any more can go, so a stale page cannot
+          // take away a receipt another transaction still shows.
+          const {transactions} = await store.load();
+          if (receiptPathsIn(transactions).has(receipt.path))
+            throw fail('아직 거래에 붙어 있는 영수증입니다.', 409);
+          if (access.mode === 'local') await rm(receiptFile(receipt), {force: true});
+          else {
+            const response = await storage('object/' + RECEIPT_BUCKET, {
+              method: 'DELETE',
+              headers: {'Content-Type': 'application/json'},
+              body: JSON.stringify({prefixes: [receipt.path]}),
+            });
+            if (!response.ok) throw await storageProblem(response);
+          }
+          send(res, 200, {ok: true});
+          return true;
+        }
+        only('GET');
+        if (access.mode === 'local') {
+          const bytes = await readFile(receiptFile(receipt)).catch(() => {
+            throw fail('영수증을 찾을 수 없습니다.', 404);
+          });
+          const type = sniffReceipt(bytes);
+          if (type !== receipt.type) throw fail('영수증을 찾을 수 없습니다.', 404);
+          send(res, 200, req.method === 'HEAD' ? '' : bytes, type, {
+            'Cache-Control': 'private, max-age=31536000, immutable',
+            'Content-Security-Policy': "default-src 'none'; sandbox",
+            'X-Content-Type-Options': 'nosniff',
+          });
+          return true;
+        }
+        // The bytes come straight from Supabase through a private address that lasts five
+        // minutes, so a large photo never passes through this function.
+        const response = await storage('object/sign/' + RECEIPT_BUCKET + '/' + receipt.path, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({expiresIn: 300}),
+        });
+        if (!response.ok) {
+          if (response.status === 400 || response.status === 404)
+            throw fail('영수증을 찾을 수 없습니다.', 404);
+          throw await storageProblem(response);
+        }
+        const signed = await response.json();
+        const relative = signed.signedURL || signed.signedUrl;
+        if (
+          typeof relative !== 'string' ||
+          !relative.startsWith('/object/sign/' + RECEIPT_BUCKET + '/' + receipt.path + '?') ||
+          !supabaseUrl()
+        )
+          throw fail('영수증을 불러오지 못했습니다.', 503);
+        send(res, 302, '', 'text/plain; charset=utf-8', {
+          Location: supabaseUrl() + '/storage/v1' + relative,
+          'Cache-Control': 'private, max-age=240',
+        });
+        return true;
+      }
+
       if (p === '/api/ledger/export.csv') {
         only('GET');
         const {book, transactions} = await store.load();
@@ -471,7 +624,7 @@ export function ledgerRoutes({
         const confirmed = confirmedLlm(input);
         const result = await withLlmSlot(access, async () => {
           const {book, transactions} = await store.load();
-          const summary = ledgerSummary(book, transactions, today());
+          const summary = ledgerSummary(book, settled(transactions), today());
           return llmCall(access, assistantPrompt(summary, question, input.history), confirmed);
         });
         send(res, 200, {answer: result.text, provider: result.provider, model: result.model});
@@ -486,7 +639,7 @@ export function ledgerRoutes({
         const confirmed = confirmedLlm(input);
         const result = await withLlmSlot(access, async () => {
           const {book, transactions} = await store.load();
-          const summary = ledgerSummary(book, transactions, today(), input.month);
+          const summary = ledgerSummary(book, settled(transactions), today(), input.month);
           return llmCall(access, reportPrompt(summary), confirmed);
         });
         send(res, 200, {markdown: result.text, provider: result.provider, model: result.model});

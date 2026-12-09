@@ -899,25 +899,57 @@ html[data-theme='dark'] .lg-danger-fill {
   gap: 8px;
   font-size: 0.875rem;
 }
+/* Under 640px the labels would shrink past reading size: a smaller drawing and a list instead. */
+.lg-sankey-compact {
+  display: none;
+}
+@media (max-width: 640px) {
+  .lg-sankey-wide {
+    display: none;
+  }
+  .lg-sankey-compact {
+    display: block;
+  }
+}
+.lg-sankey-legend li.is-source + li:not(.is-source) {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--lg-hair);
+}
 .lg-sankey-link {
   fill: none;
   stroke: var(--c);
-  stroke-opacity: 0.32;
+  stroke-opacity: 0.3;
 }
 .lg-sankey-link:hover {
   stroke-opacity: 0.55;
 }
 .lg-sankey-node {
-  fill: var(--k-ink);
+  fill: var(--c, var(--k-ink));
 }
 .lg-sankey-label {
   fill: var(--k-ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+}
+.lg-sankey-label.is-total {
+  font-size: 15px;
+  font-weight: 700;
 }
 .lg-sankey-label .lg-muted {
   fill: var(--k-graphite);
   font-weight: 400;
+}
+.lg-sankey-note {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+.lg-sankey-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 8px;
 }
 .lg-spark {
   display: inline-block;
@@ -2117,4 +2149,152 @@ html[data-theme='dark'] .lg-toast.is-error {
     break-inside: avoid;
     border-color: #ccc;
   }
+}
+
+/* ---------------------------------------------------------------- 입력 편의: 목록에서 카테고리 바꾸기, 예정 거래, 중복 합치기, 영수증 */
+.lg-cat-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0 6px 0 9px;
+  border-radius: 999px;
+  background: var(--k-sunk);
+}
+.lg-cat-pick.is-empty {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+.lg-cat-pick .lg-swatch {
+  flex: none;
+}
+.lg-cat-select {
+  min-width: 0;
+  max-width: 15em;
+  min-height: 28px;
+  padding: 0 18px 0 6px;
+  border: 0;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 4px center;
+  color: var(--k-ink);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+}
+.lg-cat-pick.is-empty .lg-cat-select {
+  color: var(--k-graphite);
+}
+.lg-cat-pick:hover {
+  background: color-mix(in srgb, var(--k-ink) 9%, var(--k-sunk));
+}
+.lg-cat-pick:focus-within {
+  outline: 2px solid var(--k-cobalt);
+  outline-offset: 1px;
+}
+.lg-shell .lg-cat-select:focus {
+  outline: none;
+  box-shadow: none;
+}
+.lg-chip.is-plan {
+  background: var(--lg-info-bg);
+  color: var(--k-cobalt-text);
+}
+.lg-tx.is-scheduled .lg-tx-main strong,
+.lg-tx.is-scheduled .lg-tx-amount {
+  color: var(--k-graphite);
+}
+.lg-ahead {
+  margin-bottom: 14px;
+  padding: 4px 14px 8px;
+  border: 1px dashed color-mix(in srgb, var(--k-cobalt) 40%, var(--k-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--k-cobalt) 4%, transparent);
+}
+.lg-ahead-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 8px 0 2px;
+  color: var(--k-cobalt-text);
+  font-size: 0.875rem;
+}
+.lg-ahead-head .lg-muted {
+  font-size: 0.8125rem;
+}
+.lg-ahead .lg-tx:last-child {
+  border-bottom: 0;
+}
+.lg-dup-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 4px;
+}
+
+/* receipts on a transaction */
+.lg-receipts {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.lg-receipts legend {
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.lg-receipts-list {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.lg-receipt {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.35rem;
+  border: 1px solid var(--k-line);
+  border-radius: 10px;
+  max-width: 100%;
+}
+.lg-receipt a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.lg-receipt a span:last-child {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.lg-receipt img,
+.lg-receipt-pdf {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex: none;
+}
+.lg-receipt-pdf {
+  display: grid;
+  place-items: center;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--k-sunk);
+  color: var(--k-graphite);
 }

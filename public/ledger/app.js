@@ -89,6 +89,10 @@ export function mountLedger(
     retry: () => load(),
   });
 
+  // 예정 거래 (dated after today) count from their own day: until then every balance, report and
+  // insight is worked out without them. The list still shows them, marked 예정.
+  const settled = () => ctx.txs.filter(t => !ctx.today || t.date <= ctx.today);
+
   /* ------------------------------------------------------------------ tabs */
   function tabButtons() {
     return [...tabList.querySelectorAll('[role="tab"]')];
@@ -288,7 +292,7 @@ export function mountLedger(
 
   /* ------------------------------------------------------------------ data */
   function refresh() {
-    calc.setData(ctx.book, ctx.txs);
+    calc.setData(ctx.book, settled());
     render();
   }
 
@@ -336,7 +340,7 @@ export function mountLedger(
         ctx.today = data.today;
       adopt(data);
       for (const b of tabButtons()) b.disabled = false;
-      calc.setData(ctx.book, ctx.txs);
+      calc.setData(ctx.book, settled());
       const fromHash = (view?.location?.hash || '').replace('#', '');
       setTab(TABS.some(t => t.id === fromHash) ? fromHash : ctx.tab, {push: false});
     } catch (error) {
@@ -383,7 +387,7 @@ export function mountLedger(
         const fresh = await fetchJson('/api/ledger', {error: '가계부를 다시 불러오지 못했습니다.'});
         const sameBook = fresh.ready && stable(fresh.book) === stable(base);
         adopt(fresh);
-        calc.setData(ctx.book, ctx.txs);
+        calc.setData(ctx.book, settled());
         if (!sameBook) {
           render();
           const conflict = new Error(

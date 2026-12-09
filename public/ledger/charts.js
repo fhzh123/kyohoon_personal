@@ -138,11 +138,18 @@ export function donut(esc, segments, {ariaLabel = '', format = v => v, size = 16
 }
 
 /**
- * Two-column Sankey: sources on the left (income), targets on the right (categories, savings).
- * A middle node (e.g. 'income' total) is supported when links chain: left -> mid -> right.
+ * Sankey: income sources on the left, a total in the middle, spending and savings on the right.
  * Columns are found by walking links, so any acyclic graph of up to three columns draws.
+ * A node may carry `color` (a category colour) and `role` (source, total, expense, savings,
+ * deficit); links take the colour of the side that is not the total. Every node keeps at least
+ * one label line of room, so small categories never print on top of each other, and the drawing
+ * grows taller when it needs to.
  */
-export function sankey(esc, data, {ariaLabel = '', format = v => v, height = 340} = {}) {
+export function sankey(
+  esc,
+  data,
+  {ariaLabel = '', format = v => v, height = 340, width = 960, labels = true} = {},
+) {
   const nodes = data?.nodes || [];
   const links = (data?.links || []).filter(l => l.value > 0);
   if (!nodes.length || !links.length) return '<p class="lg-muted">이 기간에는 흐름이 없습니다.</p>';
@@ -152,10 +159,13 @@ export function sankey(esc, data, {ariaLabel = '', format = v => v, height = 340
       if ((col.get(l.target) ?? 0) <= (col.get(l.source) ?? 0))
         col.set(l.target, (col.get(l.source) ?? 0) + 1);
   const columns = Math.max(...col.values()) + 1;
-  const width = 960;
   const nodeW = 12;
-  const gap = 10;
-  const labelRoom = 150;
+  const gap = 8;
+  const top = labels && columns > 2 ? 34 : 10; // room for the middle label above its node
+  // Without labels (narrow screens) the names go in a list under the drawing instead.
+  const leftRoom = labels ? 150 : 4;
+  const rightRoom = labels ? 230 : 4;
+  const slotH = labels ? 20 : 4;
   const value = id =>
     Math.max(
       links.filter(l => l.source === id).reduce((s, l) => s + l.value, 0),
@@ -166,20 +176,46 @@ export function sankey(esc, data, {ariaLabel = '', format = v => v, height = 340
   );
   const maxTotal = Math.max(...byCol.map(ns => ns.reduce((s, n) => s + value(n.id), 0)));
   const maxCount = Math.max(...byCol.map(ns => ns.length));
-  const scale = (height - 16 - gap * (maxCount - 1)) / (maxTotal || 1);
+  const scale = Math.max(0, height - top - 10 - gap * (maxCount - 1)) / (maxTotal || 1);
+  const colHeight = ns =>
+    ns.reduce((s, n) => s + Math.max(slotH, value(n.id) * scale), 0) +
+    gap * Math.max(0, ns.length - 1);
+  const drawH = Math.ceil(Math.max(height, top + 10 + Math.max(...byCol.map(colHeight))));
   const xOf = c =>
-    columns === 1 ? labelRoom : labelRoom + (c / (columns - 1)) * (width - 2 * labelRoom - nodeW);
+    columns === 1
+      ? leftRoom
+      : leftRoom + (c / (columns - 1)) * (width - leftRoom - rightRoom - nodeW);
   const pos = new Map();
   byCol.forEach((ns, c) => {
-    let yy = 8;
+    // Each column sits in the middle of the drawing.
+    let yy = top + (drawH - top - 10 - colHeight(ns)) / 2;
     for (const n of ns) {
       const h = Math.max(2, value(n.id) * scale);
-      pos.set(n.id, {x: xOf(c), y: yy, h, outY: yy, inY: yy, c});
-      yy += h + gap;
+      const room = Math.max(slotH, h);
+      const y = yy + (room - h) / 2;
+      pos.set(n.id, {x: xOf(c), y, h, outY: y, inY: y, c});
+      yy += room + gap;
     }
   });
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const ROLE_COLOR = {
+    savings: 'var(--lg-in)',
+    source: 'var(--lg-in)',
+    deficit: 'var(--lg-warn)',
+    total: 'var(--k-ink)',
+  };
+  let auto = 0;
+  const colorOf = new Map();
+  for (const n of nodes)
+    colorOf.set(
+      n.id,
+      n.color ||
+        ROLE_COLOR[n.role] ||
+        (n.role === 'expense' || !n.role ? PALETTE[auto++ % PALETTE.length] : 'var(--k-graphite)'),
+    );
+  const total = Math.max(...byCol.map(ns => ns.reduce((s, n) => s + value(n.id), 0)));
   const paths = links
-    .map((l, i) => {
+    .map(l => {
       const s = pos.get(l.source);
       const t = pos.get(l.target);
       if (!s || !t) return '';
@@ -191,17 +227,36 @@ export function sankey(esc, data, {ariaLabel = '', format = v => v, height = 340
       s.outY += w;
       t.inY += w;
       const mx = (x0 + x1) / 2;
-      const name = `${nodes.find(n => n.id === l.source)?.label} → ${nodes.find(n => n.id === l.target)?.label}: ${format(l.value)}`;
-      return `<path class="lg-sankey-link" style="--c:${PALETTE[i % PALETTE.length]}" d="M${x0.toFixed(1)} ${y0.toFixed(1)}C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke-width="${w.toFixed(1)}"><title>${esc(name)}</title></path>`;
+      const side = byId.get(l.target)?.role === 'total' ? l.source : l.target;
+      const name = `${byId.get(l.source)?.label} → ${byId.get(l.target)?.label}: ${format(l.value)}`;
+      return `<path class="lg-sankey-link" style="--c:${esc(colorOf.get(side))}" d="M${x0.toFixed(1)} ${y0.toFixed(1)}C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke-width="${w.toFixed(1)}"><title>${esc(name)}</title></path>`;
     })
     .join('');
   const rects = [...pos]
     .map(([id, p]) => {
-      const n = nodes.find(x => x.id === id);
+      const n = byId.get(id);
+      const v = value(id);
+      const rect = `<rect class="lg-sankey-node" style="--c:${esc(colorOf.get(id))}" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${nodeW}" height="${p.h.toFixed(1)}" rx="2"/>`;
+      if (!labels) return rect;
+      const middle = columns > 2 && p.c > 0 && p.c < columns - 1;
+      if (middle)
+        return `${rect}<text class="lg-sankey-label is-total" x="${(p.x + nodeW / 2).toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle">${esc(n.label)} <tspan class="lg-muted">${esc(format(v))}</tspan></text>`;
       const right = p.c === columns - 1 && columns > 1;
-      const tx = right ? p.x + nodeW + 6 : p.x - 6;
-      return `<rect class="lg-sankey-node" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${nodeW}" height="${p.h.toFixed(1)}" rx="2"/><text class="lg-sankey-label" x="${tx.toFixed(1)}" y="${(p.y + p.h / 2 + 4).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(n.label)} <tspan class="lg-muted">${esc(format(value(id)))}</tspan></text>`;
+      const tx = right ? p.x + nodeW + 8 : p.x - 8;
+      const share = right && total > 0 ? ` · ${Math.round((v / total) * 100)}%` : '';
+      return `${rect}<text class="lg-sankey-label" x="${tx.toFixed(1)}" y="${(p.y + p.h / 2 + 4).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(n.label)} <tspan class="lg-muted">${esc(format(v))}${share}</tspan></text>`;
     })
     .join('');
-  return `<figure class="lg-chart lg-sankey"><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(ariaLabel)}">${paths}${rects}</svg></figure>`;
+  const legend = labels
+    ? ''
+    : `<ul class="lg-donut-legend lg-sankey-legend">${[...pos]
+        .filter(([, p]) => p.c === 0 || p.c === columns - 1)
+        .sort((a, b) => a[1].c - b[1].c)
+        .map(([id, p]) => {
+          const v = value(id);
+          const share = p.c === columns - 1 && total > 0 ? `${Math.round((v / total) * 100)}%` : '';
+          return `<li${p.c === 0 && columns > 1 ? ' class="is-source"' : ''}><i class="lg-swatch" style="background:${esc(colorOf.get(id))}"></i><span>${esc(byId.get(id).label)}</span><span class="lg-num">${esc(format(v))}</span><span class="lg-num lg-muted">${share}</span></li>`;
+        })
+        .join('')}</ul>`;
+  return `<figure class="lg-chart lg-sankey"><svg viewBox="0 0 ${width} ${drawH}" role="img" aria-label="${esc(ariaLabel)}">${paths}${rects}</svg>${legend}</figure>`;
 }

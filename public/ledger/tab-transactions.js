@@ -1,7 +1,9 @@
 // 거래: quick entry (the amount box takes arithmetic, the name box suggests recent names), the
 // list grouped by day, search and combined filters, bulk edit and delete, splits, transfers,
-// rules applied on entry, category suggestions from the classifier, duplicate candidates and
-// CSV import with a preview before anything is saved.
+// rules applied on entry, category suggestions from the classifier, duplicate candidates (kept,
+// deleted or merged into one), a category picker right in the list, transactions dated ahead
+// (예정: they count from their own date) with an optional monthly repeat, receipts, and CSV import
+// with a preview before anything is saved.
 import {dates, evalAmount, formatDay, isDate} from './state.js';
 import {TX_KINDS, accountOptions, categoryOptions, emptyState, icon, option, uuid} from './ui.js';
 
@@ -9,6 +11,8 @@ const MAX_AMOUNT = 1e12; // spec 8-9: one transaction is at most 1조 won
 const MAX_CSV_BYTES = 2 * 1024 * 1024;
 const MAX_CSV_ROWS = 5000;
 const PAGE = 100;
+const MAX_REPEAT = 36;
+export const MAX_RECEIPTS = 5;
 
 /* ------------------------------------------------------------------ pure helpers (tested) */
 
@@ -129,6 +133,7 @@ export function filterTransactions(txs, f = {}, book = {categories: []}) {
     if (cats && !cats.has(t.categoryId) && !(t.splits || []).some(s => cats.has(s.categoryId)))
       return false;
     if (tag && !(t.tags || []).includes(tag)) return false;
+    if (f.untagged && (t.tags || []).length) return false;
     if (
       f.uncategorized &&
       (t.categoryId || (t.splits || []).length || !['expense', 'income'].includes(t.kind))
@@ -162,6 +167,50 @@ export function withRules(ctx, tx, {keepCategory = false} = {}) {
   if (matched.length && tx.source === 'manual') next.source = 'rule';
   return next;
 }
+
+/** How much a transaction carries: the fuller one of a duplicate pair is kept. */
+const fullness = t =>
+  [t.name, t.merchant, t.memo, t.categoryId].filter(Boolean).length +
+  (t.tags || []).length +
+  (t.splits || []).length +
+  (t.attachments || []).length;
+
+/**
+ * A duplicate pair -> {keep, drop, patch}: the fuller transaction stays (the first on a tie) and
+ * takes from the other whatever it lacks: name, merchant, memo, category, tags and receipts.
+ */
+export function mergeDuplicates(a, b) {
+  const [keep, drop] = fullness(b) > fullness(a) ? [b, a] : [a, b];
+  const patch = {};
+  for (const key of ['name', 'merchant', 'memo'])
+    if (!String(keep[key] || '').trim() && String(drop[key] || '').trim()) patch[key] = drop[key];
+  if (
+    !keep.categoryId &&
+    !(keep.splits || []).length &&
+    drop.categoryId &&
+    keep.kind === drop.kind &&
+    ['expense', 'income'].includes(keep.kind)
+  )
+    patch.categoryId = drop.categoryId;
+  const tags = [...new Set([...(keep.tags || []), ...(drop.tags || [])])].slice(0, 20);
+  if (tags.length !== (keep.tags || []).length) patch.tags = tags;
+  const files = [...(keep.attachments || [])];
+  for (const f of drop.attachments || [])
+    if (files.length < MAX_RECEIPTS && !files.some(x => x.path === f.path)) files.push(f);
+  if (files.length !== (keep.attachments || []).length) patch.attachments = files;
+  return {keep, drop, patch};
+}
+
+/** One transaction -> it and its monthly repeats (times in all), each with its own id. */
+export function repeatMonthly(tx, times) {
+  const n = Math.max(1, Math.min(MAX_REPEAT, Math.floor(Number(times)) || 1));
+  return Array.from({length: n}, (_, i) =>
+    i === 0 ? tx : {...tx, id: uuid(), date: dates.addMonths(tx.date, i)},
+  );
+}
+
+/** Dated after today: shown as 예정 and left out of balances and reports until its day. */
+export const isScheduled = (t, today) => Boolean(today) && t.date > today;
 
 /** Recent distinct names, newest first, with the last transaction for each (for suggestions). */
 export function recentNames(txs, limit = 60) {
@@ -234,10 +283,12 @@ function quickAdd(ctx) {
           ? `<div class="lg-field lg-f-to"><label for="lg-q-to">받는 계좌</label><select id="lg-q-to" name="toAccountId"><option value="">고르기</option>${accountOptions(esc, book, '')}</select></div>`
           : `<div class="lg-field lg-f-cat"><label for="lg-q-cat">카테고리</label><select id="lg-q-cat" name="categoryId"><option value="">미분류</option>${categoryOptions(esc, book, ui.suggestCat || '', {kind})}</select><span class="lg-hint" data-cat-hint>${ui.suggestNote ? esc(ui.suggestNote) : ''}</span></div>`
       }
-      <details class="lg-quick-more"><summary>메모·태그</summary>
+      <details class="lg-quick-more"><summary>메모·태그·반복</summary>
         <div class="lg-field"><label for="lg-q-merchant">가맹점</label><input id="lg-q-merchant" name="merchant" maxlength="200" autocomplete="off"></div>
         <div class="lg-field"><label for="lg-q-tags">태그</label><input id="lg-q-tags" name="tags" maxlength="300" autocomplete="off" placeholder="쉼표로 구분"></div>
         <div class="lg-field lg-span-2"><label for="lg-q-memo">메모</label><input id="lg-q-memo" name="memo" maxlength="2000" autocomplete="off"></div>
+        <div class="lg-field"><label for="lg-q-repeat">매달 반복</label><select id="lg-q-repeat" name="repeat" aria-describedby="lg-q-repeat-hint">${[1, 2, 3, 4, 5, 6, 12, 24, 36].map(n => option(esc, n, n === 1 ? '반복 안 함' : `${n}개월`, n === 1)).join('')}</select></div>
+        <p class="lg-hint lg-span-2" id="lg-q-repeat-hint">고른 날짜부터 매달 같은 날짜로 기록합니다. 오늘보다 뒤 날짜는 "예정"으로 두었다가 그날부터 잔액과 리포트에 넣습니다.</p>
       </details>
       <p class="lg-error lg-span-all" role="alert" data-quick-error hidden></p>
       <button type="submit" class="btn btn--primary lg-quick-submit">${icon('plus')}<span>기록</span></button>
@@ -267,6 +318,7 @@ function filterBar(ctx) {
       <div class="lg-field"><label for="lg-f-cat">카테고리</label><select id="lg-f-cat" name="categoryId" data-change="tx-filter"><option value="">전체</option>${categoryOptions(esc, book, f.categoryId || '')}</select></div>
       <div class="lg-field"><label for="lg-f-tag">태그</label><input id="lg-f-tag" name="tag" value="${esc(f.tag || '')}" autocomplete="off" data-change="tx-filter"></div>
       <label class="lg-check"><input type="checkbox" name="uncategorized"${f.uncategorized ? ' checked' : ''} data-change="tx-filter"><span>미분류만</span></label>
+      <label class="lg-check"><input type="checkbox" name="untagged"${f.untagged ? ' checked' : ''} data-change="tx-filter"><span>태그 없는 것만</span></label>
       <button type="button" class="lg-text-btn" data-act="tx-filter-clear">필터 지우기</button>
     </div>
   </form>`;
@@ -279,8 +331,18 @@ function amountCell(ctx, t) {
   return `<span class="lg-num">${ctx.won(t.amount)}</span>`;
 }
 
+/** The category as a picker in the row, so a category is changed without opening the editor. */
+function categoryPick(ctx, t, title) {
+  const {esc} = ctx;
+  const current = t.categoryId ? ctx.cat(t.categoryId) : null;
+  // A refund is income filed under a spending category: then every category is offered.
+  const kind = current && current.kind !== t.kind ? null : t.kind;
+  return `<span class="lg-cat-pick${t.categoryId ? '' : ' is-empty'}"><i class="lg-swatch" style="background:${esc(current?.color || 'var(--k-graphite)')}"></i><select class="lg-cat-select" data-change="tx-inline-cat" data-id="${esc(t.id)}" aria-label="${esc(title)} 카테고리"><option value="">미분류</option>${categoryOptions(esc, ctx.book, t.categoryId || '', {kind})}</select></span>`;
+}
+
 function txRow(ctx, t, selected, suggestion) {
   const {esc} = ctx;
+  const ahead = isScheduled(t, ctx.today);
   const title = t.name || t.merchant || TX_KINDS[t.kind];
   const where =
     t.kind === 'transfer'
@@ -291,18 +353,19 @@ function txRow(ctx, t, selected, suggestion) {
     cat = `<span class="lg-chip is-plain">${esc(TX_KINDS[t.kind])}</span>`;
   else if ((t.splits || []).length)
     cat = `<span class="lg-chip">${icon('split', 12)} 분할 ${t.splits.length}</span>`;
-  else if (t.categoryId)
-    cat = `<span class="lg-chip"><i class="lg-swatch" style="background:${esc(ctx.cat(t.categoryId)?.color || 'var(--k-graphite)')}"></i>${esc(ctx.catName(t.categoryId))}</span>`;
+  else if (t.categoryId) cat = categoryPick(ctx, t, title);
   else
-    cat = `<span class="lg-chip is-empty">미분류</span>${
+    cat = `${categoryPick(ctx, t, title)}${
       suggestion
         ? `<button type="button" class="lg-chip is-suggest" data-act="tx-suggest-accept" data-id="${esc(t.id)}" data-cat="${esc(suggestion.categoryId)}">제안: ${esc(ctx.catName(suggestion.categoryId))} ${Math.round(suggestion.confidence * 100)}% 적용</button>`
         : ''
     }`;
-  return `<li class="lg-tx${t.excluded ? ' is-excluded' : ''}" data-id="${esc(t.id)}">
+  const files = (t.attachments || []).length;
+  const marks = `${ahead ? `<span class="lg-chip is-plan">${icon('clock', 12)} 예정</span>` : ''}${files ? `<span class="lg-chip is-plain" title="영수증 ${files}개">${icon('clip', 12)}<span class="sr-only">영수증</span> ${files}</span>` : ''}`;
+  return `<li class="lg-tx${t.excluded ? ' is-excluded' : ''}${ahead ? ' is-scheduled' : ''}" data-id="${esc(t.id)}">
     <input type="checkbox" class="lg-tx-check" data-change="tx-select" data-id="${esc(t.id)}"${selected ? ' checked' : ''} aria-label="${esc(title)} 선택">
     <button type="button" class="lg-tx-main" data-act="tx-edit" data-id="${esc(t.id)}"><strong>${esc(title)}</strong><span class="lg-muted">${where}${t.merchant && t.name && t.merchant !== t.name ? ' · ' + esc(t.merchant) : ''}${t.memo ? ' · ' + esc(t.memo) : ''}</span></button>
-    <span class="lg-tx-cat">${cat}${(t.tags || []).map(g => `<span class="lg-chip is-tag">#${esc(g)}</span>`).join('')}${t.excluded ? '<span class="lg-chip is-plain">리포트 제외</span>' : ''}</span>
+    <span class="lg-tx-cat">${marks}${cat}${(t.tags || []).map(g => `<span class="lg-chip is-tag">#${esc(g)}</span>`).join('')}${t.excluded ? '<span class="lg-chip is-plain">리포트 제외</span>' : ''}</span>
     <span class="lg-tx-amount">${amountCell(ctx, t)}</span>
   </li>`;
 }
@@ -325,13 +388,21 @@ function suggestionsFor(ctx, list) {
   return out;
 }
 
+/** The filtered list: 예정 (soonest first, all of them) and the rest (newest first, a page at a time). */
+function visible(ctx) {
+  const ui = ctx.ui.transactions;
+  const all = sortTransactions(filterTransactions(ctx.txs, ui.filter, ctx.book));
+  const ahead = all.filter(t => isScheduled(t, ctx.today)).reverse();
+  const past = all.filter(t => !isScheduled(t, ctx.today));
+  return {all, ahead, past, shown: past.slice(0, ui.limit || PAGE)};
+}
+
 function listSection(ctx) {
   const {esc} = ctx;
   const ui = ctx.ui.transactions;
   const selected = ui.selected || (ui.selected = new Set());
-  const all = sortTransactions(filterTransactions(ctx.txs, ui.filter, ctx.book));
-  const shown = all.slice(0, ui.limit || PAGE);
-  const suggestions = suggestionsFor(ctx, shown);
+  const {all, ahead, past, shown} = visible(ctx);
+  const suggestions = suggestionsFor(ctx, [...ahead, ...shown]);
   for (const id of selected) if (!ctx.txs.some(t => t.id === id)) selected.delete(id);
   if (!ctx.txs.length)
     return `<section class="lg-card">${emptyState(esc, {
@@ -339,11 +410,14 @@ function listSection(ctx) {
       title: '첫 거래를 기록해 보세요',
       body: '위 빠른 입력에 금액과 거래명을 적거나, 은행·카드 CSV를 가져오면 됩니다.',
     })}</section>`;
-  const groups = new Map();
-  for (const t of shown) {
-    if (!groups.has(t.date)) groups.set(t.date, []);
-    groups.get(t.date).push(t);
-  }
+  const byDay = list => {
+    const groups = new Map();
+    for (const t of list) {
+      if (!groups.has(t.date)) groups.set(t.date, []);
+      groups.get(t.date).push(t);
+    }
+    return groups;
+  };
   const dayTotals = list => {
     const out = list.filter(t => t.kind === 'expense').reduce((s, t) => s + t.amount, 0);
     const inc = list.filter(t => t.kind === 'income').reduce((s, t) => s + t.amount, 0);
@@ -359,22 +433,24 @@ function listSection(ctx) {
         <button type="button" class="btn btn--secondary lg-danger" data-act="tx-bulk-delete">${icon('trash')}<span>삭제</span></button>
         <button type="button" class="lg-text-btn" data-act="tx-select-none">선택 해제</button></div>`
     : '';
-  const allChecked = shown.length && shown.every(t => selected.has(t.id));
+  const everything = [...ahead, ...shown];
+  const allChecked = everything.length && everything.every(t => selected.has(t.id));
+  const days = list =>
+    [...byDay(list)]
+      .map(
+        ([day, rows]) =>
+          `<div class="lg-day"><h3 class="lg-day-head"><span>${esc(formatDay(day, {withYear: day.slice(0, 4) !== ctx.today.slice(0, 4)}))}</span><span class="lg-day-sum">${dayTotals(rows)}</span></h3><ul class="lg-tx-list">${rows.map(t => txRow(ctx, t, selected.has(t.id), suggestions.get(t.id))).join('')}</ul></div>`,
+      )
+      .join('');
+  const aheadBlock = ahead.length
+    ? `<div class="lg-ahead"><p class="lg-ahead-head">${icon('clock')}<strong>예정 ${ahead.length.toLocaleString('ko-KR')}건</strong><span class="lg-muted">날짜가 되면 잔액과 리포트에 들어갑니다</span></p>${days(ahead)}</div>`
+    : '';
   return `<section class="lg-card lg-txlist" aria-labelledby="lg-list-title">
     <div class="lg-card-head"><h2 id="lg-list-title">거래 목록</h2><span class="lg-count" aria-live="polite">${all.length.toLocaleString('ko-KR')}건</span>
       <label class="lg-check"><input type="checkbox" data-change="tx-select-all"${allChecked ? ' checked' : ''}><span>보이는 거래 모두 선택</span></label></div>
     ${bulk}
-    ${
-      all.length
-        ? [...groups]
-            .map(
-              ([day, list]) =>
-                `<div class="lg-day"><h3 class="lg-day-head"><span>${esc(formatDay(day, {withYear: day.slice(0, 4) !== ctx.today.slice(0, 4)}))}</span><span class="lg-day-sum">${dayTotals(list)}</span></h3><ul class="lg-tx-list">${list.map(t => txRow(ctx, t, selected.has(t.id), suggestions.get(t.id))).join('')}</ul></div>`,
-            )
-            .join('')
-        : '<p class="lg-muted lg-pad">조건에 맞는 거래가 없습니다.</p>'
-    }
-    ${all.length > shown.length ? `<button type="button" class="btn btn--secondary lg-more" data-act="tx-more">더 보기 (${(all.length - shown.length).toLocaleString('ko-KR')}건 남음)</button>` : ''}
+    ${all.length ? aheadBlock + days(shown) : '<p class="lg-muted lg-pad">조건에 맞는 거래가 없습니다.</p>'}
+    ${past.length > shown.length ? `<button type="button" class="btn btn--secondary lg-more" data-act="tx-more">더 보기 (${(past.length - shown.length).toLocaleString('ko-KR')}건 남음)</button>` : ''}
   </section>`;
 }
 
@@ -413,12 +489,129 @@ function helpers(ctx) {
             .map(pair => {
               const [a, b] = pair.map(id => byId.get(id));
               if (!a || !b) return '';
-              return `<li><div>${line(a)} <button type="button" class="lg-text-btn lg-danger" data-act="tx-delete" data-id="${esc(a.id)}">이것 지우기</button></div><div>${line(b)} <button type="button" class="lg-text-btn lg-danger" data-act="tx-delete" data-id="${esc(b.id)}">이것 지우기</button></div><button type="button" class="lg-text-btn" data-act="tx-keep-pair" data-pair="${esc(pair.join('|'))}">둘 다 유지</button></li>`;
+              return `<li><div>${line(a)} <button type="button" class="lg-text-btn lg-danger" data-act="tx-delete" data-id="${esc(a.id)}">이것 지우기</button></div><div>${line(b)} <button type="button" class="lg-text-btn lg-danger" data-act="tx-delete" data-id="${esc(b.id)}">이것 지우기</button></div><span class="lg-dup-acts"><button type="button" class="btn btn--secondary" data-act="tx-merge-pair" data-pair="${esc(pair.join('|'))}">${icon('merge')}<span>한 건으로 합치기</span></button><button type="button" class="lg-text-btn" data-act="tx-keep-pair" data-pair="${esc(pair.join('|'))}">둘 다 유지</button></span></li>`;
             })
             .join('')}</ul></details>`
         : ''
     }
   </div>`;
+}
+
+/* ------------------------------------------------------------------ receipts */
+const RECEIPT_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf'];
+const MAX_RECEIPT_BYTES = 10_000_000;
+// A phone photo is shrunk before it leaves the browser: a receipt reads fine at this size.
+const SHRINK_OVER_BYTES = 2_500_000;
+const RECEIPT_SIDE = 2400;
+export const receiptUrl = path => '/api/ledger/receipts/' + path;
+
+function receiptList(ctx, t) {
+  const {esc} = ctx;
+  const files = t.attachments || [];
+  const items = files
+    .map(f => {
+      const url = esc(receiptUrl(f.path));
+      const name = esc(f.name || '영수증');
+      const preview = /\.pdf$/.test(f.path)
+        ? `<span class="lg-receipt-pdf" aria-hidden="true">PDF</span>`
+        : `<img src="${url}" alt="" width="64" height="64" loading="lazy" decoding="async">`;
+      return `<li class="lg-receipt"><a href="${url}" target="_blank" rel="noopener">${preview}<span>${name}</span></a><button type="button" class="lg-icon-btn" data-act="receipt-remove" data-id="${esc(t.id)}" data-path="${esc(f.path)}" aria-label="${name} 떼기">${icon('close')}</button></li>`;
+    })
+    .join('');
+  const add =
+    files.length < MAX_RECEIPTS
+      ? `<label class="btn btn--secondary lg-file-btn">${icon('clip')}<span>영수증 붙이기</span><input type="file" class="sr-only" accept="image/*,application/pdf" multiple data-change="receipt-add" data-id="${esc(t.id)}"></label>`
+      : '';
+  return `${items ? `<ul class="lg-receipts-list">${items}</ul>` : ''}${add}<p class="lg-hint" data-receipt-status role="status">${files.length ? '' : '사진이나 PDF를 10MB까지, 한 거래에 5개까지 붙일 수 있습니다.'}</p>`;
+}
+
+const readDataUrl = (win, blob) =>
+  new Promise((resolve, reject) => {
+    const r = new win.FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+    r.readAsDataURL(blob);
+  });
+
+/** A big photo (or one the server does not take, such as HEIC) redrawn as a smaller JPEG. */
+async function prepareReceipt(win, file) {
+  const isImage = String(file.type).startsWith('image/');
+  if (!isImage && !RECEIPT_TYPES.includes(file.type))
+    throw new Error('영수증은 사진이나 PDF만 붙일 수 있습니다.');
+  if (!isImage || (RECEIPT_TYPES.includes(file.type) && file.size <= SHRINK_OVER_BYTES)) {
+    if (file.size > MAX_RECEIPT_BYTES) throw new Error('영수증은 10MB까지 붙일 수 있습니다.');
+    return file;
+  }
+  const doc = win.document;
+  const canvas = doc.createElement('canvas');
+  if (!canvas.getContext || !win.URL?.createObjectURL) {
+    if (RECEIPT_TYPES.includes(file.type) && file.size <= MAX_RECEIPT_BYTES) return file;
+    throw new Error('이 사진을 읽지 못했습니다. JPG나 PNG로 바꿔 붙여 주세요.');
+  }
+  const url = win.URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const image = new win.Image();
+      image.onload = () => resolve(image);
+      image.onerror = () =>
+        reject(new Error('이 사진을 읽지 못했습니다. JPG나 PNG로 바꿔 붙여 주세요.'));
+      image.src = url;
+    });
+    const scale = Math.min(1, RECEIPT_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const quality of [0.85, 0.75, 0.6]) {
+      const out = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (out && out.size <= MAX_RECEIPT_BYTES) return out;
+    }
+    throw new Error('사진이 너무 커서 붙이지 못했습니다. 10MB 이하로 줄여 주세요.');
+  } finally {
+    win.URL.revokeObjectURL(url);
+  }
+}
+
+/** Upload one prepared file: a one-time Supabase address, or (locally) the site itself. */
+async function uploadReceipt(ctx, blob) {
+  const win = ctx.root.ownerDocument.defaultView;
+  const ticket = await ctx.api('/api/ledger/receipts/upload', {
+    method: 'POST',
+    body: {type: blob.type, size: blob.size},
+    error: '영수증 올리기를 준비하지 못했습니다.',
+  });
+  if (ticket.local) {
+    const base64 = (await readDataUrl(win, blob)).split(',')[1] || '';
+    await ctx.api('/api/ledger/receipts', {
+      method: 'POST',
+      body: {path: ticket.path, base64},
+      error: '영수증을 올리지 못했습니다.',
+    });
+    return ticket.path;
+  }
+  const response = await win.fetch(ticket.uploadUrl, {
+    method: 'PUT',
+    credentials: 'omit',
+    headers: {'Content-Type': blob.type, 'x-upsert': 'false'},
+    body: blob,
+  });
+  if (!response.ok) throw new Error('영수증을 올리지 못했습니다. 연결을 확인하고 다시 해 주세요.');
+  return ticket.path;
+}
+
+/** Files no transaction points at any more are removed from storage (best effort). */
+export async function dropReceipts(ctx, files) {
+  const still = new Set(ctx.txs.flatMap(t => (t.attachments || []).map(a => a.path)));
+  for (const f of files || [])
+    if (!still.has(f.path))
+      await ctx
+        .api(receiptUrl(f.path), {method: 'DELETE', error: '영수증 파일을 지우지 못했습니다.'})
+        .catch(() => {});
+}
+
+function refreshReceipts(ctx, id) {
+  const box = ctx.root.ownerDocument.querySelector('[data-receipts]');
+  const t = ctx.txs.find(x => x.id === id);
+  if (box && t) box.innerHTML = receiptList(ctx, t);
 }
 
 /* ------------------------------------------------------------------ edit dialog */
@@ -465,6 +658,7 @@ function openEdit(ctx, t) {
           ? `<fieldset class="lg-splits"><legend>분할 <span class="lg-muted">한 거래를 여러 카테고리로 나눕니다. 합계가 거래 금액과 같아야 합니다.</span></legend><ul data-split-list>${splits.map(s => splitRow(ctx, s)).join('')}</ul><button type="button" class="lg-text-btn" data-act="split-add">${icon('plus')}<span>분할 줄 추가</span></button></fieldset>`
           : ''
       }
+      <fieldset class="lg-receipts"><legend>영수증</legend><div data-receipts>${receiptList(ctx, t)}</div></fieldset>
       <p class="lg-muted lg-small">직접 고친 거래는 규칙과 자동 분류가 다시 바꾸지 않습니다.</p>`,
   });
 }
@@ -671,8 +865,16 @@ export default {
       ctx.ui.transactions.lastAccount = tx.accountId;
       ctx.ui.transactions.suggestCat = '';
       ctx.ui.transactions.suggestNote = '';
-      await ctx.tx.create([ready], {
-        message: `${ready.name || TX_KINDS[ready.kind]} ${ctx.won(ready.amount)}을 기록했습니다.`,
+      const items = repeatMonthly(ready, values.repeat);
+      const ahead = items.filter(t => isScheduled(t, ctx.today)).length;
+      const label = `${ready.name || TX_KINDS[ready.kind]} ${ctx.won(ready.amount)}`;
+      await ctx.tx.create(items, {
+        message:
+          items.length > 1
+            ? `${label}을 ${items.length}개월치 기록했습니다.${ahead ? ` 그중 ${ahead}건은 예정입니다.` : ''}`
+            : ahead
+              ? `${label}을 예정 거래로 기록했습니다. ${formatDay(ready.date)}부터 잔액과 리포트에 들어갑니다.`
+              : `${label}을 기록했습니다.`,
       });
       ctx.root.querySelector('#lg-q-amount')?.focus();
     },
@@ -690,6 +892,7 @@ export default {
         categoryId: v.categoryId || '',
         tag: v.tag || '',
         uncategorized: Boolean(v.uncategorized),
+        untagged: Boolean(v.untagged),
       };
       ctx.ui.transactions.limit = PAGE;
       ctx.render();
@@ -715,11 +918,8 @@ export default {
     'tx-select-all': (ctx, el) => {
       const ui = ctx.ui.transactions;
       const s = ui.selected || (ui.selected = new Set());
-      const shown = sortTransactions(filterTransactions(ctx.txs, ui.filter, ctx.book)).slice(
-        0,
-        ui.limit || PAGE,
-      );
-      for (const t of shown) el.checked ? s.add(t.id) : s.delete(t.id);
+      const {ahead, shown} = visible(ctx);
+      for (const t of [...ahead, ...shown]) el.checked ? s.add(t.id) : s.delete(t.id);
       ctx.render();
     },
     'tx-select-none': ctx => {
@@ -773,7 +973,9 @@ export default {
     'tx-bulk-delete': async ctx => {
       const ids = [...ctx.ui.transactions.selected];
       if (!ctx.confirm(`선택한 거래 ${ids.length}건을 지울까요? 되돌릴 수 없습니다.`)) return;
+      const files = ctx.txs.filter(t => ids.includes(t.id)).flatMap(t => t.attachments || []);
       await ctx.tx.bulk({ids, delete: true}, {message: '{count}건을 지웠습니다.'});
+      await dropReceipts(ctx, files);
       ctx.ui.transactions.selected = new Set();
       ctx.render();
     },
@@ -838,6 +1040,82 @@ export default {
       if (!ctx.confirm(`${t.name || '이 거래'} (${ctx.won(t.amount)})를 지울까요?`)) return;
       await ctx.tx.remove(t.id);
       if (ctx.ui.transactions.editing === t.id) ctx.dialog.close();
+      await dropReceipts(ctx, t.attachments);
+    },
+    'receipt-add': async (ctx, el) => {
+      const id = el.dataset.id;
+      const status = el.closest('[data-receipts]')?.querySelector('[data-receipt-status]');
+      const say = text => status && (status.textContent = text);
+      const t = ctx.txs.find(x => x.id === id);
+      if (!t) return;
+      const room = MAX_RECEIPTS - (t.attachments || []).length;
+      const files = [...(el.files || [])].slice(0, Math.max(0, room));
+      if (!files.length) return;
+      el.disabled = true;
+      const added = [];
+      try {
+        for (const [i, file] of files.entries()) {
+          say(`영수증 올리는 중… (${i + 1}/${files.length})`);
+          const blob = await prepareReceipt(ctx.root.ownerDocument.defaultView, file);
+          const path = await uploadReceipt(ctx, blob);
+          added.push({path, name: String(file.name || '영수증').slice(0, 120)});
+        }
+      } catch (error) {
+        say(error.message || '영수증을 올리지 못했습니다.');
+        await dropReceipts(ctx, added);
+        el.disabled = false;
+        return;
+      }
+      const now = ctx.txs.find(x => x.id === id) || t;
+      try {
+        await ctx.tx.patch(
+          id,
+          {attachments: [...(now.attachments || []), ...added]},
+          {message: `영수증 ${added.length}개를 붙였습니다.`},
+        );
+      } catch (error) {
+        await dropReceipts(ctx, added);
+        say(error.message || '영수증을 붙이지 못했습니다.');
+        el.disabled = false;
+        return;
+      }
+      refreshReceipts(ctx, id);
+    },
+    'receipt-remove': async (ctx, el) => {
+      const id = el.dataset.id;
+      const t = ctx.txs.find(x => x.id === id);
+      const file = (t?.attachments || []).find(a => a.path === el.dataset.path);
+      if (!t || !file) return;
+      if (!ctx.confirm(`영수증 "${file.name || '영수증'}"을 뗄까요? 파일도 지워집니다.`)) return;
+      await ctx.tx.patch(
+        id,
+        {attachments: t.attachments.filter(a => a.path !== file.path)},
+        {message: '영수증을 뗐습니다.'},
+      );
+      refreshReceipts(ctx, id);
+      await dropReceipts(ctx, [file]);
+    },
+    'tx-merge-pair': async (ctx, el) => {
+      const [a, b] = el.dataset.pair.split('|').map(id => ctx.txs.find(t => t.id === id));
+      if (!a || !b) return;
+      const {keep, drop, patch} = mergeDuplicates(a, b);
+      // The kept one takes what it lacks first, so a failure leaves both and loses nothing.
+      if (Object.keys(patch).length) await ctx.tx.patch(keep.id, patch);
+      await ctx.tx.remove(drop.id, {
+        message: `${keep.name || keep.merchant || '거래'} ${ctx.won(keep.amount)} 두 건을 한 건으로 합쳤습니다.`,
+      });
+    },
+    'tx-inline-cat': (ctx, el) => {
+      const categoryId = el.value || null;
+      return ctx.tx.patch(
+        el.dataset.id,
+        {categoryId, locked: true},
+        {
+          message: categoryId
+            ? `${ctx.catName(categoryId)}(으)로 바꿨습니다.`
+            : '미분류로 바꿨습니다.',
+        },
+      );
     },
     'tx-keep-pair': (ctx, el) => {
       const kept = ctx.ui.transactions.keptPairs || (ctx.ui.transactions.keptPairs = new Set());

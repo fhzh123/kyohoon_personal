@@ -9,6 +9,7 @@ import {
   LIABILITY_KINDS,
 } from '../../public/ledger/ledger-core.js';
 import {DEFAULT_CATEGORIES} from './seed.mjs';
+import {MAX_RECEIPTS, parseReceiptPath} from './receipts.mjs';
 
 export const MAX_AMOUNT = 1e12;
 export const MAX_BOOK_BYTES = 1024 * 1024;
@@ -439,6 +440,12 @@ export function validateTransaction(input, {book = null, now = new Date().toISOS
     if (splits.reduce((sum, s) => sum + s.amount, 0) !== value)
       throw fail('분할 금액의 합이 거래 금액과 같아야 합니다.');
   }
+  const attachments = list(input.attachments, MAX_RECEIPTS, '영수증').map(a => {
+    if (!isObject(a) || !parseReceiptPath(a.path)) throw fail('영수증 파일을 확인해 주세요.');
+    return {path: a.path, name: text(a.name, 120, '영수증 이름')};
+  });
+  if (new Set(attachments.map(a => a.path)).size !== attachments.length)
+    throw fail('같은 영수증이 두 번 들어 있습니다.');
   let trade = null;
   if (kind === 'trade') {
     const t = input.trade;
@@ -478,6 +485,7 @@ export function validateTransaction(input, {book = null, now = new Date().toISOS
     memo: text(input.memo, 2000, '메모'),
     splits,
     trade,
+    attachments,
     excluded: bool(input.excluded, '리포트 제외 여부'),
     locked: bool(input.locked, '잠금 여부'),
     source: oneOf(input.source ?? 'manual', SOURCES, '입력 경로'),
@@ -526,6 +534,7 @@ const PATCHABLE = [
   'excluded',
   'locked',
   'source',
+  'attachments',
 ];
 /** Fields the bulk edit may change. */
 export const BULK_PATCHABLE = ['categoryId', 'tags', 'excluded', 'locked', 'merchant', 'memo'];

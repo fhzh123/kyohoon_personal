@@ -410,6 +410,51 @@ test('sankey: 수입 → 지출(상위 카테고리) + 저축', () => {
   ]);
 });
 
+test('sankey: 수입이 없으면 지출 전부가 모아둔 돈에서 나간 흐름이 된다', () => {
+  const book = baseBook();
+  const s = sankey(
+    book,
+    [tx('expense', '2026-12-08', 12000, 'bank', {categoryId: 'cafe'})],
+    '2026-12-01',
+    '2026-12-31',
+  );
+  assert.equal(s.income, 0);
+  assert.equal(s.expense, 12000);
+  assert.deepEqual(s.links, [
+    {source: 'deficit', target: 'income', value: 12000},
+    {source: 'income', target: 'out:food', value: 12000},
+  ]);
+  assert.equal(s.nodes.find(n => n.id === 'deficit').label, '모아둔 돈에서');
+  assert.equal(s.nodes.find(n => n.id === 'out:food').role, 'expense');
+});
+
+test('sankey: 지출 카테고리가 많으면 작은 것들을 그 밖의 지출로 묶는다', () => {
+  const cats = Array.from({length: 10}, (_, i) => ({
+    id: `c${i}`,
+    name: `항목${i}`,
+    parentId: null,
+    kind: 'expense',
+  }));
+  const book = baseBook({
+    categories: [...cats, {id: 'salary', name: '급여', parentId: null, kind: 'income'}],
+  });
+  const txs = cats.map((c, i) =>
+    tx('expense', '2026-06-02', (i + 1) * 100, 'bank', {categoryId: c.id}),
+  );
+  const s = sankey(book, txs, '2026-06-01', '2026-06-30', {maxTargets: 4});
+  const out = s.links.filter(l => l.source === 'income');
+  assert.equal(out.length, 4);
+  assert.deepEqual(out.at(-1), {
+    source: 'income',
+    target: 'out:rest',
+    value: 100 + 200 + 300 + 400 + 500 + 600 + 700,
+  });
+  assert.equal(
+    out.reduce((sum, l) => sum + l.value, 0),
+    5500,
+  );
+});
+
 test('spendingVsNormal: 과거 달의 같은 날짜까지와 비교', () => {
   const book = baseBook();
   const txs = [
