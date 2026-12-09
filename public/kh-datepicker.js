@@ -47,6 +47,15 @@
     return isoDay(ny, nm, Math.min(d, daysIn(ny, nm)));
   }
 
+  /** Same month and day in another year (1 to 9999), clipped to the month's last day. */
+  function withYear(value, year) {
+    const [, m, d = 1] = parts(value);
+    const y = Math.min(9999, Math.max(1, year));
+    return isoDay(y, m, Math.min(d, daysIn(y, m)));
+  }
+  /** First year of the decade shown in the years view: 2020 for 2026. */
+  const decadeOf = year => Math.floor(year / 10) * 10;
+
   /** What the field shows: 2026.12.08 (화) or 2026년 12월. */
   function display(kind, value) {
     if (!validValue(kind, value)) return '';
@@ -234,10 +243,44 @@
       }
       body = `<div class="kh-dp-weekdays" aria-hidden="true">${WEEKDAYS.map((w, i) => `<span class="${i === 0 ? 'is-sun' : i === 6 ? 'is-sat' : ''}">${w}</span>`).join('')}</div><div role="grid" class="kh-dp-grid" aria-label="${cy}년 ${cm}월">${rows.join('')}</div>`;
       foot = `${clearable ? '<button type="button" class="kh-dp-text" data-dp="clear">지우기</button>' : '<span></span>'}<button type="button" class="kh-dp-text kh-dp-strong" data-dp="today" ${outside(field, today) ? 'disabled' : ''}>오늘</button>`;
+    } else if (view === 'years') {
+      // One decade (2020 to 2029) with the year before and after it, dimmed like the days of
+      // the next and previous month: 12 years in the same 3 by 4 grid as the months.
+      const start = decadeOf(cy),
+        minYear = min ? +min.slice(0, 4) : 1,
+        maxYear = max ? +max.slice(0, 4) : 9999,
+        prevDisabled = start <= 0 || minYear >= start,
+        nextDisabled = start + 10 > 9999 || maxYear <= start + 9,
+        thisYear = +today.slice(0, 4),
+        chosen = validValue(kind, selected) ? +selected.slice(0, 4) : null;
+      head = `<span class="kh-dp-title kh-dp-title-static" aria-live="polite">${start} – ${start + 9}</span><div class="kh-dp-nav"><button type="button" class="kh-dp-icon" data-dp="prev-decade" aria-label="이전 10년" ${prevDisabled ? 'disabled' : ''}>${ICON_PREV}</button><button type="button" class="kh-dp-icon" data-dp="next-decade" aria-label="다음 10년" ${nextDisabled ? 'disabled' : ''}>${ICON_NEXT}</button></div>`;
+      const years = [];
+      for (let y = start - 1; y <= start + 10; y++) {
+        if (y < 1 || y > 9999) {
+          years.push('<span class="kh-dp-year" aria-hidden="true"></span>');
+          continue;
+        }
+        const classes = ['kh-dp-year'];
+        if (y < start || y > start + 9) classes.push('is-other');
+        if (y === thisYear) classes.push('is-today');
+        if (y === chosen) classes.push('is-selected');
+        years.push(
+          `<button type="button" role="gridcell" class="${classes.join(' ')}" data-year="${y}" tabindex="${y === cy ? 0 : -1}" aria-label="${y}년${y === thisYear ? ', 올해' : ''}" aria-selected="${y === chosen}" ${y === thisYear ? 'aria-current="date"' : ''} ${y < minYear || y > maxYear ? 'disabled' : ''}>${y}</button>`,
+        );
+      }
+      const rows = [0, 1, 2, 3].map(
+        r => `<div role="row" class="kh-dp-row">${years.slice(r * 3, r * 3 + 3).join('')}</div>`,
+      );
+      body = `<div role="grid" class="kh-dp-grid kh-dp-months kh-dp-years" aria-label="${start}년부터 ${start + 9}년까지">${rows.join('')}</div>`;
+      foot = `<button type="button" class="kh-dp-text" data-dp="months">월로 돌아가기</button>${
+        kind === 'month'
+          ? `<button type="button" class="kh-dp-text kh-dp-strong" data-dp="today" ${outside(field, today.slice(0, 7)) ? 'disabled' : ''}>이번 달</button>`
+          : `<button type="button" class="kh-dp-text kh-dp-strong" data-dp="today" ${outside(field, today) ? 'disabled' : ''}>오늘</button>`
+      }`;
     } else {
       const prevDisabled = min && cy <= +min.slice(0, 4),
         nextDisabled = (max && cy >= +max.slice(0, 4)) || cy >= 9999;
-      head = `<span class="kh-dp-title kh-dp-title-static" aria-live="polite">${cy}년</span><div class="kh-dp-nav"><button type="button" class="kh-dp-icon" data-dp="prev-year" aria-label="이전 해" ${prevDisabled ? 'disabled' : ''}>${ICON_PREV}</button><button type="button" class="kh-dp-icon" data-dp="next-year" aria-label="다음 해" ${nextDisabled ? 'disabled' : ''}>${ICON_NEXT}</button></div>`;
+      head = `<button type="button" class="kh-dp-title" data-dp="years" aria-label="${cy}년, 연도 고르기">${cy}년${ICON_DOWN}</button><div class="kh-dp-nav"><button type="button" class="kh-dp-icon" data-dp="prev-year" aria-label="이전 해" ${prevDisabled ? 'disabled' : ''}>${ICON_PREV}</button><button type="button" class="kh-dp-icon" data-dp="next-year" aria-label="다음 해" ${nextDisabled ? 'disabled' : ''}>${ICON_NEXT}</button></div>`;
       const months = [];
       const thisMonth = today.slice(0, 7),
         chosen = selected.slice(0, 7);
@@ -264,7 +307,12 @@
 
   function focusCursor() {
     const {el, cursor, view} = popover;
-    const key = view === 'days' ? `[data-day="${cursor}"]` : `[data-month="${cursor.slice(0, 7)}"]`;
+    const key =
+      view === 'days'
+        ? `[data-day="${cursor}"]`
+        : view === 'years'
+          ? `[data-year="${+cursor.slice(0, 4)}"]`
+          : `[data-month="${cursor.slice(0, 7)}"]`;
     const target =
       el.querySelector(key + ':not([disabled])') ||
       el.querySelector('.kh-dp-grid button:not([disabled])');
@@ -291,7 +339,10 @@
       commit(field, button.dataset.day);
       return close();
     }
-    if (button.dataset.month) {
+    if (button.dataset.year) {
+      popover.cursor = withYear(popover.cursor, +button.dataset.year);
+      popover.view = 'months';
+    } else if (button.dataset.month) {
       if (field.kind === 'month') {
         commit(field, button.dataset.month);
         return close();
@@ -305,7 +356,13 @@
       popover.cursor = shiftMonth(popover.cursor, action === 'prev' ? -1 : 1);
     else if (action === 'prev-year' || action === 'next-year')
       popover.cursor = shiftMonth(popover.cursor, action === 'prev-year' ? -12 : 12);
+    else if (action === 'prev-decade' || action === 'next-decade')
+      popover.cursor = withYear(
+        popover.cursor,
+        parts(popover.cursor)[0] + (action === 'prev-decade' ? -10 : 10),
+      );
     else if (action === 'months') popover.view = 'months';
+    else if (action === 'years') popover.view = 'years';
     else if (action === 'days') popover.view = 'days';
     else if (action === 'today') {
       commit(field, field.kind === 'month' ? todayIso().slice(0, 7) : todayIso());
@@ -333,6 +390,22 @@
     }
     const inGrid = event.target.closest('.kh-dp-grid');
     if (!inGrid) return;
+    if (popover.view === 'years') {
+      const yearSteps = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3};
+      let delta = null;
+      if (event.key in yearSteps) delta = yearSteps[event.key];
+      else if (event.key === 'PageUp' || event.key === 'PageDown')
+        delta = event.key === 'PageUp' ? -10 : 10;
+      if (delta === null) return;
+      event.preventDefault();
+      const year = parts(popover.cursor)[0] + delta;
+      if (year < 1 || year > 9999) return;
+      popover.cursor = withYear(popover.cursor, year);
+      render();
+      place();
+      focusCursor();
+      return;
+    }
     const months = popover.view === 'months';
     const steps = months
       ? {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3}

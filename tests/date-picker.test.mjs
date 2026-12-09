@@ -164,3 +164,74 @@ test('data-native-date keeps the browser input', async () => {
   const w = await page('<input id="d" type="date" data-native-date>');
   assert.equal(w.document.querySelector('.kh-date'), null);
 });
+
+test('the year in the month view opens a year grid, and picking a year goes back to its months', async () => {
+  const w = await page('<input id="d" type="date" value="2026-12-08" min="2020-03-01">');
+  const input = w.document.querySelector('#d');
+  input.closest('.kh-date').querySelector('.kh-date-button').click();
+  const panel = w.document.querySelector('#kh-datepicker');
+  panel.querySelector('[data-dp="months"]').click();
+  panel.querySelector('[data-dp="years"]').click();
+  assert.match(panel.querySelector('.kh-dp-title').textContent, /2020 – 2029/);
+  const years = [...panel.querySelectorAll('[data-year]')].map(b => +b.dataset.year);
+  assert.deepEqual(years, [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030]);
+  assert.equal(panel.querySelector('[data-year="2026"]').getAttribute('aria-selected'), 'true');
+  assert.ok(panel.querySelector('[data-year="2019"]').classList.contains('is-other'));
+  assert.equal(panel.querySelector('[data-year="2019"]').disabled, true, 'before min');
+  assert.equal(panel.querySelector('[data-year="2020"]').disabled, false, 'the min year itself');
+  assert.equal(
+    panel.querySelector('[data-dp="prev-decade"]').disabled,
+    true,
+    'nothing before 2020',
+  );
+
+  panel.querySelector('[data-dp="next-decade"]').click();
+  assert.match(panel.querySelector('.kh-dp-title').textContent, /2030 – 2039/);
+  panel.querySelector('[data-dp="prev-decade"]').click();
+  assert.equal(panel.querySelector('[data-dp="prev-decade"]').disabled, true);
+  panel.querySelector('[data-year="2021"]').click();
+  assert.match(panel.querySelector('.kh-dp-title').textContent, /2021년/);
+  panel.querySelector('[data-month="2021-05"]').click();
+  assert.match(panel.querySelector('.kh-dp-title').textContent, /2021년 5월/);
+  panel.querySelector('[data-day="2021-05-08"]').click();
+  assert.equal(input.value, '2021-05-08');
+  assert.equal(panel.hidden, true);
+});
+
+test('month inputs reach the year grid too, and arrow keys move through years', async () => {
+  const w = await page('<input id="m" type="month" value="2026-12">');
+  const input = w.document.querySelector('#m');
+  input.closest('.kh-date').querySelector('.kh-date-button').click();
+  const panel = w.document.querySelector('#kh-datepicker');
+  panel.querySelector('[data-dp="years"]').click();
+  panel.querySelector('[data-year="2026"]').focus();
+  w.document.activeElement.dispatchEvent(
+    new w.KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true}),
+  );
+  assert.equal(w.document.activeElement.dataset.year, '2029');
+  w.document.activeElement.dispatchEvent(
+    new w.KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}),
+  );
+  assert.equal(w.document.activeElement.dataset.year, '2030');
+  assert.match(panel.querySelector('.kh-dp-title').textContent, /2030 – 2039/);
+  w.document.activeElement.dispatchEvent(
+    new w.KeyboardEvent('keydown', {key: 'PageUp', bubbles: true}),
+  );
+  assert.equal(w.document.activeElement.dataset.year, '2020');
+  w.document.activeElement.click();
+  panel.querySelector('[data-month="2020-02"]').click();
+  assert.equal(input.value, '2020-02');
+});
+
+test('a 29 February cursor stays a real day when the year changes', async () => {
+  const w = await page('<input id="d" type="date" value="2024-02-29">');
+  const input = w.document.querySelector('#d');
+  input.closest('.kh-date').querySelector('.kh-date-button').click();
+  const panel = w.document.querySelector('#kh-datepicker');
+  panel.querySelector('[data-dp="months"]').click();
+  panel.querySelector('[data-dp="years"]').click();
+  panel.querySelector('[data-year="2025"]').click();
+  panel.querySelector('[data-month="2025-02"]').click();
+  assert.match(panel.querySelector('.kh-dp-title').textContent, /2025년 2월/);
+  assert.equal(panel.querySelector('[data-day="2025-02-28"]').getAttribute('tabindex'), '0');
+});
