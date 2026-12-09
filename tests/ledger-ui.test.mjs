@@ -9,6 +9,9 @@ import {
   filterTransactions,
   validateSplits,
   sortTransactions,
+  mergeDuplicates,
+  repeatMonthly,
+  MAX_RECEIPTS,
 } from '../public/ledger/tab-transactions.js';
 import {TAB_LABELS} from '../public/ledger/tabs.js';
 import {inspectBackup, restoreBody, MAX_BACKUP_BYTES} from '../public/ledger/tab-settings.js';
@@ -1135,4 +1138,163 @@ test('개요의 돈의 흐름: 기록이 없으면 무엇을 입력할지, 수�
   assert.ok(last.textContent.includes('2026년 11월'));
   assert.ok(last.textContent.includes('저축·남은 돈'));
   assert.ok(!last.textContent.includes('모아둔 돈에서'));
+});
+
+/** The transaction API as the server answers it: PATCH merges, DELETE succeeds. */
+const txApi =
+  (log = []) =>
+  async ({url, method, body, next}) => {
+    log.push({url, method, body});
+    if (url.startsWith('/api/ledger/transactions/') && url !== '/api/ledger/transactions/bulk') {
+      if (method === 'PATCH') return {item: undefined, revision: next()};
+      if (method === 'DELETE') return {revision: next()};
+    }
+    return undefined;
+  };
+const change = (window, el) => el.dispatchEvent(new window.Event('change', {bubbles: true}));
+
+test('입력 편의: 태그 없는 것만 보기', async () => {
+  const {root, window} = await mount({
+    transactions: [tx('a', {name: '점심', tags: ['회사']}), tx('b', {name: '저녁'})],
+  });
+  root.querySelector('#lg-tab-transactions').click();
+  const box = root.querySelector('input[name="untagged"]');
+  box.checked = true;
+  change(window, box);
+  const names = [...root.querySelectorAll('.lg-tx-main strong')].map(s => s.textContent);
+  assert.deepEqual(names, ['저녁']);
+  assert.deepEqual(
+    filterTransactions([tx('a', {tags: ['x']}), tx('b', {})], {untagged: true}).map(t => t.id),
+    ['b'],
+  );
+});
+
+test('입력 편의: 중복 합치기는 더 채워진 쪽을 남기고 빈 칸과 태그, 영수증을 옮긴다', async () => {
+  const a = tx('a', {name: '스타벅스', amount: 6500});
+  const b = tx('b', {
+    name: '',
+    merchant: '스타벅스 강남',
+    amount: 6500,
+    categoryId: 'cafe',
+    tags: ['커피'],
+    memo: '팀 커피',
+    attachments: [
+      {path: '202612/20261208-00000000-0000-4000-8000-000000000001.png', name: 'r.png'},
+    ],
+  });
+  const merged = mergeDuplicates(a, b);
+  assert.equal(merged.keep.id, 'b');
+  assert.equal(merged.drop.id, 'a');
+  assert.deepEqual(merged.patch, {name: '스타벅스'});
+
+  const c = tx('c', {name: '점심', tags: ['회사'], attachments: [{path: 'p1.png', name: '1'}]});
+  const d = tx('d', {
+    categoryId: 'food',
+    tags: ['동료'],
+    attachments: [{path: 'p2.png', name: '2'}],
+  });
+  const m2 = mergeDuplicates(c, d);
+  assert.deepEqual(m2.patch.tags.sort(), ['동료', '회사']);
+  assert.equal(m2.patch.attachments.length, 2);
+
+  const log = [];
+  const {root, calls} = await mount({transactions: [a, b], handle: txApi(log)});
+  root.querySelector('#lg-tab-transactions').click();
+  const btn = root.querySelector('[data-act="tx-merge-pair"]');
+  assert.ok(btn, 'merge button on the duplicate pair');
+  btn.click();
+  await tick();
+  await tick();
+  assert.deepEqual(
+    calls.filter(c => c.url.startsWith('/api/ledger/transactions/')).map(c => [c.method, c.url]),
+    [
+      ['PATCH', '/api/ledger/transactions/b'],
+      ['DELETE', '/api/ledger/transactions/a'],
+    ],
+  );
+  assert.equal(root.querySelectorAll('.lg-tx-main').length, 1);
+});
+
+test('입력 편의: 목록에서 카테고리를 바로 고치면 잠금까지 함께 저장', async () => {
+  const {root, window, calls} = await mount({
+    transactions: [tx('a', {name: '점심'})],
+    handle: txApi(),
+  });
+  root.querySelector('#lg-tab-transactions').click();
+  const select = root.querySelector('select[data-change="tx-inline-cat"][data-id="a"]');
+  assert.ok(select);
+  assert.ok(![...select.options].some(o => o.value === 'pay'), 'income category is not offered');
+  select.value = 'cafe';
+  change(window, select);
+  await tick();
+  const sent = calls.find(c => c.method === 'PATCH');
+  assert.deepEqual(sent.body, {categoryId: 'cafe', locked: true});
+});
+
+test('입력 편의: 예약 거래는 예정으로 따로 보이고 잔액과 합계에서 빠진다', async () => {
+  const copies = repeatMonthly(tx('r', {date: '2026-01-31', amount: 50000}), 3);
+  assert.deepEqual(
+    copies.map(c => c.date),
+    ['2026-01-31', '2026-02-28', '2026-03-31'],
+  );
+  assert.equal(new Set(copies.map(c => c.id)).size, 3);
+  assert.ok(copies.every(c => UUID.test(c.id) || c.id === 'r'));
+
+  const {root} = await mount({
+    transactions: [
+      tx('now', {name: '오늘 점심', amount: 10000}),
+      tx('later', {name: '다음 달 보험료', amount: 90000, date: '2027-01-08'}),
+    ],
+  });
+  const panel = root.querySelector('[data-lg-panel]');
+  const netWorth = panel.textContent;
+  assert.ok(netWorth.includes('990,000'), 'only the settled 10,000 is spent');
+  assert.ok(!netWorth.includes('900,000'));
+  root.querySelector('#lg-tab-transactions').click();
+  const ahead = root.querySelector('.lg-ahead');
+  assert.ok(ahead.textContent.includes('다음 달 보험료'));
+  assert.ok(ahead.querySelector('.lg-chip.is-plan'));
+  assert.ok(!ahead.textContent.includes('오늘 점심'));
+});
+
+test('입력 편의: 영수증을 올리면 거래에 붙고, 떼면 파일도 지운다', async () => {
+  const PATH = '202612/20261208-00000000-0000-4000-8000-0000000000aa.png';
+  let patched;
+  const handle = async ({url, method, body, next}) => {
+    if (url === '/api/ledger/receipts/upload') return {local: true, path: PATH, url: '/x'};
+    if (url === '/api/ledger/receipts' && method === 'POST') return {path: PATH};
+    if (url.startsWith('/api/ledger/receipts/') && method === 'DELETE') return {ok: true};
+    if (url === '/api/ledger/transactions/a' && method === 'PATCH') {
+      patched = body;
+      return {item: {...tx('a', {name: '점심'}), ...body}, revision: next()};
+    }
+    return undefined;
+  };
+  const {root, doc, window, calls} = await mount({transactions: [tx('a', {name: '점심'})], handle});
+  root.querySelector('#lg-tab-transactions').click();
+  root.querySelector('[data-act="tx-edit"][data-id="a"]').click();
+  const input = doc.querySelector('input[type="file"][data-change="receipt-add"]');
+  assert.ok(input, 'file input in the edit dialog');
+  const file = new window.File([new Uint8Array([137, 80, 78, 71])], '영수증.png', {
+    type: 'image/png',
+  });
+  Object.defineProperty(input, 'files', {value: [file]});
+  change(window, input);
+  for (let i = 0; i < 10 && !patched; i++) await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(patched, {attachments: [{path: PATH, name: '영수증.png'}]});
+  const upload = calls.find(c => c.url === '/api/ledger/receipts/upload');
+  assert.deepEqual(upload.body, {type: 'image/png', size: 4});
+  const sent = calls.find(c => c.url === '/api/ledger/receipts' && c.method === 'POST');
+  assert.equal(sent.body.base64, 'iVBORw==');
+  const shown = doc.querySelector('[data-receipts] img');
+  assert.equal(shown.getAttribute('src'), '/api/ledger/receipts/' + PATH);
+
+  window.confirm = () => true;
+  doc.querySelector('[data-act="receipt-remove"]').click();
+  for (let i = 0; i < 10 && patched.attachments.length; i++)
+    await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(patched, {attachments: []});
+  await tick();
+  assert.ok(calls.some(c => c.method === 'DELETE' && c.url === '/api/ledger/receipts/' + PATH));
+  assert.equal(MAX_RECEIPTS, 5);
 });

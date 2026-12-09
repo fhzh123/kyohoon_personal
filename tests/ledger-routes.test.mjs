@@ -24,7 +24,7 @@ import {createHandler} from '../server/app.mjs';
 const NOW = Date.parse('2026-12-08T03:00:00Z');
 const LOCAL = {mode: 'local', role: 'editor', userId: 'localhost'};
 
-function harness({access = LOCAL, demoSeed = false, fetcher, environment = {}} = {}) {
+function harness({access = LOCAL, demoSeed = false, fetcher, environment = {}, authFetch} = {}) {
   let rootDir;
   const ready = mkdtemp(path.join(tmpdir(), 'ledger-')).then(d => {
     rootDir = d;
@@ -39,6 +39,8 @@ function harness({access = LOCAL, demoSeed = false, fetcher, environment = {}} =
       demoSeed,
       environment,
       fetcher,
+      authFetch,
+      bearer: () => ({}),
       body: async (req, max) => {
         const raw = req.payload === undefined ? '' : JSON.stringify(req.payload);
         if (Buffer.byteLength(raw) > max) throw Object.assign(new Error('big'), {status: 413});
@@ -954,4 +956,119 @@ test('최종 리뷰 C: 예상 못 한 오류 로그에는 오류 코드와 작�
   const text = JSON.stringify(logs);
   assert.ok(!text.includes(secret) && !text.includes('oops'), text);
   assert.deepEqual(logs[0][1], {operation: 'GET /api/ledger', code: 'SyntaxError'});
+});
+
+const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+
+test('영수증 (로컬): 이름은 서버가 정하고, 내용이 형식과 맞아야 저장, 붙은 파일은 못 지움', async t => {
+  const {call, cleanup, root} = harness();
+  t.after(cleanup);
+  await setup(call);
+  assert.equal(
+    (await call('/api/ledger/receipts/upload', 'POST', {type: 'text/html', size: 100})).status,
+    415,
+  );
+  assert.equal(
+    (await call('/api/ledger/receipts/upload', 'POST', {type: 'image/png', size: 20_000_000}))
+      .status,
+    413,
+  );
+  let r = await call('/api/ledger/receipts/upload', 'POST', {type: 'image/png', size: PNG.length});
+  assert.equal(r.status, 200);
+  assert.equal(r.value.local, true);
+  const file = r.value.path;
+  assert.match(file, /^202612\/20261208-[0-9a-f-]{36}\.png$/);
+
+  // 다른 형식의 내용, 잘못된 경로는 거절
+  const pdf = Buffer.from('%PDF-1.7\n').toString('base64');
+  assert.equal((await call('/api/ledger/receipts', 'POST', {path: file, base64: pdf})).status, 415);
+  assert.equal(
+    (await call('/api/ledger/receipts', 'POST', {path: '../state.json', base64: pdf})).status,
+    400,
+  );
+  r = await call('/api/ledger/receipts', 'POST', {path: file, base64: PNG.toString('base64')});
+  assert.equal(r.status, 200);
+  const saved = await readFile(path.join(await root(), 'private/ledger/receipts', file));
+  assert.deepEqual(saved, PNG);
+
+  r = await call('/api/ledger/receipts/' + file);
+  assert.equal(r.status, 200);
+  assert.equal(r.type, 'image/png');
+  assert.match(r.headers['Content-Security-Policy'], /sandbox/);
+  assert.equal((await call('/api/ledger/receipts/' + encodeURIComponent('../x.png'))).status, 404);
+
+  // 거래에 붙이기: 경로 검사, 다섯 개까지
+  const id = randomUUID();
+  const item = {id, date: '2026-12-02', kind: 'expense', amount: 3000, accountId: 'bank'};
+  r = await call('/api/ledger/transactions', 'POST', {
+    items: [{...item, attachments: [{path: file, name: '영수증.png'}]}],
+  });
+  assert.deepEqual(r.value.items[0].attachments, [{path: file, name: '영수증.png'}]);
+  assert.equal(
+    (
+      await call(`/api/ledger/transactions/${id}`, 'PATCH', {
+        attachments: [{path: 'https://evil.example/a.png', name: 'x'}],
+      })
+    ).status,
+    400,
+  );
+  const six = Array.from({length: 6}, (_, i) => ({
+    path: `202612/20261208-00000000-0000-4000-8000-00000000000${i}.png`,
+    name: String(i),
+  }));
+  assert.equal(
+    (await call(`/api/ledger/transactions/${id}`, 'PATCH', {attachments: six})).status,
+    400,
+  );
+
+  assert.equal((await call('/api/ledger/receipts/' + file, 'DELETE')).status, 409);
+  r = await call(`/api/ledger/transactions/${id}`, 'PATCH', {attachments: []});
+  assert.equal(r.status, 200);
+  assert.equal((await call('/api/ledger/receipts/' + file, 'DELETE')).status, 200);
+  assert.equal((await call('/api/ledger/receipts/' + file)).status, 404);
+});
+
+test('영수증 (Supabase): 한 번 쓰는 주소를 넘기고, 버킷이 없으면 SQL 안내', async t => {
+  const access = {mode: 'supabase', role: 'editor', userId: 'u', isOwner: true, token: 't'};
+  const seen = [];
+  let bucket = true;
+  const authFetch = async (p, options = {}) => {
+    seen.push({p, method: options.method || 'GET'});
+    if (p.startsWith('/storage/v1/object/upload/sign/ledger-receipts/')) {
+      if (!bucket) return Response.json({message: 'Bucket not found'}, {status: 400});
+      return Response.json({url: p.slice('/storage/v1'.length) + '?token=abc'});
+    }
+    if (p.startsWith('/storage/v1/object/sign/ledger-receipts/'))
+      return Response.json({signedURL: p.slice('/storage/v1'.length) + '?token=read'});
+    if (p.startsWith('/rest/v1/ledger_book')) return Response.json([]);
+    return Response.json([]);
+  };
+  const {call, cleanup} = harness({
+    access,
+    authFetch,
+    environment: {SUPABASE_URL: 'https://proj.supabase.co/'},
+  });
+  t.after(cleanup);
+  let r = await call('/api/ledger/receipts/upload', 'POST', {type: 'image/jpeg', size: 5000});
+  assert.equal(r.status, 200, JSON.stringify(r.value));
+  assert.equal(r.value.local, undefined);
+  assert.ok(
+    r.value.uploadUrl.startsWith(
+      'https://proj.supabase.co/storage/v1/object/upload/sign/ledger-receipts/' +
+        r.value.path +
+        '?',
+    ),
+  );
+  r = await call('/api/ledger/receipts/' + r.value.path);
+  assert.equal(r.status, 302);
+  assert.match(r.headers.Location, /^https:\/\/proj\.supabase\.co\/storage\/v1\/object\/sign\//);
+  assert.equal(
+    (await call('/api/ledger/receipts', 'POST', {path: 'x', base64: 'AA=='})).status,
+    405,
+  );
+
+  bucket = false;
+  r = await call('/api/ledger/receipts/upload', 'POST', {type: 'image/png', size: 5000});
+  assert.equal(r.status, 503);
+  assert.match(r.value.error, /ledger-receipts\.sql/);
 });

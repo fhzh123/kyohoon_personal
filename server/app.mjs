@@ -38,7 +38,8 @@ const allowsPatchAndDelete = p =>
   p.startsWith('/api/markdown/') ||
   p.startsWith('/api/calendar/entries/') ||
   p.startsWith('/api/today/tasks/') ||
-  p.startsWith('/api/ledger/transactions/');
+  p.startsWith('/api/ledger/transactions/') ||
+  p.startsWith('/api/ledger/receipts/');
 
 export function createHandler({
   localPreview = false,
