@@ -7,16 +7,53 @@ import {JSDOM} from 'jsdom';
 import {
   automationRoutes,
   automationBoard,
+  cleanJob,
   cleanRun,
-  weeklyTimes,
-  AUTOMATIONS,
 } from '../server/work/automations.mjs';
+import {cronTimes, parseCron, scheduleText} from '../server/work/cron.mjs';
 import {safeLoginDestination} from '../server/policy.mjs';
 
 // 2026-12-10 (목) 09:22 KST
 const NOW = Date.parse('2026-12-10T00:22:00Z');
+const TEAM = 'trig_01CsKBiAFjfF8RhVzG4Wu7zE';
+const MM = 'trig_01KkAX9hvURQuqGK48JXrVAB';
+const FLEX = 'trig_01McXBfFAZhtwxkDnbYMCFAD';
+const job = (extra = {}) => ({
+  id: TEAM,
+  name: '팀 리소스 갱신',
+  cron: 'CRON_TZ=Asia/Seoul 0 7 * * 4',
+  enabled: true,
+  next_run_at: '2026-12-16T22:00:00Z',
+  last_fired_at: '2026-12-09T22:00:05Z',
+  runs_on: 'Claude 클라우드',
+  output: 'kyohoon.app 팀 리소스',
+  description: 'Notion 팀 리소스를 사이트 스냅샷으로 옮깁니다.',
+  steps: [
+    {name: 'Notion 읽기', detail: '팀 리소스 표를 읽습니다.'},
+    {name: '스냅샷 반영', detail: '사이트 데이터에 씁니다.'},
+  ],
+  synced_at: '2026-12-10T00:13:00Z',
+  ...extra,
+});
+const JOBS = [
+  job(),
+  job({
+    id: MM,
+    name: 'AI1팀 주간 MM',
+    cron: 'CRON_TZ=Asia/Seoul 47 5 * * 4',
+    last_fired_at: null,
+    steps: [],
+  }),
+  job({
+    id: FLEX,
+    name: '투입시간 보고',
+    cron: 'CRON_TZ=Asia/Seoul 30 9 * * 1',
+    last_fired_at: '2026-12-07T00:30:02Z',
+  }),
+  job({id: 'trig_off', name: '꺼진 작업', enabled: false}),
+];
 const run = (extra = {}) => ({
-  job_id: 'team-resources',
+  job_id: TEAM,
   status: 'success',
   started_at: '2026-12-09T22:03:31Z',
   finished_at: '2026-12-09T22:06:28Z',
@@ -29,22 +66,33 @@ const run = (extra = {}) => ({
   ...extra,
 });
 
-test('weekly schedule times are counted in Korean time', () => {
+test('cron schedules are read in Korean time', () => {
   // 목요일 07:00 KST = 수요일 22:00 UTC. 09:22에는 방금 지난 회차가 오늘 아침입니다.
-  const {previous, next} = weeklyTimes({day: 4, hour: 7, minute: 0}, NOW);
-  assert.equal(new Date(previous).toISOString(), '2026-12-09T22:00:00.000Z');
-  assert.equal(new Date(next).toISOString(), '2026-12-16T22:00:00.000Z');
-  // 월요일 09:30 KST: 직전 회차는 12/7, 다음은 12/14.
-  const flex = weeklyTimes({day: 1, hour: 9, minute: 30}, NOW);
+  const team = cronTimes('CRON_TZ=Asia/Seoul 0 7 * * 4', NOW);
+  assert.equal(new Date(team.previous).toISOString(), '2026-12-09T22:00:00.000Z');
+  assert.equal(new Date(team.next).toISOString(), '2026-12-16T22:00:00.000Z');
+  const flex = cronTimes('CRON_TZ=Asia/Seoul 30 9 * * 1', NOW);
   assert.equal(new Date(flex.previous).toISOString(), '2026-12-07T00:30:00.000Z');
   assert.equal(new Date(flex.next).toISOString(), '2026-12-14T00:30:00.000Z');
-  // 정확히 예약 시각이면 그 회차가 직전 회차입니다.
-  const exact = weeklyTimes({day: 4, hour: 7, minute: 0}, Date.parse('2026-12-09T22:00:00Z'));
+  // 시간대가 없으면 UTC입니다. 정확히 예약 시각이면 그 회차가 직전 회차입니다.
+  const exact = cronTimes('0 22 * * 3', Date.parse('2026-12-09T22:00:00Z'));
   assert.equal(exact.previous, Date.parse('2026-12-09T22:00:00Z'));
+  // 모르는 시간대와 잘못된 식은 읽지 않습니다.
+  assert.equal(cronTimes('CRON_TZ=America/New_York 0 7 * * 4', NOW), null);
+  assert.equal(parseCron('61 7 * * *'), null);
+  assert.equal(parseCron('nonsense'), null);
+  assert.equal(scheduleText('CRON_TZ=Asia/Seoul 30 9 * * 1'), '매주 월요일 09:30');
+  assert.equal(scheduleText('CRON_TZ=Asia/Seoul 13 10 * * *'), '매일 10:13');
+  assert.equal(scheduleText('CRON_TZ=Asia/Seoul 0 9 * * 1-5'), '평일 09:00');
 });
 
-test('run rows are cleaned: unknown jobs, statuses and non-https links are dropped', () => {
-  assert.equal(cleanRun(run({job_id: 'other'})), null);
+test('job and run rows are cleaned: unknown ids, statuses and non-https links are dropped', () => {
+  assert.equal(cleanJob(job({id: 'team-resources'})), null);
+  assert.equal(cleanJob(job({name: ''})), null);
+  assert.deepEqual(cleanJob(job({steps: [{name: ''}, {name: '단계'}]})).steps, [
+    {name: '단계', detail: ''},
+  ]);
+  assert.equal(cleanRun(run({job_id: 'team-resources'})), null);
   assert.equal(cleanRun(run({status: 'great'})), null);
   assert.equal(cleanRun(run({started_at: 'soon'})), null);
   const clean = cleanRun(
@@ -62,32 +110,38 @@ test('run rows are cleaned: unknown jobs, statuses and non-https links are dropp
   assert.equal(clean.sessionUrl, '');
 });
 
-test('the board marks a passed schedule without a record as missing', () => {
-  const board = automationBoard([run()], NOW);
+test('the board tells a recorded run from a bare fire, a missing run and a pending check', () => {
+  const board = automationBoard(JOBS, [run()], NOW);
+  // 켜진 작업이 먼저, 다음 실행이 가까운 순서. 꺼진 작업은 맨 뒤.
   assert.deepEqual(
-    board.map(job => job.id),
-    AUTOMATIONS.map(job => job.id),
+    board.map(j => j.id),
+    [FLEX, MM, TEAM, 'trig_off'],
   );
-  const byId = Object.fromEntries(board.map(job => [job.id, job]));
-  assert.equal(byId['team-resources'].due, 'recorded');
-  assert.equal(byId['team-resources'].latest.title, '2026-12-04 주까지 반영');
-  // MM 작업은 05:47에 예약되어 3시간 넘게 지났는데 기록이 없습니다.
-  assert.equal(byId['mm-weekly'].due, 'missing');
-  // flex 작업도 12/7 회차 기록이 없습니다.
-  assert.equal(byId['flex-report'].due, 'missing');
-  // 예약 직후에는 아직 기다리는 중입니다.
-  const early = automationBoard([], Date.parse('2026-12-09T22:30:00Z'));
-  assert.equal(early.find(job => job.id === 'team-resources').due, 'waiting');
+  const byId = Object.fromEntries(board.map(j => [j.id, j]));
+  assert.equal(byId[TEAM].due, 'recorded');
+  assert.equal(byId[TEAM].latest.title, '2026-12-04 주까지 반영');
+  // flex는 12/7에 실행됐지만 결과 기록이 없습니다.
+  assert.equal(byId[FLEX].due, 'fired');
+  // MM은 05:47 예약인데 10:13 동기화가 아무 흔적도 못 찾았습니다.
+  assert.equal(byId[MM].due, 'missing');
+  assert.equal(byId.trig_off.due, 'off');
+  // 동기화가 아직 예약 시각 뒤에 돌지 않았으면 기다리는 중입니다.
+  const early = automationBoard(
+    [job({last_fired_at: null, synced_at: '2026-12-09T13:00:00Z'})],
+    [],
+    Date.parse('2026-12-09T22:30:00Z'),
+  );
+  assert.equal(early[0].due, 'waiting');
+  // 지워진 예약의 기록은 목록에 나오지 않고, 잘못된 행은 버립니다.
+  assert.equal(automationBoard([{id: 'x'}], [run()], NOW).length, 0);
 });
 
-async function harness(access, {rows = [], ok = true, fixture} = {}) {
+async function harness(access, {jobs = JOBS, runs = [], ok = true, fixture} = {}) {
   const rootDir = await mkdtemp(path.join(tmpdir(), 'automations-'));
   if (fixture) {
     await mkdir(path.join(rootDir, 'private/work'), {recursive: true});
-    await writeFile(
-      path.join(rootDir, 'private/work/automation-runs.json'),
-      JSON.stringify(fixture),
-    );
+    for (const [name, value] of Object.entries(fixture))
+      await writeFile(path.join(rootDir, 'private/work', name), JSON.stringify(value));
   }
   const requests = [];
   const out = {};
@@ -95,6 +149,7 @@ async function harness(access, {rows = [], ok = true, fixture} = {}) {
     authorize: async () => access,
     authFetch: async (url, options) => {
       requests.push({url, options});
+      const rows = url.startsWith('/rest/v1/automation_jobs?') ? jobs : runs;
       return {ok, json: async () => rows};
     },
     bearer: token => ({Authorization: `Bearer ${token}`}),
@@ -123,7 +178,7 @@ test('only the site owner opens the page; others sign in or see the denied page'
     {role: 'editor', mode: 'supabase', isOwner: false, token: 't'},
     {role: 'reader', mode: 'supabase', token: 't'},
   ]) {
-    const {call, requests} = await harness(access, {rows: [run()]});
+    const {call, requests} = await harness(access, {runs: [run()]});
     const page = await call('GET', '/work/automations');
     assert.equal(page.status, 403, JSON.stringify(access));
     assert.match(page.value, /이 페이지를 열 수 없어요/);
@@ -135,31 +190,40 @@ test('only the site owner opens the page; others sign in or see the denied page'
   assert.equal((await call('POST', '/work/automations')).status, 405);
 });
 
-test('the owner sees each job with steps, the latest run and a missing-run warning', async () => {
+test('the owner sees every synced job with its steps, latest run and state', async () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true, token: 'owner-token'};
   const {call, requests} = await harness(owner, {
-    rows: [run(), run({summary: '<script>alert(1)</script>', started_at: '2026-12-02T22:03:00Z'})],
+    runs: [run(), run({summary: '<script>alert(1)</script>', started_at: '2026-12-02T22:03:00Z'})],
   });
   const page = await call('GET', '/work/automations');
   assert.equal(page.status, 200);
-  assert.match(requests[0].url, /^\/rest\/v1\/automation_runs\?/);
-  assert.equal(requests[0].options.headers.Authorization, 'Bearer owner-token');
+  assert.deepEqual(
+    requests.map(r => r.url.split('?')[0]),
+    ['/rest/v1/automation_jobs', '/rest/v1/automation_runs'],
+  );
+  assert.ok(requests.every(r => r.options.headers.Authorization === 'Bearer owner-token'));
   const d = new JSDOM(page.value).window.document;
   assert.equal(d.querySelector('h1').textContent, '자동화 관리');
   assert.deepEqual(
     [...d.querySelectorAll('.au-job')].map(s => s.id),
-    ['flex-report', 'mm-weekly', 'team-resources'],
+    [FLEX, MM, TEAM, 'trig_off'],
   );
-  for (const section of d.querySelectorAll('.au-job'))
-    assert.ok(section.querySelectorAll('.au-steps li').length >= 5, section.id);
-  const team = d.getElementById('team-resources');
+  const team = d.getElementById(TEAM);
+  assert.equal(team.querySelectorAll('.au-steps li').length, 2);
+  assert.match(team.querySelector('.au-job-meta').textContent, /매주 목요일 07:00/);
   assert.equal(team.querySelectorAll('.au-run').length, 2);
   assert.equal(team.querySelector('.au-run details').open, true);
   assert.equal(team.querySelector('.au-badge').textContent, '완료');
   assert.match(team.querySelector('.au-links').innerHTML, /claude\.ai\/code\/session_x/);
+  assert.equal(team.querySelector('.au-alert, .au-wait'), null);
   assert.ok(![...d.scripts].some(script => script.textContent.includes('alert(1)')));
   assert.match(page.value, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-  assert.match(d.getElementById('mm-weekly').querySelector('.au-alert').textContent, /기록 없음/);
+  const mm = d.getElementById(MM);
+  assert.match(mm.querySelector('.au-alert').textContent, /실행 안 됨/);
+  assert.match(mm.querySelector('.au-flow').textContent, /다음 동기화 때/);
+  assert.match(d.getElementById(FLEX).querySelector('.au-wait').textContent, /실행됐습니다/);
+  assert.ok(d.getElementById('trig_off').classList.contains('is-off'));
+  assert.match(d.querySelector('.ws-heading-meta').textContent, /마지막 동기화/);
   // The shared Selectstar shell marks this page in the sidebar.
   assert.equal(
     d.querySelector('.ws-nav-link[aria-current="page"]').getAttribute('href'),
@@ -169,12 +233,16 @@ test('the owner sees each job with steps, the latest run and a missing-run warni
   assert.doesNotMatch(d.querySelector('main').textContent, /·/);
 });
 
-test('a failed read still shows the schedule with a notice; local mode reads the fixture', async () => {
+test('a failed read shows a notice; local mode reads the fixture files', async () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true, token: 't'};
   const failed = await (await harness(owner, {ok: false})).call('GET', '/work/automations');
   assert.equal(failed.status, 200);
-  assert.match(failed.value, /기록을 불러오지 못했습니다/);
-  const local = await harness({role: 'editor', mode: 'local'}, {fixture: [run()]});
+  assert.match(failed.value, /목록을 불러오지 못했습니다/);
+  assert.doesNotMatch(failed.value, /아직 동기화된 예약 작업이 없습니다/);
+  const local = await harness(
+    {role: 'editor', mode: 'local'},
+    {fixture: {'automation-jobs.json': JOBS, 'automation-runs.json': [run()]}},
+  );
   const page = await local.call('GET', '/work/automations');
   assert.equal(page.status, 200);
   assert.match(page.value, /2026-12-04 주까지 반영/);
@@ -182,5 +250,5 @@ test('a failed read still shows the schedule with a notice; local mode reads the
   const empty = await (
     await harness({role: 'editor', mode: 'local'})
   ).call('GET', '/work/automations');
-  assert.match(empty.value, /아직 남은 실행 기록이 없습니다/);
+  assert.match(empty.value, /아직 동기화된 예약 작업이 없습니다/);
 });

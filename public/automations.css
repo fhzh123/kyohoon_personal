@@ -83,14 +83,18 @@ body[data-surface='automations'] .skip-link:focus {
 .au-badge[data-status='warning'] {
   --c: var(--au-warn);
 }
+.au-badge[data-status='fired'] {
+  --c: var(--ws-accent);
+}
 .au-badge[data-status='failed'],
 .au-badge[data-status='missing'] {
   --c: var(--au-fail);
 }
 
-.au-alert,
-.au-wait {
-  margin: 0 0 16px;
+/* .au-main p가 여백을 0으로 덮으므로 같은 범위에서 다시 줍니다. */
+.au-main .au-alert,
+.au-main .au-wait {
+  margin: 0 0 20px;
   padding: 12px 16px;
   border-radius: var(--au-r);
   font-size: 14px;
@@ -164,6 +168,9 @@ body[data-surface='automations'] .skip-link:focus {
   border-radius: calc(var(--au-r) + 4px);
   background: var(--ws-surface);
   scroll-margin-top: 90px;
+}
+.au-job.is-off {
+  opacity: 0.72;
 }
 .au-job-head {
   display: flex;

@@ -71,3 +71,67 @@ revoke all on function public.record_automation_run(text, text, timestamptz, tex
   from public, anon, authenticated;
 
 commit;
+
+-- 2단계: 예약 작업 목록을 자동으로 반영합니다.
+-- "자동화 목록 동기화" 예약 작업(docs/automation-sync.md)이 계정의 예약 작업 목록을 읽어
+-- automation_jobs에 올리고, 실행 세션의 마지막 보고로 automation_runs를 채웁니다.
+-- job_id는 이제 Claude 예약 작업 id(trig_...)입니다.
+begin;
+
+create table if not exists public.automation_jobs (
+  id text primary key check (id ~ '^trig_[A-Za-z0-9]+$'),
+  name text not null check (char_length(name) between 1 and 200),
+  cron text not null default '' check (char_length(cron) <= 120),
+  enabled boolean not null default true,
+  next_run_at timestamptz,
+  last_fired_at timestamptz,
+  runs_on text not null default '' check (char_length(runs_on) <= 80),
+  output text not null default '' check (char_length(output) <= 200),
+  description text not null default '' check (char_length(description) <= 600),
+  -- [{"name": "주차 계산", "detail": "..."}]
+  steps jsonb not null default '[]' check (jsonb_typeof(steps) = 'array' and jsonb_array_length(steps) <= 12),
+  prompt_hash text not null default '',
+  synced_at timestamptz not null default now()
+);
+
+alter table public.automation_jobs enable row level security;
+revoke all on public.automation_jobs from public, anon, authenticated;
+grant select on public.automation_jobs to authenticated;
+grant select, insert, update, delete on public.automation_jobs to service_role;
+
+drop policy if exists automation_jobs_owner_read on public.automation_jobs;
+create policy automation_jobs_owner_read
+on public.automation_jobs
+for select to authenticated
+using ((select exists (
+  select 1 from public.workspace_members
+  where user_id = (select auth.uid()) and active and role = 'editor' and is_owner
+)));
+
+-- 처음 세 작업의 기록을 예약 작업 id로 옮깁니다.
+alter table public.automation_runs drop constraint if exists automation_runs_job_id_check;
+update public.automation_runs set job_id = case job_id
+  when 'flex-report' then 'trig_01McXBfFAZhtwxkDnbYMCFAD'
+  when 'mm-weekly' then 'trig_01KkAX9hvURQuqGK48JXrVAB'
+  when 'team-resources' then 'trig_01CsKBiAFjfF8RhVzG4Wu7zE'
+  else job_id end;
+alter table public.automation_runs
+  add constraint automation_runs_job_id_check check (job_id ~ '^trig_[A-Za-z0-9]+$');
+-- 같은 세션을 두 번 기록하지 않습니다.
+create unique index if not exists automation_runs_session_once
+  on public.automation_runs (session_url) where session_url is not null;
+
+-- 사라진 예약 작업은 목록에서 지웁니다. 실행 기록은 남겨 둡니다.
+create or replace function public.prune_automation_jobs(p_keep text[])
+returns integer
+language sql
+set search_path = ''
+as $$
+  with gone as (
+    delete from public.automation_jobs where not (id = any(p_keep)) returning 1
+  )
+  select count(*)::integer from gone;
+$$;
+revoke all on function public.prune_automation_jobs(text[]) from public, anon, authenticated;
+
+commit;

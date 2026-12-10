@@ -89,16 +89,12 @@ export const WORK_SECTIONS = [
     ],
   },
   // Claude 예약 작업의 실행 기록. 사이트 주인만 열립니다 (server/work/automations.mjs).
+  // 작업 목록은 동기화로 바뀌므로 하위 메뉴를 두지 않습니다.
   {
     key: 'automations',
     label: '자동화 관리',
     href: '/work/automations',
     icon: 'clock',
-    items: [
-      ['flex-report', '투입시간 보고'],
-      ['mm-weekly', '주간 MM 작성'],
-      ['team-resources', '팀 리소스 갱신'],
-    ],
   },
 ];
 
