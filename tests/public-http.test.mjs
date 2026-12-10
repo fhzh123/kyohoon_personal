@@ -173,6 +173,7 @@ test('every dropdown destination sends a signed-out visitor to sign in, not a 40
     '/work/team-resources',
     '/work/expenses/',
     '/work/council',
+    '/work/automations',
     '/paper',
   ]) {
     const {response} = await get(route);

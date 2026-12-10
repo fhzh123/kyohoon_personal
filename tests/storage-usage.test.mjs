@@ -481,6 +481,7 @@ test('Selectstar and 배경 have their own groups; only membership and unknown t
   const expected = {
     workspaces: 'selectstar',
     team_resource_snapshots: 'selectstar',
+    automation_runs: 'selectstar',
     card_ledger_months: 'selectstar',
     card_ledger_settings: 'selectstar',
     council_responses: 'selectstar',

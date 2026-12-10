@@ -37,9 +37,10 @@ test('all home destinations and tools use unique illustrations', () => {
       '/work/demos',
       '/work/expenses/',
       '/work/council',
+      '/work/automations',
     ],
   );
-  assert.equal(new Set([...hub.querySelectorAll('.space-card-art')].map(x => x.src)).size, 5);
+  assert.equal(new Set([...hub.querySelectorAll('.space-card-art')].map(x => x.src)).size, 6);
   assert.equal(
     new JSDOM(demosPage()).window.document.querySelectorAll(
       'main a[target="_blank"][rel="noopener noreferrer"]',

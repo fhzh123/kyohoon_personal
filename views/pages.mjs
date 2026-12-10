@@ -424,6 +424,15 @@ export function workPage(access) {
       href: '/work/council',
       action: '설문 대시보드 열기',
     },
+    {
+      kicker: '자동화',
+      title: '자동화 관리',
+      image: 'automation-hub.webp',
+      description: '예약 작업이 잘 돌았는지와<br>단계별 진행을 확인합니다.',
+      meta: '<span>주인 계정만 열람</span>',
+      href: '/work/automations',
+      action: '실행 기록 보기',
+    },
   ];
   const note = `${spaceStatus(access)}${local ? '<p class="space-notice">개발 미리보기입니다. 연구일지 변경은 이 프로젝트 사본에 저장되며 Supabase와 동기화되지 않습니다.</p>' : ''}`;
   return shell(
@@ -522,20 +531,23 @@ export function accessDeniedPage({
   today = false,
   ledger = false,
   council = false,
+  automations = false,
   selectstarOnly = false,
   access = null,
 } = {}) {
   const description = council
     ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
-    : ledger
-      ? '가계부는 사이트 소유자만 열 수 있습니다.'
-      : today
-        ? 'Today는 사이트 소유자만 열 수 있습니다.'
-        : calendar
-          ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
-          : markdown
-            ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
-            : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
+    : automations
+      ? '자동화 실행 기록은 사이트 소유자만 열 수 있습니다.'
+      : ledger
+        ? '가계부는 사이트 소유자만 열 수 있습니다.'
+        : today
+          ? 'Today는 사이트 소유자만 열 수 있습니다.'
+          : calendar
+            ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
+            : markdown
+              ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
+              : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
   const back = selectstarOnly ? '/work' : markdown || ledger ? '/personal' : '/';
   const backLabel = selectstarOnly
     ? 'Selectstar로 돌아가기'

@@ -79,6 +79,7 @@ const TABLE_FEATURE = {
   ledger_transactions: 'ledger',
   workspaces: 'selectstar', // the research journal
   team_resource_snapshots: 'selectstar',
+  automation_runs: 'selectstar',
   site_appearance: 'background',
   // workspace_members (sign-in membership) stays in 기타.
 };
