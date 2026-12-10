@@ -80,6 +80,7 @@ const TABLE_FEATURE = {
   workspaces: 'selectstar', // the research journal
   team_resource_snapshots: 'selectstar',
   automation_runs: 'selectstar',
+  automation_jobs: 'selectstar',
   site_appearance: 'background',
   // workspace_members (sign-in membership) stays in 기타.
 };
