@@ -14,6 +14,7 @@ const paths = {
   panel: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   external: '<path d="M8 16 16 8M9 8h7v7"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   users:
     '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17 14.2a5.5 5.5 0 0 1 3.5 4.8"/>',
 };
@@ -85,6 +86,18 @@ export const WORK_SECTIONS = [
       ['overview', '한눈에 보기'],
       ['opinions', '주제별 의견', 'opinion-count'],
       ['interviews', '인터뷰 후보', 'interview-count'],
+    ],
+  },
+  // Claude 예약 작업의 실행 기록. 사이트 주인만 열립니다 (server/work/automations.mjs).
+  {
+    key: 'automations',
+    label: '자동화 관리',
+    href: '/work/automations',
+    icon: 'clock',
+    items: [
+      ['flex-report', '투입시간 보고'],
+      ['mm-weekly', '주간 MM 작성'],
+      ['team-resources', '팀 리소스 갱신'],
     ],
   },
 ];

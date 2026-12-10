@@ -20,6 +20,7 @@ import {demoRoutes} from './work/demos.mjs';
 import {teamResourceRoutes} from './work/team-resources.mjs';
 import {expenseRoutes} from './work/expenses.mjs';
 import {councilRoutes} from './work/council.mjs';
+import {automationRoutes} from './work/automations.mjs';
 import {paperRoutes} from './paper/routes.mjs';
 import {appearanceRoutes} from './appearance-routes.mjs';
 import {travelRoutes} from './travel-routes.mjs';
@@ -92,6 +93,7 @@ export function createHandler({
     expenseRoutes({...shared, serveFile}),
     teamResourceRoutes(shared),
     councilRoutes({...shared, fetcher}),
+    automationRoutes({...shared, clock}),
   ];
 
   return async function handler(req, res) {

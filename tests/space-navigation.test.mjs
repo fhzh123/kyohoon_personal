@@ -276,6 +276,7 @@ test('space dropdowns list the same pages for every visitor, signed in or not', 
       '/work/demos',
       '/work/expenses/',
       '/work/council',
+      '/work/automations',
     ],
     '/paper': ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'],
     '/personal': [
