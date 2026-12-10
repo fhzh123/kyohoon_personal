@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-03T23:16:13.944Z",
+ "generatedAt": "2026-12-10T12:31:56.171Z",
  "schedule": "Every Thursday 09:00 KST",
  "sources": [
   {
@@ -10,8 +10,8 @@
   {
    "name": "ccfddl/ccf-deadlines",
    "url": "https://github.com/ccfddl/ccf-deadlines",
-   "commit": "9f4d688a1929831a8e2ad11e233937a83345294c",
-   "committedAt": "2026-12-04T00:22:06+08:00",
+   "commit": "a0e538c6a55ddd8e0110f9503a215687f6d6eea8",
+   "committedAt": "2026-12-10T00:27:57+08:00",
    "licence": "MIT"
   },
   {
@@ -161,7 +161,7 @@
        "at": "2025-02-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/acl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/acl.yml"
       },
       {
        "kind": "rebuttal",
@@ -201,7 +201,7 @@
        "at": "2025-04-21T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/acl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/acl.yml"
       },
       {
        "kind": "notification",
@@ -241,7 +241,7 @@
        "at": "2025-10-07T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/acl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/acl.yml"
       },
       {
        "kind": "submission",
@@ -251,7 +251,7 @@
        "at": "2026-01-06T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/acl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/acl.yml"
       },
       {
        "kind": "reviews",
@@ -271,7 +271,7 @@
        "at": "2026-03-15T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/acl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/acl.yml"
       },
       {
        "kind": "notification",
@@ -319,19 +319,20 @@
        "checked": "2026-11-28"
       },
       {
-       "kind": "commitment",
-       "label": "Commitment deadline",
-       "date": null,
-       "timezone": "AoE",
-       "at": null,
-       "dateOnly": false,
-       "note": "",
-       "source": "https://2027.aclweb.org/",
-       "checked": "2026-11-28"
-      },
-      {
        "kind": "notification",
        "label": "Notification of acceptance",
+       "date": "2027-05-07 23:59:59",
+       "timezone": "UTC-12",
+       "at": "2027-05-08T11:59:59.000Z",
+       "dateOnly": false,
+       "note": "",
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/acl.yml",
+       "checked": null,
+       "filledFrom": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/acl.yml"
+      },
+      {
+       "kind": "commitment",
+       "label": "Commitment deadline",
        "date": null,
        "timezone": "AoE",
        "at": null,
@@ -378,7 +379,7 @@
        "at": "2025-05-20T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/emnlp.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/emnlp.yml"
       },
       {
        "kind": "commitment",
@@ -388,7 +389,7 @@
        "at": "2025-08-02T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/emnlp.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/emnlp.yml"
       }
      ],
      "checked": null,
@@ -408,7 +409,7 @@
        "at": "2026-05-26T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/emnlp.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/emnlp.yml"
       },
       {
        "kind": "rebuttal",
@@ -448,7 +449,7 @@
        "at": "2026-08-03T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/emnlp.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/emnlp.yml"
       },
       {
        "kind": "notification",
@@ -499,7 +500,7 @@
        "at": "2024-10-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/naacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/naacl.yml"
       },
       {
        "kind": "commitment",
@@ -509,7 +510,7 @@
        "at": "2024-12-17T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/naacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/naacl.yml"
       }
      ],
      "checked": null,
@@ -619,7 +620,7 @@
        "at": "2025-10-07T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eacl.yml"
       },
       {
        "kind": "commitment",
@@ -629,7 +630,7 @@
        "at": "2025-12-15T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eacl.yml"
       }
      ],
      "checked": null,
@@ -638,7 +639,7 @@
     {
      "year": 2027,
      "link": "https://2027.eacl.org/",
-     "dates": "March 9-14, 2027",
+     "dates": "March 10-12, 2027",
      "place": "Athens, Greece",
      "deadlines": [
       {
@@ -649,7 +650,7 @@
        "at": "2026-08-04T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eacl.yml"
       },
       {
        "kind": "rebuttal",
@@ -659,7 +660,7 @@
        "at": "2026-09-20T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eacl.yml"
       },
       {
        "kind": "commitment",
@@ -669,7 +670,7 @@
        "at": "2026-10-12T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eacl.yml"
       },
       {
        "kind": "notification",
@@ -679,7 +680,7 @@
        "at": "2026-11-13T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eacl.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eacl.yml"
       }
      ],
      "checked": null,
@@ -710,7 +711,7 @@
        "at": "2024-06-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/coling.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/coling.yml"
       },
       {
        "kind": "submission",
@@ -720,7 +721,7 @@
        "at": "2024-08-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/coling.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/coling.yml"
       },
       {
        "kind": "submission",
@@ -730,7 +731,7 @@
        "at": "2024-09-17T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/coling.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/coling.yml"
       },
       {
        "kind": "commitment",
@@ -740,7 +741,7 @@
        "at": "2024-10-21T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/coling.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/coling.yml"
       }
      ],
      "checked": null,
@@ -850,7 +851,7 @@
        "at": "2025-03-23T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/colm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/colm.yml"
       },
       {
        "kind": "submission",
@@ -860,7 +861,7 @@
        "at": "2025-03-29T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/colm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/colm.yml"
       },
       {
        "kind": "rebuttal",
@@ -920,7 +921,7 @@
        "at": "2026-03-27T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/colm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/colm.yml"
       },
       {
        "kind": "submission",
@@ -930,7 +931,7 @@
        "at": "2026-04-01T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/colm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/colm.yml"
       },
       {
        "kind": "rebuttal",
@@ -991,7 +992,7 @@
        "at": "2024-09-28T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/iclr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/iclr.yml"
       },
       {
        "kind": "submission",
@@ -1001,7 +1002,7 @@
        "at": "2024-10-02T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/iclr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/iclr.yml"
       }
      ],
      "checked": null,
@@ -1021,7 +1022,7 @@
        "at": "2025-09-20T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/iclr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/iclr.yml"
       },
       {
        "kind": "submission",
@@ -1031,7 +1032,7 @@
        "at": "2025-09-25T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/iclr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/iclr.yml"
       },
       {
        "kind": "reviews",
@@ -1160,7 +1161,7 @@
        "at": "2025-01-24T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/icml.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/icml.yml"
       },
       {
        "kind": "submission",
@@ -1170,7 +1171,7 @@
        "at": "2025-01-31T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/icml.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/icml.yml"
       },
       {
        "kind": "reviews",
@@ -1230,7 +1231,7 @@
        "at": "2026-01-24T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/icml.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/icml.yml"
       },
       {
        "kind": "submission",
@@ -1240,7 +1241,7 @@
        "at": "2026-01-29T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/icml.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/icml.yml"
       },
       {
        "kind": "reviews",
@@ -1358,7 +1359,7 @@
        "at": "2025-05-12T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/nips.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/nips.yml"
       },
       {
        "kind": "submission",
@@ -1368,7 +1369,7 @@
        "at": "2025-05-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/nips.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/nips.yml"
       },
       {
        "kind": "supplementary",
@@ -1438,7 +1439,7 @@
        "at": "2026-05-05T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/nips.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/nips.yml"
       },
       {
        "kind": "submission",
@@ -1448,7 +1449,7 @@
        "at": "2026-05-07T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/nips.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/nips.yml"
       },
       {
        "kind": "supplementary",
@@ -1478,7 +1479,7 @@
        "at": "2026-08-04T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/nips.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/nips.yml"
       },
       {
        "kind": "notification",
@@ -1488,7 +1489,7 @@
        "at": "2026-09-25T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/nips.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/nips.yml"
       }
      ],
      "checked": null,
@@ -1542,7 +1543,7 @@
        "at": "2024-08-08T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/aaai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/aaai.yml"
       },
       {
        "kind": "submission",
@@ -1552,7 +1553,7 @@
        "at": "2024-08-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/aaai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/aaai.yml"
       },
       {
        "kind": "notification",
@@ -1592,7 +1593,7 @@
        "at": "2025-07-26T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/aaai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/aaai.yml"
       },
       {
        "kind": "submission",
@@ -1602,7 +1603,7 @@
        "at": "2025-08-02T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/aaai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/aaai.yml"
       },
       {
        "kind": "supplementary",
@@ -1782,7 +1783,7 @@
        "at": "2025-01-17T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/ijcai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/ijcai.yml"
       },
       {
        "kind": "submission",
@@ -1792,7 +1793,7 @@
        "at": "2025-01-24T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/ijcai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/ijcai.yml"
       },
       {
        "kind": "notification",
@@ -1822,7 +1823,7 @@
        "at": "2026-01-13T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/ijcai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/ijcai.yml"
       },
       {
        "kind": "submission",
@@ -1832,7 +1833,7 @@
        "at": "2026-01-20T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/ijcai.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/ijcai.yml"
       },
       {
        "kind": "notification",
@@ -1991,7 +1992,7 @@
        "at": "2024-11-08T07:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/cvpr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/cvpr.yml"
       },
       {
        "kind": "submission",
@@ -2001,7 +2002,7 @@
        "at": "2024-11-15T07:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/cvpr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/cvpr.yml"
       }
      ],
      "checked": null,
@@ -2021,7 +2022,7 @@
        "at": "2025-11-08T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/cvpr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/cvpr.yml"
       },
       {
        "kind": "submission",
@@ -2031,7 +2032,7 @@
        "at": "2025-11-14T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/cvpr.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/cvpr.yml"
       },
       {
        "kind": "supplementary",
@@ -2190,7 +2191,7 @@
        "at": "2025-03-04T09:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/iccv.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/iccv.yml"
       },
       {
        "kind": "submission",
@@ -2200,7 +2201,7 @@
        "at": "2025-03-08T09:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/iccv.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/iccv.yml"
       },
       {
        "kind": "reviews",
@@ -2294,7 +2295,7 @@
        "at": "2026-02-26T22:00:00.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eccv.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eccv.yml"
       },
       {
        "kind": "submission",
@@ -2304,7 +2305,7 @@
        "at": "2026-03-05T22:00:00.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/AI/eccv.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/AI/eccv.yml"
       },
       {
        "kind": "supplementary",
@@ -2405,7 +2406,7 @@
        "at": "2024-08-02T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "submission",
@@ -2415,7 +2416,7 @@
        "at": "2024-08-09T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "abstract",
@@ -2425,7 +2426,7 @@
        "at": "2025-02-04T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "submission",
@@ -2435,7 +2436,7 @@
        "at": "2025-02-11T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "rebuttal",
@@ -2485,7 +2486,7 @@
        "at": "2025-07-25T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "submission",
@@ -2495,7 +2496,7 @@
        "at": "2025-08-01T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "rebuttal",
@@ -2535,7 +2536,7 @@
        "at": "2026-02-02T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "submission",
@@ -2545,7 +2546,7 @@
        "at": "2026-02-09T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/sigkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/sigkdd.yml"
       },
       {
        "kind": "rebuttal",
@@ -2673,7 +2674,7 @@
        "at": "2024-08-10T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/wsdm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/wsdm.yml"
       },
       {
        "kind": "submission",
@@ -2683,7 +2684,7 @@
        "at": "2024-08-15T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/wsdm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/wsdm.yml"
       }
      ],
      "checked": null,
@@ -2703,7 +2704,7 @@
        "at": "2025-08-08T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/wsdm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/wsdm.yml"
       },
       {
        "kind": "submission",
@@ -2713,7 +2714,7 @@
        "at": "2025-08-15T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/wsdm.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/wsdm.yml"
       },
       {
        "kind": "notification",
@@ -2843,7 +2844,7 @@
        "at": "2024-10-08T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/MX/www.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/MX/www.yml"
       },
       {
        "kind": "submission",
@@ -2853,7 +2854,7 @@
        "at": "2024-10-15T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/MX/www.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/MX/www.yml"
       }
      ],
      "checked": null,
@@ -2873,7 +2874,7 @@
        "at": "2025-10-01T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/MX/www.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/MX/www.yml"
       },
       {
        "kind": "submission",
@@ -2883,7 +2884,7 @@
        "at": "2025-10-08T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/MX/www.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/MX/www.yml"
       },
       {
        "kind": "rebuttal",
@@ -3054,7 +3055,7 @@
        "at": "2024-12-15T07:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pakdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pakdd.yml"
       }
      ],
      "checked": null,
@@ -3074,7 +3075,7 @@
        "at": "2025-11-26T07:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pakdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pakdd.yml"
       }
      ],
      "checked": null,
@@ -3110,7 +3111,13 @@
        "dateOnly": true,
        "note": "",
        "source": "https://www.pakdd2027.org/pages/dates",
-       "checked": "2026-11-28"
+       "checked": "2026-11-28",
+       "disagreement": {
+        "date": "2027-03-12 23:59:59",
+        "timezone": "AoE",
+        "at": "2027-03-13T11:59:59.000Z",
+        "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pakdd.yml"
+       }
       },
       {
        "kind": "camera_ready",
@@ -3151,7 +3158,7 @@
        "at": "2024-12-14T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "submission",
@@ -3161,7 +3168,7 @@
        "at": "2025-02-15T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "abstract",
@@ -3171,7 +3178,7 @@
        "at": "2025-03-08T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "submission",
@@ -3181,7 +3188,7 @@
        "at": "2025-03-15T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "submission",
@@ -3191,7 +3198,7 @@
        "at": null,
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       }
      ],
      "checked": null,
@@ -3211,7 +3218,7 @@
        "at": "2025-10-31T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "submission",
@@ -3221,7 +3228,7 @@
        "at": "2025-10-31T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "abstract",
@@ -3231,7 +3238,7 @@
        "at": "2026-01-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "submission",
@@ -3241,7 +3248,7 @@
        "at": "2026-01-16T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "abstract",
@@ -3251,7 +3258,7 @@
        "at": "2026-03-06T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "submission",
@@ -3261,7 +3268,7 @@
        "at": "2026-03-13T11:59:59.000Z",
        "dateOnly": false,
        "note": "",
-       "source": "https://github.com/ccfddl/ccf-deadlines/blob/9f4d688a1929831a8e2ad11e233937a83345294c/conference/DB/pkdd.yml"
+       "source": "https://github.com/ccfddl/ccf-deadlines/blob/a0e538c6a55ddd8e0110f9503a215687f6d6eea8/conference/DB/pkdd.yml"
       },
       {
        "kind": "notification",
