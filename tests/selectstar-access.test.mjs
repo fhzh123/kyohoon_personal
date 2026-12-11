@@ -94,7 +94,7 @@ test('Selectstar company members use the Work pages and private assets in read-o
   ]) {
     const response = await request(path, 'company');
     assert.equal(response.status, 200, path);
-    assert.doesNotMatch(response.text, /data-global-settings/, path);
+    assert.match(response.text, /data-global-settings/, path);
   }
   const bootstrap = await request('/api/work-bootstrap', 'company');
   assert.equal(bootstrap.status, 200);
@@ -107,8 +107,24 @@ test('Selectstar company members use the Work pages and private assets in read-o
     ['/api/card-ledger/inspect', 'POST'],
     ['/api/card-ledger/upload', 'POST'],
     ['/api/card-ledger/settings', 'PUT'],
-  ])
+  ]) {
     assert.equal((await request(path, 'company', method, {})).status, 403, path);
+    assert.equal(
+      (await request(path, 'editor', method, {})).status,
+      403,
+      'non-owner editor ' + path,
+    );
+  }
+  assert.equal(
+    JSON.parse((await request('/api/work-bootstrap', 'editor')).text).context.role,
+    'reader',
+  );
+  assert.equal(JSON.parse((await request('/api/card-ledger', 'editor')).text).role, 'reader');
+  assert.equal(
+    JSON.parse((await request('/api/work-bootstrap', 'owner')).text).context.role,
+    'editor',
+  );
+  assert.equal(JSON.parse((await request('/api/card-ledger', 'owner')).text).role, 'editor');
   for (const path of ['/work/demos/sources.json', '/private/work/example.pdf']) {
     assert.equal((await request(path, 'company')).status, 404, path);
   }
@@ -117,23 +133,19 @@ test('Selectstar company members use the Work pages and private assets in read-o
   assert.equal((await request('/work/app/assets/example.pdf')).status, 401);
 });
 
-test('Company sessions preserve public pages and reject private Paper and Settings routes and aliases', async () => {
+test('Company and Reader sessions can view Paper and Display settings, while private Settings and Travel writes stay restricted', async () => {
   const {request, dataRequests} = fixture();
-  for (const [path, method] of [
-    ['/paper', 'GET'],
-    ['/paper/', 'HEAD'],
-    ['/api/paper/bootstrap', 'GET'],
-    ['/api/paper/settings', 'GET'],
-    ['/settings', 'GET'],
-    ['/settings/', 'HEAD'],
-    ['/api/settings/llm', 'GET'],
-    ['/api/settings/llm/models', 'GET'],
-    ['/api/settings/travel', 'GET'],
-    ['/api/settings/appearance', 'GET'],
-    ['/api/settings/appearance', 'PUT'],
-    ['/api/travel/entries', 'POST'],
-  ])
-    assert.equal((await request(path, 'company', method)).status, 403, path);
+  for (const token of ['company', 'reader']) {
+    for (const [path, method] of [
+      ['/api/settings/llm', 'GET'],
+      ['/api/settings/llm/models', 'GET'],
+      ['/api/settings/travel', 'GET'],
+      ['/api/settings/appearance', 'GET'],
+      ['/api/settings/appearance', 'PUT'],
+      ['/api/travel/entries', 'POST'],
+    ])
+      assert.equal((await request(path, token, method)).status, 403, token + ' ' + path);
+  }
   assert.deepEqual(dataRequests, []);
   for (const path of [
     '/',
@@ -142,12 +154,18 @@ test('Company sessions preserve public pages and reject private Paper and Settin
     '/personal/travel',
     '/personal/gallery',
     '/work/demos',
+    '/paper',
+    '/paper/',
+    '/settings',
+    '/settings/',
   ]) {
     assert.equal((await request(path, 'company')).status, 200, path);
   }
-  const travel = await request('/api/travel/bootstrap', 'company');
-  assert.equal(travel.status, 200);
-  assert.equal(JSON.parse(travel.text).authenticated, false);
+  for (const token of ['company', 'reader']) {
+    const travel = await request('/api/travel/bootstrap', token);
+    assert.equal(travel.status, 200);
+    assert.equal(JSON.parse(travel.text).authenticated, false, token);
+  }
   assert.equal((await request('/settings', 'reader')).status, 200);
   assert.equal((await request('/paper', 'editor')).status, 200);
   assert.equal((await request('/api/work-bootstrap', 'invalid')).status, 401);

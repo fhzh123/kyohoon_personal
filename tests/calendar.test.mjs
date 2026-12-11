@@ -49,7 +49,7 @@ test('calendar asks for sign-in everywhere except the local dev server', async (
   assert.match(local.text, /data-cal-app/);
 });
 
-test('every visitor sees the Calendar link except Selectstar-only accounts', () => {
+test('every visitor sees the Calendar link in the top navigation bar', () => {
   const links = html =>
     [...new JSDOM(html).window.document.querySelectorAll('.home-spaces a')].map(a =>
       a.getAttribute('href'),
@@ -62,7 +62,7 @@ test('every visitor sees the Calendar link except Selectstar-only accounts', () 
   );
   assert.ok(links(homePage({authenticated: true, markdownAllowed: false})).includes('/calendar'));
   assert.ok(
-    !links(homePage({authenticated: true, selectstarOnly: true, markdownAllowed: false})).includes(
+    links(homePage({authenticated: true, selectstarOnly: true, markdownAllowed: false})).includes(
       '/calendar',
     ),
   );

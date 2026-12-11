@@ -109,16 +109,17 @@ function fixture(
   return {request, calls};
 }
 
-test('only the site owner may see storage usage, in policy and on the server', async () => {
+test('only editors and owners may see storage usage, in policy and on the server', async () => {
   assert.equal(canViewStorageUsage({role: 'editor', mode: 'supabase', isOwner: true}), true);
   assert.equal(canViewStorageUsage({role: 'editor', mode: 'local'}), true);
-  assert.equal(canViewStorageUsage({role: 'editor', mode: 'supabase', isOwner: false}), false);
+  assert.equal(canViewStorageUsage({role: 'editor', mode: 'supabase', isOwner: false}), true);
   assert.equal(canViewStorageUsage({role: 'reader', mode: 'supabase', isOwner: true}), false);
+  assert.equal(canViewStorageUsage({role: 'selectstar_reader', mode: 'supabase'}), false);
   assert.equal(canViewStorageUsage(null), false);
 
   const {request, calls} = fixture({VERCEL_TOKEN: SECRET});
   assert.equal((await request('/api/settings/storage')).status, 401);
-  for (const token of ['reader', 'editor', 'company']) {
+  for (const token of ['reader', 'company']) {
     const res = await request('/api/settings/storage', token);
     assert.equal(res.status, 403, token);
     assert.doesNotMatch(res.text, /database_bytes|paper-figures/);
@@ -127,8 +128,9 @@ test('only the site owner may see storage usage, in policy and on the server', a
     calls.filter(c => c.url.hostname === 'api.vercel.com' || c.url.pathname.includes('/rpc/'))
       .length,
     0,
-    'non-owners never trigger Supabase or Vercel usage calls',
+    'readers never trigger Supabase or Vercel usage calls',
   );
+  assert.equal((await request('/api/settings/storage', 'editor')).status, 200);
   assert.notEqual((await request('/api/settings/storage', 'owner', 'POST')).status, 200);
 });
 
@@ -294,7 +296,7 @@ test('the 용량 tab is visible to everyone, but only the owner gets the usage p
 
   const other = settingsPage({authenticated: true, manageHome: false});
   assert.match(other, /data-settings-tab="storage"/);
-  assert.match(other, /사이트 주인만 볼 수 있습니다/);
+  assert.match(other, /편집 권한이 필요합니다/);
 
   for (const page of [out, other]) {
     assert.doesNotMatch(page, /storage-usage\.js|data-storage-usage|data-storage-refresh/);

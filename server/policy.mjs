@@ -109,6 +109,18 @@ export function canManageHomeSettings(access) {
   return !isSelectstarReader(access) && (access?.isOwner === true || access?.mode === 'local');
 }
 
+/** 연구일지와 품의 사용내역 편집은 사이트 주인만 할 수 있습니다.
+ * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
+export function canEditWork(access) {
+  return memberGrade(access) === 'owner';
+}
+
+/** 설정의 모든 탭(홈·캘린더·배경·LLM·용량)은 Editor와 Owner가 사용할 수 있습니다.
+ * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
+export function canManageSiteSettings(access) {
+  return access?.role === 'editor';
+}
+
 /** @param {{role:string, mode:string, isOwner?:boolean} | null | undefined} access */
 export function canAccessMarkdown(access) {
   return access?.role === 'editor' && (access.mode === 'local' || access.isOwner === true);
@@ -136,10 +148,10 @@ export function memberGrade(access) {
   return access.role === 'editor' ? 'editor' : 'reader';
 }
 
-/** Settings → 용량 (Supabase/Vercel usage) is for the site owner only.
+/** Settings → 용량 (Supabase/Vercel usage) is available to Editor and Owner.
  * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
 export function canViewStorageUsage(access) {
-  return memberGrade(access) === 'owner';
+  return canManageSiteSettings(access);
 }
 
 /** A nickname the account set in Supabase (user_metadata), cut to a sane length.

@@ -68,8 +68,7 @@ function withSessionScript(value, session, now, encoding) {
   const script = `<script src="${asset('/session-activity.js')}" data-idle-ms="${IDLE_MS}" data-server-now="${now}" data-last-active="${session.lastActive}" data-session-key="${key}" defer></script>`;
   const gzipped = encoding === 'gzip';
   let html = gzipped ? gunzipSync(value).toString('utf8') : String(value);
-  if (session.selectstarOnly)
-    html = html.replace(/<a\b[^>]*\bdata-global-settings\b[^>]*>[\s\S]*?<\/a>/g, '');
+  // Keep the settings link for every account so Selectstar accounts can also switch Display mode.
   html = html.replace(/<\/head>/i, script + '</head>');
   return gzipped ? gzipSync(Buffer.from(html)) : html;
 }

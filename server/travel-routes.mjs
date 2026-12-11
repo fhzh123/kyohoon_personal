@@ -122,7 +122,8 @@ export function travelRoutes({authorize, authFetch, bearer, send, body, rootDir,
           publicRead(),
           authorize(req, res).catch(() => null),
         ]);
-        send(res, 200, {...data, role: access?.role || 'reader', authenticated: !!access});
+        const editor = access?.role === 'editor';
+        send(res, 200, {...data, role: editor ? 'editor' : 'reader', authenticated: editor});
         return true;
       }
       if (p === '/api/travel/file' && ['GET', 'HEAD'].includes(req.method) && isLocal) {
@@ -140,12 +141,12 @@ export function travelRoutes({authorize, authFetch, bearer, send, body, rootDir,
       }
       const access = await authorize(req, res);
       if (!access) throw fail('로그인 후 여행 기록을 변경할 수 있습니다.', 401);
+      if (access.role !== 'editor')
+        throw fail('Reader 계정은 여행 기록과 색상을 변경할 수 없습니다.', 403);
       if (p === '/api/settings/travel' && req.method === 'GET') {
         send(res, 200, {...(await publicRead()).settings, role: access.role});
         return true;
       }
-      if (access.role !== 'editor')
-        throw fail('Reader 계정은 여행 기록과 색상을 변경할 수 없습니다.', 403);
       const headers = {
         ...bearer(access.token),
         'Content-Type': 'application/json',

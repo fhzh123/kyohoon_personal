@@ -3,7 +3,7 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {paperPage} from '../../views/paper.mjs';
 import {settingsPage} from '../../views/settings.mjs';
-import {canManageHomeSettings, canViewStorageUsage, isSelectstarReader} from '../policy.mjs';
+import {canManageSiteSettings, canViewStorageUsage, isSelectstarReader} from '../policy.mjs';
 import {
   PROVIDERS,
   DEFAULT_PROMPTS,
@@ -87,7 +87,7 @@ export function paperRoutes({
           ? ''
           : settingsPage({
               authenticated: !!access,
-              manageHome: canManageHomeSettings(access),
+              manageHome: canManageSiteSettings(access),
               storageUsage: canViewStorageUsage(access),
               selectstarOnly: isSelectstarReader(access),
               access,
@@ -174,6 +174,8 @@ export function paperRoutes({
         if (bytes.length > MAX_PDF_BYTES) throw fail('첨부파일이 너무 큽니다.', 413);
         return {name: project.pdf.name, bytes};
       };
+      if (url.pathname.startsWith('/api/settings/llm') && !canManageSiteSettings(access))
+        throw fail('편집 권한이 있는 계정만 설정을 볼 수 있습니다.', 403);
       // The global endpoint reuses existing encrypted records, so saved keys migrate without decryption or duplication.
       const p = url.pathname
         .replace(/^\/api\/settings\/llm(?=\/|$)/, '/api/paper/settings')

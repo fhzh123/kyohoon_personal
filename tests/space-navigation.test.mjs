@@ -54,13 +54,7 @@ const bar = (html, current, {selectstarOnly = false} = {}) => {
     null,
     'the menu bar replaces the icon shortcuts',
   );
-  const expected = [
-    // Nothing hides because of sign-in or grade; only the company reader is narrowed.
-    ...(selectstarOnly ? [] : ['/today', '/calendar']),
-    '/work',
-    ...(selectstarOnly ? [] : ['/paper']),
-    '/personal',
-  ];
+  const expected = ['/today', '/calendar', '/work', '/paper', '/personal'];
   assert.deepEqual(
     [...header.querySelectorAll('.home-spaces .space-item > a')].map(a => a.getAttribute('href')),
     expected,
@@ -128,14 +122,14 @@ test('Work tool pages open with the site menu bar above their sidebar shell', as
     assert.ok(d.querySelector('#ws-sidebar'), name);
     assert.equal(d.querySelector('.ws-topbar [data-space-navigation]'), null, name);
   }
-  // Same links as the home page for each account: the company reader sees no Paper, Calendar or Today.
+  // Same top-level spaces for every account (CLAUDE.md: menus are not hidden).
   const readerBar = new JSDOM(withWorkSiteBar(await source('work/expenses/index.html'), reader))
     .window.document;
   assert.deepEqual(
     [...readerBar.querySelectorAll('.ws-site .home-spaces .space-item > a')].map(a =>
       a.getAttribute('href'),
     ),
-    ['/work', '/personal'],
+    ['/today', '/calendar', '/work', '/paper', '/personal'],
   );
   // Signed-out visitors (the public demos page) get a log in button that comes back here.
   assert.ok(
@@ -280,19 +274,17 @@ test('space dropdowns list the same pages for every visitor, signed in or not', 
     ],
     '/paper': ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'],
     '/personal': [
+      '/personal/ledger',
       '/personal/travel',
       '/personal/gallery',
       '/personal/markdown',
-      '/personal/ledger',
       '/resume',
     ],
   };
   // Pages that need an account ask for a sign-in when opened; the menu hides nothing.
   assert.deepEqual(menus(personalPage(owner)), {'/today': [], '/calendar': [], ...all});
   assert.deepEqual(menus(personalPage(editor)), {'/today': [], '/calendar': [], ...all});
-  // The company reader still has no Paper or Calendar space at all.
-  const {'/paper': _paper, ...withoutPaper} = all;
-  assert.deepEqual(menus(personalPage(reader)), withoutPaper);
+  assert.deepEqual(menus(personalPage(reader)), {'/today': [], '/calendar': [], ...all});
   assert.deepEqual(menus(personalPage(null)), {'/today': [], '/calendar': [], ...all});
   // A space without pages of its own gets no dropdown at all.
   const d = new JSDOM(personalPage(owner)).window.document;
