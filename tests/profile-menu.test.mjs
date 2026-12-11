@@ -97,6 +97,25 @@ test('other members get a silhouette, their nickname or email name, and their gr
   );
 });
 
+test('ehfrhfo75@naver.com gets its dedicated face portrait avatar', () => {
+  const member = {mode: 'supabase', role: 'reader', email: 'ehfrhfo75@naver.com'};
+  const d = card(profileMenu(member));
+  assert.equal(
+    d.querySelector('.profile-trigger img').getAttribute('src'),
+    '/profile/ehfrhfo75.webp',
+  );
+  assert.equal(
+    d.querySelector('.profile-card-avatar img').getAttribute('src'),
+    '/profile/ehfrhfo75.webp',
+  );
+  assert.equal(d.querySelector('.profile-card-avatar.is-silhouette'), null);
+  assert.equal(
+    profileOf({...member, email: 'EHFRHFO75@NAVER.COM'}).photo,
+    '/profile/ehfrhfo75.webp',
+  );
+  assert.ok(existsSync(new URL('../public/profile/ehfrhfo75.webp', import.meta.url)));
+});
+
 test('signed-in headers put the profile button between settings and log out; visitors see none', () => {
   for (const html of [
     homePage({authenticated: true, manageHome: true, access: owner}),
