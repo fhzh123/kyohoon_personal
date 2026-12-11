@@ -35,7 +35,7 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <meta name="description" content="AI Research Engineer 진교훈의 경력과 연구 기록. Selectstar 연구일지와 업무 도구.">
 <meta name="page-type" content="service"><meta name="site-kind" content="other">
 <meta property="og:title" content="${title} | Kyohoon Jin"><meta property="og:description" content="AI Research Engineer 진교훈의 경력과 연구 기록."><meta property="og:type" content="website"><meta property="og:image" content="/mascot/resume.png"><meta name="twitter:card" content="summary">
-<title>${title} | Kyohoon Jin</title><link rel="icon" href="/mascot/face-icon.png">
+<title>${title} | Kyohoon Jin</title><link rel="icon" href="/mascot/face-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 
 <script src="/theme.js"></script><script src="/kh-util.js" defer></script><script src="/loading.js" defer></script><link rel="stylesheet" href="/kh-datepicker.css"><script src="/kh-datepicker.js" defer></script>
 
