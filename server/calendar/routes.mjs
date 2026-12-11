@@ -2,7 +2,7 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {expandIcs} from './ics.mjs';
-import {canManageHomeSettings} from '../policy.mjs';
+import {canManageHomeSettings, canManageSiteSettings} from '../policy.mjs';
 import {
   deadlineEvents,
   deadlineCatalog,
@@ -621,7 +621,9 @@ export function calendarRoutes({
       }
       const access = await authorize(req, res).catch(() => null);
       if (!access) throw fail('로그인 후 일정을 볼 수 있습니다.', 401);
-      if (!canManageHomeSettings(access)) throw fail('이 일정은 소유자만 볼 수 있습니다.', 403);
+      const settingsRoute = p === '/api/calendar/settings' || googleRoute;
+      if (settingsRoute ? !canManageSiteSettings(access) : !canManageHomeSettings(access))
+        throw fail('이 일정은 소유자만 볼 수 있습니다.', 403);
       const store =
         access.mode === 'local'
           ? local

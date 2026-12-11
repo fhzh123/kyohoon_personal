@@ -131,11 +131,11 @@ export function appearanceRoutes({authorize, authFetch, bearer, send, body, root
             )[0] || null;
       const p = url.pathname,
         uid = access.userId;
+      if (access.role !== 'editor') throw fail('읽기 전용 계정은 배경을 변경할 수 없습니다.', 403);
       if (p === '/api/settings/appearance' && req.method === 'GET') {
         send(res, 200, {...envelope(await getRow()), role: access.role, mode: access.mode});
         return true;
       }
-      if (access.role !== 'editor') throw fail('읽기 전용 계정은 배경을 변경할 수 없습니다.', 403);
       const ownPath = p => validPath(p) && p.split('/')[0] === uid;
       const readImage = async filePath => {
         if (!ownPath(filePath)) throw fail('이미지 경로가 올바르지 않습니다.');

@@ -19,10 +19,10 @@ function loginGate(tab) {
   return `<div class="settings-access"><img src="/mascot/login-required.webp" width="220" height="220" alt="자물쇠를 들고 로그인 필요 상태를 안내하는 마스코트" loading="lazy"><div><h2>로그인 후 이용할 수 있습니다</h2><p data-access-description>${descriptions[tab]}</p><a class="paper-btn primary" data-access-login href="/login?next=${encodeURIComponent('/settings#' + tab)}">로그인</a></div></div>`;
 }
 function ownerOnlyView(label) {
-  return `<div class="settings-access settings-owner-only"><div><h2>사이트 주인만 볼 수 있습니다</h2><p>${label}은 이 사이트 주인 계정에서만 볼 수 있습니다.</p></div></div>`;
+  return `<div class="settings-access settings-owner-only"><div><h2>편집 권한이 필요합니다</h2><p>${label}은 Editor 이상 계정에서만 볼 수 있습니다.</p></div></div>`;
 }
 function ownerOnly(label) {
-  return `<div class="settings-access settings-owner-only"><div><h2>사이트 주인만 바꿀 수 있습니다</h2><p>${label} 설정은 이 사이트 주인 계정에서만 바꿀 수 있습니다.</p></div></div>`;
+  return `<div class="settings-access settings-owner-only"><div><h2>편집 권한이 필요합니다</h2><p>${label} 설정은 Editor 이상 계정에서만 사용할 수 있습니다.</p></div></div>`;
 }
 const mascotGroups = {
   basic: '인사와 기본',
@@ -120,8 +120,20 @@ export function settingsPage({
           ? ownerOnly('캘린더')
           : loginGate('calendar')
     }</section>
-    <section id="background" class="settings-panel" hidden><div id="background-controls" class="background-settings" data-authenticated="${authenticated}">${content('background', '배경')}</div></section>
-    <section id="llm" class="settings-panel" hidden><div id="llm-app" data-authenticated="${authenticated}" aria-busy="${authenticated}">${content('llm', '모델')}</div></section>
+    <section id="background" class="settings-panel" hidden>${
+      manageHome
+        ? `<div id="background-controls" class="background-settings" data-authenticated="${authenticated}">${content('background', '배경')}</div>`
+        : authenticated
+          ? ownerOnly('배경')
+          : `<div id="background-controls" class="background-settings" data-authenticated="false">${loginGate('background')}</div>`
+    }</section>
+    <section id="llm" class="settings-panel" hidden>${
+      manageHome
+        ? `<div id="llm-app" data-authenticated="${authenticated}" aria-busy="${authenticated}">${content('llm', '모델')}</div>`
+        : authenticated
+          ? ownerOnly('LLM')
+          : `<div id="llm-app" data-authenticated="false" aria-busy="false">${loginGate('llm')}</div>`
+    }</section>
     <section id="storage" class="settings-panel" hidden>${
       storageUsage
         ? `<div class="settings-section-title storage-head"><div><h2>용량과 사용량</h2><p>Supabase와 Vercel에 쌓인 양입니다. 열 때 한 번 불러오고, 10분 동안은 저장해 둔 값을 보여 줍니다.</p></div><button type="button" class="paper-btn" data-storage-refresh>새로고침</button></div>

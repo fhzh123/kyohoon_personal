@@ -71,7 +71,7 @@ test('every settings menu shows to visitors, only the screen mode is usable with
 });
 test('authenticated controls survive menu changes and expired sessions use the same mascot gate in both panels and say the login expired', async () => {
   for (const expired of [false, true]) {
-    const w = new JSDOM(settingsPage({authenticated: true}), {
+    const w = new JSDOM(settingsPage({authenticated: true, manageHome: true}), {
       url: 'https://test.invalid/settings#background',
       runScripts: 'outside-only',
     }).window;
@@ -132,13 +132,13 @@ test('background images allow the full 15MB while rejecting a byte above the cap
     /일치/,
   );
 });
-test('a signed-in visitor who is not the owner sees the home and calendar menus with an owner-only note', () => {
+test('a signed-in reader sees only Display usable and gets editor-only notices on other tabs', () => {
   const html = settingsPage({authenticated: true, manageHome: false});
   assert.match(html, /data-settings-tab="home"/);
   assert.match(html, /data-settings-tab="calendar"/);
-  assert.equal((html.match(/사이트 주인만 바꿀 수 있습니다/g) || []).length, 2);
+  assert.equal((html.match(/편집 권한이 필요합니다/g) || []).length, 5);
   assert.doesNotMatch(html, /data-home-motion-select/);
-  const owner = settingsPage({authenticated: true, manageHome: true, storageUsage: true});
-  assert.match(owner, /data-home-motion-select/);
-  assert.doesNotMatch(owner, /사이트 주인만/);
+  const editor = settingsPage({authenticated: true, manageHome: true, storageUsage: true});
+  assert.match(editor, /data-home-motion-select/);
+  assert.doesNotMatch(editor, /편집 권한이 필요합니다/);
 });

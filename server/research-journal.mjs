@@ -4,7 +4,7 @@
 import {readFile, writeFile, rename, mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {safeRelativePath, validState, isSelectstarReader} from './policy.mjs';
+import {safeRelativePath, validState, canEditWork} from './policy.mjs';
 import {HTML, MIME, METHOD_NOT_ALLOWED, NOT_FOUND, isRead, contentVersion} from './http.mjs';
 import {withWorkSiteBar} from '../views/pages.mjs';
 import {versionAssetLinks} from './assets.mjs';
@@ -71,7 +71,7 @@ export function researchJournalRoutes({
     const context = {
       mode: access.mode,
       storageKey: `kyohoon-work-${access.mode}-${access.userId}`,
-      role: isSelectstarReader(access) ? 'reader' : access.role,
+      role: canEditWork(access) ? 'editor' : 'reader',
     };
     return {workspace, taxonomySource, legacySeed, context};
   }
@@ -125,7 +125,7 @@ export function researchJournalRoutes({
   }
 
   async function saveState(req, res, access) {
-    if (access.role !== 'editor') return send(res, 403, {error: '읽기 전용 계정입니다.'});
+    if (!canEditWork(access)) return send(res, 403, {error: '읽기 전용 계정입니다.'});
     const incoming = JSON.parse(await body(req, 5 * 1024 * 1024));
     if (!validState(incoming.state))
       return send(res, 400, {error: '업무 자료 형식이 올바르지 않습니다.'});

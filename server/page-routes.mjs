@@ -111,7 +111,7 @@ export function pageRoutes({
 
     async '/personal/travel'(req, res) {
       const access = await visitor(req, res);
-      return page(req, res, 200, () => travelPage(isSelectstarReader(access) ? null : access));
+      return page(req, res, 200, () => travelPage(access?.role === 'editor' ? access : null));
     },
 
     async '/personal/markdown'(req, res) {

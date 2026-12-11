@@ -203,9 +203,9 @@ test('cross-origin background changes are rejected before authentication and sto
   assert.equal(res.status, 403);
   assert.equal(calls, 0);
 });
-test('background editor disables anonymous changes and an editor can save speed independently of LLM keys', async () => {
+test('background editor disables anonymous and reader changes and an editor can save speed independently of LLM keys', async () => {
   for (const role of [null, 'reader', 'editor']) {
-    const w = new JSDOM(settingsPage({authenticated: !!role}), {
+    const w = new JSDOM(settingsPage({authenticated: !!role, manageHome: role === 'editor'}), {
       url: 'https://test.invalid/settings',
       runScripts: 'outside-only',
     }).window;
@@ -238,14 +238,14 @@ test('background editor disables anonymous changes and an editor can save speed 
       w.eval(await source('public/kh-util.js'));
       w.eval(await source('public/appearance-settings.js'));
       await sleep(20);
-      if (!role) {
+      if (role !== 'editor') {
         assert.equal(w.document.querySelectorAll('[data-bg-file]').length, 0);
-        assert.ok(w.document.querySelector('#background-controls .settings-access img'));
+        assert.ok(w.document.querySelector('#background .settings-access'));
         continue;
       }
       assert.equal(w.document.querySelectorAll('[data-bg-file]').length, 2);
       const speed = w.document.querySelector('#background-speed');
-      assert.equal(speed.disabled, role !== 'editor');
+      assert.equal(speed.disabled, false);
       if (role === 'editor') {
         speed.value = '0';
         speed.dispatchEvent(new w.Event('input', {bubbles: true}));
