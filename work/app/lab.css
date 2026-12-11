@@ -392,8 +392,22 @@ html[data-theme]
 html[data-theme] body[data-surface='research']:not(#k1):not(#k2):not(#k3) .research-timeline {
   --timeline-label-width: 340px;
 }
-html[data-theme] body[data-surface='research']:not(#k1):not(#k2):not(#k3) .timeline-scroll {
+/* On narrow screens the sticky label column must leave room for the schedule itself. */
+@media (max-width: 900px) {
+  html[data-theme] body[data-surface='research']:not(#k1):not(#k2):not(#k3) .research-timeline {
+    --timeline-label-width: 260px;
+  }
+}
+@media (max-width: 640px) {
+  html[data-theme] body[data-surface='research']:not(#k1):not(#k2):not(#k3) .research-timeline {
+    --timeline-label-width: 196px;
+  }
+}
+html[data-theme] body[data-surface='research']:not(#k1):not(#k2):not(#k3) .timeline-head-scroll {
   border-top: 1px solid var(--k-line);
+  background: var(--k-sheet);
+}
+html[data-theme] body[data-surface='research']:not(#k1):not(#k2):not(#k3) .timeline-scroll {
   background: var(--k-sheet);
 }
 html[data-theme] body[data-surface='research']:not(#k1):not(#k2):not(#k3) .timeline-header {

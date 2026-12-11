@@ -147,8 +147,9 @@
       'pointerdown',
       event => {
         if (
+          // Empty roadmap space stays draggable: it only moves the shown period.
           event.target.closest(
-            '.timeline-lane,[data-reorder-goal],[data-reorder-task],[data-open-task]',
+            '.timeline-bar,[data-reorder-goal],[data-reorder-task],[data-open-task]',
           )
         )
           deny(event);

@@ -23,6 +23,176 @@
   const collapsedTasks = new Set();
   let showChildren = true;
   let interactionActive = false;
+  // Dragging empty space or scrolling sideways moves the shown period. This state lives outside
+  // render() because every period step re-renders the roadmap while the pointer is still down.
+  let pan = null;
+  // Re-rendering (a saved bar, a new period) keeps the sideways scroll position of the same unit.
+  let lastScroll = null;
+  const PAN_START_DISTANCE = 6;
+
+  function panParts() {
+    const host = pan?.host;
+    if (!host?.isConnected) return null;
+    const section = host.querySelector('.research-timeline'),
+      scroller = host.querySelector('.timeline-scroll'),
+      axis = host.querySelector('.timeline-columns');
+    if (!section || !scroller || !axis) return null;
+    return {section, scroller, column: axis.getBoundingClientRect().width / pan.columns};
+  }
+  function showPanOffset() {
+    const parts = panParts();
+    if (!parts) return;
+    // Each step replaces the roadmap; without this, scroll anchoring jumps the page on phones.
+    document.documentElement.classList.add('is-panning-timeline');
+    parts.section.classList.add('is-panning');
+    parts.section.style.setProperty('--timeline-pan', -pan.offset + 'px');
+  }
+  // distance > 0 reveals later dates. The horizontal scroller moves first; past its edge the
+  // content follows the pointer and steps one period whenever it has moved half a column.
+  function panBy(distance) {
+    const parts = panParts();
+    if (!parts || !parts.column) return;
+    let rest = distance;
+    if (pan.offset && Math.sign(rest) !== Math.sign(pan.offset)) {
+      const used = Math.sign(rest) * Math.min(Math.abs(rest), Math.abs(pan.offset));
+      pan.offset += used;
+      rest -= used;
+    }
+    if (rest) {
+      const {scroller} = parts,
+        before = scroller.scrollLeft,
+        max = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
+        next = Math.max(0, Math.min(max, before + rest));
+      if (next !== before) scroller.scrollLeft = next;
+      pan.offset += rest - (scroller.scrollLeft - before);
+    }
+    if (pan.atStart && pan.offset < 0) pan.offset = 0;
+    if (!pan.api.stepPeriod) pan.offset = 0;
+    const steps = Math.trunc(pan.offset / parts.column + Math.sign(pan.offset) * 0.5);
+    if (!steps) {
+      showPanOffset();
+      return;
+    }
+    pan.offset -= steps * parts.column;
+    pan.scrollLeft = parts.scroller.scrollLeft;
+    pan.api.stepPeriod(steps);
+  }
+  // Called from render(): the new period keeps the scroll position and the leftover offset.
+  function resumePan(host, api, columns) {
+    Object.assign(pan, {
+      host,
+      api,
+      columns: columns.length,
+      atStart: columns[0].start <= MIN_DATE,
+    });
+    if (pan.atStart && pan.offset < 0) pan.offset = 0;
+    const parts = panParts();
+    if (!parts) return;
+    parts.section.classList.add('is-panning');
+    parts.scroller.scrollLeft = pan.scrollLeft || 0;
+    showPanOffset();
+  }
+  function endPan() {
+    if (!pan) return;
+    const ended = pan,
+      parts = panParts();
+    pan = null;
+    ended.listeners?.abort();
+    clearTimeout(ended.timer);
+    document.body.classList.remove('is-panning-timeline');
+    document.documentElement.classList.remove('is-panning-timeline');
+    if (!parts) return;
+    const {section} = parts;
+    if (!ended.offset) {
+      section.classList.remove('is-panning');
+      section.style.removeProperty('--timeline-pan');
+      return;
+    }
+    // Ease the last half column back into place.
+    section.classList.add('is-pan-settling');
+    section.style.setProperty('--timeline-pan', '0px');
+    setTimeout(() => {
+      if (pan) return;
+      section.classList.remove('is-panning', 'is-pan-settling');
+      section.style.removeProperty('--timeline-pan');
+    }, 200);
+  }
+  function startPointerPan(event, context) {
+    endPan();
+    const listeners = new AbortController(),
+      signal = listeners.signal;
+    pan = {
+      kind: 'pointer',
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      x: event.clientX,
+      moved: false,
+      offset: 0,
+      listeners,
+      ...context,
+    };
+    // The cell under the pointer is replaced on every step; capturing on <body> keeps touch moves coming.
+    if (event.pointerType && event.pointerType !== 'mouse')
+      try {
+        document.body.setPointerCapture?.(event.pointerId);
+      } catch {}
+    window.addEventListener(
+      'pointermove',
+      move => {
+        if (!pan || move.pointerId !== pan.pointerId) return;
+        if (!pan.moved) {
+          if (Math.abs(move.clientX - pan.startX) < PAN_START_DISTANCE) return;
+          pan.moved = true;
+          document.body.classList.add('is-panning-timeline');
+        }
+        const dx = move.clientX - pan.x;
+        pan.x = move.clientX;
+        if (dx) panBy(-dx);
+      },
+      {signal},
+    );
+    const finish = cancelled => up => {
+      if (!pan || up.pointerId !== pan.pointerId) return;
+      const ended = pan;
+      endPan();
+      if (cancelled) return;
+      if (!ended.moved) ended.click?.(up);
+      else
+        window.addEventListener(
+          'click',
+          click => {
+            click.preventDefault();
+            click.stopPropagation();
+          },
+          {capture: true, once: true},
+        );
+    };
+    window.addEventListener('pointerup', finish(false), {signal});
+    window.addEventListener('pointercancel', finish(true), {signal});
+    window.addEventListener('blur', endPan, {signal});
+  }
+  function wheelPan(event, context) {
+    if (event.ctrlKey || pan?.kind === 'pointer') return;
+    const sideways =
+      Math.abs(event.deltaX) > Math.abs(event.deltaY)
+        ? event.deltaX
+        : event.shiftKey
+          ? event.deltaX || event.deltaY
+          : 0;
+    if (!sideways) return;
+    if (!pan) {
+      const scroller = context.host.querySelector('.timeline-scroll'),
+        max = scroller.scrollWidth - scroller.clientWidth;
+      // Let the browser use the scroll room it has; take over only at the edge.
+      if (sideways < 0 ? scroller.scrollLeft > 0 : scroller.scrollLeft < max - 1) return;
+      pan = {kind: 'wheel', offset: 0, ...context};
+    }
+    event.preventDefault();
+    const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
+    panBy(sideways * scale);
+    clearTimeout(pan?.timer);
+    if (pan) pan.timer = setTimeout(endPan, 180);
+  }
 
   const dayNumber = value => Date.parse(value + 'T00:00:00Z') / 86400000;
   const dayDistance = (end, start) => dayNumber(end) - dayNumber(start);
@@ -136,7 +306,7 @@
       return columns
         .map(
           (column, index) =>
-            `<button type="button" class="timeline-cell${p.isCurrent(column) ? ' is-current' : ''}" data-column="${index}" data-goal-id="${esc(goalId)}" data-parent-id="${esc(task?.id || '')}" data-schedule-task="${esc(scheduleTask)}" aria-label="${esc(column.group + ' ' + column.label + '에 ' + action)}" title="${esc(column.start)} — ${esc(column.end)} · ${action} · 일 단위로 끌어 선택한 뒤 달력에서 확인"></button>`,
+            `<button type="button" class="timeline-cell${p.isCurrent(column) ? ' is-current' : ''}" data-column="${index}" data-goal-id="${esc(goalId)}" data-parent-id="${esc(task?.id || '')}" data-schedule-task="${esc(scheduleTask)}" aria-label="${esc(column.group + ' ' + column.label + '에 ' + action)}" title="${esc(column.start)} — ${esc(column.end)} · 클릭하면 ${action} · 좌우로 끌면 기간 이동 · Shift를 누른 채 끌면 여러 날 선택"></button>`,
         )
         .join('');
     }
@@ -234,6 +404,7 @@
     const navigation = api.stepPeriod
       ? `<div class="timeline-period-navigation" role="group" aria-label="표시 기간 이동"><button type="button" data-step-period="-1" ${columns[0].start <= MIN_DATE ? 'disabled' : ''}>‹ 이전 1${{week: '주', month: '개월', year: '년'}[unit]}</button><span>${esc(rangeLabel)}</span><button type="button" data-step-period="1">다음 1${{week: '주', month: '개월', year: '년'}[unit]} ›</button></div>`
       : '';
+    const chartStyle = `--timeline-columns:${columns.length};--timeline-min-column:${unit === 'week' ? 96 : unit === 'month' ? 38 : 86}px`;
     const legend = `<div class="timeline-color-legend" aria-label="연구 유형 색상 범례"><strong>색상 · 연구 유형</strong>${Object.entries(
       api.categories || {
         research: '연구/조사',
@@ -249,7 +420,7 @@
           `<span><i style="background:${safeColor(colors[key])}" aria-hidden="true"></i>${esc(label)}</span>`,
       )
       .join('')}<small>진한 막대: 전체 기간 · 완료: 흐리게 · 보류: 점선</small></div>`;
-    host.innerHTML = `<section class="research-timeline timeline-unit-${unit}" aria-label="${UNIT_LABELS[unit]} 연구 타임라인"><div class="hierarchy-view-controls" role="group" aria-label="세부 과업 표시"><button type="button" data-hierarchy-view="roots" aria-pressed="${!showChildren}">L4 기술만</button><button type="button" data-hierarchy-view="all" aria-pressed="${showChildren}">L5 세부 연구까지</button></div>${navigation}<div class="timeline-scroll" tabindex="0" aria-label="연구 타임라인 가로 스크롤"><div class="timeline-chart" style="--timeline-columns:${columns.length};--timeline-min-column:${unit === 'week' ? 96 : unit === 'month' ? 38 : 86}px"><div class="timeline-header"><div class="timeline-corner"><strong>L3 → L4 → L5</strong><small>기술과 세부 연구 일정</small></div><div class="timeline-axis"><div class="timeline-groups">${periodGroups.map(group => `<div class="timeline-period-group" style="grid-column:span ${group.count}">${esc(group.label)}</div>`).join('')}</div><div class="timeline-columns">${columns.map(column => `<div class="timeline-column${p.isCurrent(column) ? ' is-current' : ''}" ${p.isCurrent(column) ? 'aria-current="date"' : ''}><strong>${esc(column.label)}</strong>${unit === 'week' ? `<span class="timeline-week-code" title="ISO 주차 ${esc(column.weekCode)}">${esc(column.weekCode)}</span>` : ''}<small>${p.isCurrent(column) ? (unit === 'week' ? '이번 주 / ' : unit === 'month' ? '이번 달 / ' : '올해 / ') : ''}${esc(column.detail || '')}</small></div>`).join('')}</div></div></div>${groups.map(group => `${groupHeading(group)}${groupRows(group)}`).join('')}${selectedL3?.size === 0 ? '<p class="timeline-filter-empty">선택한 L3가 없습니다. L3 연구축 필터에서 표시할 항목을 선택해 주세요.</p>' : !groups.length && api.hideEmptyGroups ? '<p class="timeline-filter-empty">조건에 맞는 연구가 없습니다. 필터를 변경해 주세요.</p>' : ''}</div></div>${navigation}${legend}<div class="timeline-help"><span>L3 제목 줄을 끌면 하위 L4/L5도 함께 이동 · 연구명으로 L4/L5 순서 변경</span><span>막대는 하루 단위로 이동 · 양 끝으로 시작일과 종료일 조정 · 클릭하여 달력에서 선택</span></div><div class="timeline-announcement sr-only" aria-live="polite"></div></section>`;
+    host.innerHTML = `<section class="research-timeline timeline-unit-${unit}" aria-label="${UNIT_LABELS[unit]} 연구 타임라인"><div class="hierarchy-view-controls" role="group" aria-label="세부 과업 표시"><button type="button" data-hierarchy-view="roots" aria-pressed="${!showChildren}">L4 기술만</button><button type="button" data-hierarchy-view="all" aria-pressed="${showChildren}">L5 세부 연구까지</button></div>${navigation}<div class="timeline-head-scroll"><div class="timeline-chart timeline-head-chart" style="${chartStyle}"><div class="timeline-header"><div class="timeline-corner"><strong>L3 → L4 → L5</strong><small>기술과 세부 연구 일정</small></div><div class="timeline-axis"><div class="timeline-groups">${periodGroups.map(group => `<div class="timeline-period-group" style="grid-column:span ${group.count}"><span class="timeline-period-group-label">${esc(group.label)}</span></div>`).join('')}</div><div class="timeline-columns">${columns.map(column => `<div class="timeline-column${p.isCurrent(column) ? ' is-current' : ''}" ${p.isCurrent(column) ? 'aria-current="date"' : ''}><strong>${esc(column.label)}</strong>${unit === 'week' ? `<span class="timeline-week-code" title="ISO 주차 ${esc(column.weekCode)}">${esc(column.weekCode)}</span>` : ''}<small>${p.isCurrent(column) ? (unit === 'week' ? '이번 주 / ' : unit === 'month' ? '이번 달 / ' : '올해 / ') : ''}${esc(column.detail || '')}</small></div>`).join('')}</div></div></div></div></div><div class="timeline-scroll" tabindex="0" aria-label="연구 타임라인 가로 스크롤"><div class="timeline-chart" style="${chartStyle}">${groups.map(group => `${groupHeading(group)}${groupRows(group)}`).join('')}${selectedL3?.size === 0 ? '<p class="timeline-filter-empty">선택한 L3가 없습니다. L3 연구축 필터에서 표시할 항목을 선택해 주세요.</p>' : !groups.length && api.hideEmptyGroups ? '<p class="timeline-filter-empty">조건에 맞는 연구가 없습니다. 필터를 변경해 주세요.</p>' : ''}</div></div>${navigation}${legend}<div class="timeline-help"><span>L3 제목 줄을 끌면 하위 L4/L5도 함께 이동 · 연구명으로 L4/L5 순서 변경</span><span>막대는 하루 단위로 이동 · 양 끝으로 시작일과 종료일 조정 · 클릭하여 달력에서 선택</span><span>빈 곳을 좌우로 끌거나 가로로 스크롤하면 기간 이동 · Shift를 누른 채 끌면 여러 날을 골라 새 연구 만들기</span></div><div class="timeline-announcement sr-only" aria-live="polite"></div></section>`;
 
     let contextMenu = null,
       contextSource = null;
@@ -589,7 +760,7 @@
       return {start, end};
     }
     function begin(event) {
-      if (event.button !== 0 || interaction || event.isPrimary === false) return;
+      if (event.button !== 0 || interaction || pan || event.isPrimary === false) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
       const goalHeading = target.closest('[data-l3-group]');
@@ -664,9 +835,38 @@
         };
         return;
       }
-      const cell = target.closest('.timeline-cell');
-      if (!cell || !host.contains(cell)) return;
+      const cell = target.closest('.timeline-cell'),
+        lane = target.closest('.timeline-lane'),
+        empty = cell || lane || target.closest('.timeline-axis');
+      if (!empty || !host.contains(empty)) return;
       event.preventDefault();
+      if (!cell || !event.shiftKey || api.readOnly) {
+        // Plain drag on empty space moves the period; a click without movement still opens the editor.
+        const day = lane ? dateAt(lane, event.clientX) : '';
+        startPointerPan(event, {
+          host,
+          api,
+          columns: columns.length,
+          atStart: columns[0].start <= MIN_DATE,
+          click:
+            cell && !api.readOnly
+              ? () => {
+                  cell.focus({preventScroll: true});
+                  openSelection(
+                    {
+                      goalId: cell.dataset.goalId || '',
+                      parentId: cell.dataset.parentId || '',
+                      scheduleTask: cell.dataset.scheduleTask || '',
+                    },
+                    day,
+                    day,
+                  );
+                }
+              : null,
+        });
+        return;
+      }
+      // Shift + drag keeps the original range selection for a new research period.
       cell.focus({preventScroll: true});
       interactionActive = true;
       interaction = {
@@ -786,6 +986,29 @@
       });
     }
     host.addEventListener('pointerdown', begin, {signal});
+    const scroller = host.querySelector('.timeline-scroll'),
+      headScroller = host.querySelector('.timeline-head-scroll');
+    // The period header sits outside the horizontal scroller so it can stick to the top of the page.
+    const syncHead = () => {
+      if (headScroller.scrollLeft !== scroller.scrollLeft)
+        headScroller.scrollLeft = scroller.scrollLeft;
+      lastScroll = {unit, left: scroller.scrollLeft};
+    };
+    scroller.addEventListener('scroll', syncHead, {passive: true, signal});
+    const panContext = () => ({
+      host,
+      api,
+      columns: columns.length,
+      atStart: columns[0].start <= MIN_DATE,
+    });
+    for (const area of [scroller, headScroller])
+      area.addEventListener('wheel', event => wheelPan(event, panContext()), {
+        passive: false,
+        signal,
+      });
+    if (pan) resumePan(host, api, columns);
+    else if (lastScroll?.unit === unit) scroller.scrollLeft = lastScroll.left;
+    syncHead();
     document.addEventListener('pointermove', move, {signal});
     document.addEventListener('pointerup', finish, {signal});
     document.addEventListener(
@@ -892,5 +1115,5 @@
     );
   }
 
-  window.ResearchTimeline = {render, destroy, isInteracting: () => interactionActive};
+  window.ResearchTimeline = {render, destroy, isInteracting: () => interactionActive || !!pan};
 })();
