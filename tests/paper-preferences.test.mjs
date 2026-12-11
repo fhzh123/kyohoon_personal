@@ -193,7 +193,7 @@ test('shared settings preserve encrypted keys, persist effort and expose only la
 test('global settings offers appearance without a login, saves preset and typed efforts, and leaves prompts to Paper', async () => {
   let settings = publicSettings(null, {}),
     saved;
-  const w = new JSDOM(settingsPage({authenticated: true}), {
+  const w = new JSDOM(settingsPage({authenticated: true, manageHome: true}), {
     url: 'https://test.invalid/settings?returnTo=%2Fpaper%23review#llm',
     runScripts: 'outside-only',
   }).window;

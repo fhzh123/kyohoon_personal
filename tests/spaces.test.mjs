@@ -52,7 +52,7 @@ test('all home destinations and tools use unique illustrations', () => {
   assert.equal(personal.querySelectorAll('.personal-tools .is-pending').length, 0);
   assert.equal(
     personal.querySelector('.personal-tools a').getAttribute('href'),
-    '/personal/travel',
+    '/personal/ledger',
   );
 });
 test('same-page brand navigation never shows the progress line, opening the journal does', async () => {

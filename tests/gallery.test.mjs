@@ -75,11 +75,11 @@ test('gallery is public, has both home destinations and uses the common settings
   assert.equal(d.querySelector('.preview-badge'), null);
   const personal = new JSDOM(personalPage()).window.document;
   assert.equal(
-    personal.querySelectorAll('.tool-card')[1].getAttribute('href'),
+    personal.querySelectorAll('.tool-card')[2].getAttribute('href'),
     '/personal/gallery',
   );
   assert.match(
-    personal.querySelectorAll('.tool-card')[1].getAttribute('aria-label'),
+    personal.querySelectorAll('.tool-card')[2].getAttribute('aria-label'),
     /갤러리 보기/,
   );
 });
