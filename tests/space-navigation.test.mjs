@@ -346,6 +346,36 @@ test('home shortcuts offer the same tools signed in or not; locked ones lead to 
   });
   assert.deepEqual([...offered(member)], [...offered(owner)]);
   assert.ok(offered(owner).has('markdown'));
+  // Default home shows 5 shortcuts and offers every space feature in the picker.
+  const ownerDoc = new JSDOM(owner).window.document;
+  assert.equal(ownerDoc.querySelectorAll('[data-desk-tools] > li').length, 5);
+  assert.match(ownerDoc.querySelector('#desk-dialog-help').textContent, /최대 5개/);
+  const offeredHrefs = new Set(
+    [...ownerDoc.querySelector('template[data-desk-options]').content.querySelectorAll('a')].map(
+      a => a.getAttribute('href'),
+    ),
+  );
+  for (const href of [
+    '/today',
+    '/calendar',
+    '/work/app/index.html',
+    '/work/team-resources',
+    '/work/demos',
+    '/work/expenses/',
+    '/work/council',
+    '/work/automations',
+    '/paper#rebuttal',
+    '/paper#review',
+    '/paper#deadlines',
+    '/paper#library',
+    '/personal/travel',
+    '/personal/gallery',
+    '/personal/markdown',
+    '/personal/ledger',
+    '/resume',
+  ]) {
+    assert.ok(offeredHrefs.has(href), 'home shortcuts include ' + href);
+  }
 });
 test("Paper's dropdown opens its views by hash, named and ordered as its landing cards", async () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true};

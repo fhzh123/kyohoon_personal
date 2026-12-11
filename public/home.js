@@ -101,11 +101,12 @@
     const options = Array.from(document.querySelector('[data-desk-options]').content.children);
     const choices = Array.from(dialog.querySelectorAll('input[name="tool"]'));
     const error = dialog.querySelector('.desk-dialog-error');
+    const MAX_SHORTCUTS = 5;
     const shortcutsKey = 'kyohoon-home-shortcuts-' + list.dataset.deskProfile;
 
     function showTools(ids) {
       const tools = options.filter(tool => ids.includes(tool.dataset.tool));
-      if (tools.length > 0 && tools.length <= 3) {
+      if (tools.length > 0 && tools.length <= MAX_SHORTCUTS) {
         list.replaceChildren(...tools.map(tool => tool.cloneNode(true)));
       }
     }
@@ -132,8 +133,8 @@
         if (event.submitter?.value === 'cancel') return;
         const selected = choices.filter(choice => choice.checked).map(choice => choice.value);
         event.preventDefault();
-        if (selected.length < 1 || selected.length > 3) {
-          error.textContent = '도구를 1개에서 3개까지 선택해 주세요.';
+        if (selected.length < 1 || selected.length > MAX_SHORTCUTS) {
+          error.textContent = '도구를 1개에서 ' + MAX_SHORTCUTS + '개까지 선택해 주세요.';
           return;
         }
         try {

@@ -5,6 +5,9 @@ import {memberGrade} from '../server/policy.mjs';
 
 const OWNER_PHOTO = '/profile/owner.webp';
 const OWNER_NAME = '진교훈';
+const MEMBER_PHOTOS = {
+  'ehfrhfo75@naver.com': '/profile/ehfrhfo75.webp',
+};
 
 const GRADES = [
   {id: 'owner', label: 'Owner'},
@@ -34,11 +37,12 @@ export function profileOf(access) {
   if (!grade) return null;
   const email = access.mode === 'local' ? 'localhost' : String(access.email || '');
   const fallback = grade === 'owner' ? OWNER_NAME : email.split('@')[0] || '회원';
+  const photo = grade === 'owner' ? OWNER_PHOTO : MEMBER_PHOTOS[email.trim().toLowerCase()] || '';
   return {
     grade,
     email,
     nickname: String(access.nickname || '').trim() || fallback,
-    photo: grade === 'owner' ? OWNER_PHOTO : '',
+    photo,
     note: GRADE_NOTES[grade],
   };
 }

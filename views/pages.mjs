@@ -47,12 +47,34 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/space-navigation.css"><script src="/space-navigation.js" defer></script><link rel="stylesheet" href="/kh-system.css"><link rel="stylesheet" href="/kh-site.css">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css">` : ''}<link rel="stylesheet" href="/site-bar.css">${surface === 'demos' ? '' : '<script src="/site-bar.js" defer></script>'}${surface === 'home' ? '<link rel="stylesheet" href="/home.css">' + (manageHome ? '<script src="/home-title.js" defer></script>' : '') + '<script src="/home.js" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
 </head><body data-surface="${surface}"${surface === 'demos' ? ' data-work-shell' : ''}><div class="ambient-sky" aria-hidden="true"></div><a class="skip-link" href="#main">본문으로 건너뛰기</a>${body}</body></html>`;
 
+const MAX_HOME_SHORTCUTS = 5;
+
 const HOME_TOOLS = [
+  {
+    id: 'today',
+    href: '/today',
+    title: 'Today',
+    detail: '오늘 할 일',
+    icon: 'check',
+    locked: true,
+    fullAccess: true,
+    owner: true,
+  },
+  {
+    id: 'calendar',
+    href: '/calendar',
+    title: 'Calendar',
+    detail: '일정 관리',
+    icon: 'calendar',
+    locked: true,
+    fullAccess: true,
+    owner: true,
+  },
   {
     id: 'journal',
     href: '/work/app/index.html',
     title: '이번 주 연구일지',
-    detail: '연구 로드맵',
+    detail: 'Selectstar',
     icon: 'calendar',
     locked: true,
   },
@@ -79,8 +101,41 @@ const HOME_TOOLS = [
     href: '/work/team-resources',
     title: '팀 리소스',
     detail: 'Selectstar',
-    icon: 'calendar',
+    icon: 'folder',
     locked: true,
+  },
+  {
+    id: 'demos',
+    href: '/work/demos',
+    title: '데모',
+    detail: 'Selectstar',
+    icon: 'flask',
+  },
+  {
+    id: 'expenses',
+    href: '/work/expenses/',
+    title: '품의 사용내역',
+    detail: 'Selectstar',
+    icon: 'receipt',
+    locked: true,
+  },
+  {
+    id: 'council',
+    href: '/work/council',
+    title: '노사협의회',
+    detail: 'Selectstar',
+    icon: 'users',
+    locked: true,
+    owner: true,
+  },
+  {
+    id: 'automations',
+    href: '/work/automations',
+    title: '자동화 관리',
+    detail: 'Selectstar',
+    icon: 'clock',
+    locked: true,
+    owner: true,
   },
   {
     id: 'review',
@@ -92,21 +147,57 @@ const HOME_TOOLS = [
     fullAccess: true,
   },
   {
+    id: 'deadlines',
+    href: '/paper#deadlines',
+    title: 'AI 컨퍼런스 데드라인',
+    detail: 'Paper',
+    icon: 'clock',
+    locked: true,
+    fullAccess: true,
+  },
+  {
+    id: 'library',
+    href: '/paper#library',
+    title: '논문 아카이브',
+    detail: 'Paper',
+    icon: 'library',
+    locked: true,
+    fullAccess: true,
+  },
+  {id: 'travel', href: '/personal/travel', title: '여행의 흔적', detail: 'Personal', icon: 'globe'},
+  {
     id: 'gallery',
     href: '/personal/gallery',
     title: '마스코트 갤러리',
     detail: 'Personal',
     icon: 'image',
   },
-  {id: 'travel', href: '/personal/travel', title: '여행의 흔적', detail: 'Personal', icon: 'globe'},
-  {id: 'resume', href: '/resume', title: '이력서', detail: 'Resume', icon: 'document'},
+  {
+    id: 'ledger',
+    href: '/personal/ledger',
+    title: '가계부',
+    detail: 'Personal',
+    icon: 'wallet',
+    locked: true,
+    owner: true,
+  },
+  {id: 'resume', href: '/resume', title: '이력서', detail: 'Personal', icon: 'document'},
 ];
 
 const DESK_ICONS = {
+  check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
   calendar:
     'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm2-2v4m10-4v4M4 11h16m-11 4h1m4 0h1',
   document: 'M6 3h8l4 4v14H6zM14 3v5h4m-9 4h6m-6 4h6',
   edit: 'm14 7 3 3M5 16 16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z',
+  folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+  flask: 'M9 3h6M10 3v5.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 8.5V3M7 15h10',
+  receipt:
+    'M5 3v18l2.5-1.5L10 21l2-1.5L14 21l2.5-1.5L19 21V3l-2.5 1.5L14 3l-2 1.5L10 3 7.5 4.5zM8 9h8M8 13h8M8 17h5',
+  users:
+    'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  wallet: 'M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm0 4h18m-4 4h2',
+  library: 'M4 4h4v16H4zm6 0h4v16h-4zm6 1 4 14-3.5 1-4-14z',
   image: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5m-5-8h.01',
   globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0c5 5 5 13 0 18-5-5-5-13 0-18ZM3 12h18',
   clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l3 2',
@@ -185,7 +276,7 @@ export const homePage = ({
       <section class="desk-shortcuts" aria-labelledby="desk-shortcut-heading">
         <div class="desk-section-heading"><h2 id="desk-shortcut-heading">바로가기</h2>${manageHome ? '<button class="desk-edit" type="button" data-desk-edit hidden>편집</button>' : ''}</div>
         <ul class="desk-tools" data-desk-tools data-desk-profile="${selectstarOnly ? 'selectstar' : markdownAllowed ? 'full' : 'member'}">${tools
-          .slice(0, 3)
+          .slice(0, MAX_HOME_SHORTCUTS)
           .map(tool => deskTool(tool, authenticated))
           .join('')}</ul>
         ${manageHome ? `<template data-desk-options>${tools.map(tool => deskTool(tool, authenticated)).join('')}</template>` : ''}
@@ -214,8 +305,8 @@ export const homePage = ({
       ? `<dialog class="desk-dialog" data-desk-dialog aria-labelledby="desk-dialog-heading">
     <form method="dialog">
       <h2 id="desk-dialog-heading">바로가기 편집</h2>
-      <p id="desk-dialog-help">자주 쓰는 도구를 최대 3개 골라주세요.</p>
-      <fieldset aria-label="도구 선택" aria-describedby="desk-dialog-help">${tools.map(tool => `<label><input type="checkbox" name="tool" value="${tool.id}">${tool.title}</label>`).join('')}</fieldset>
+      <p id="desk-dialog-help">자주 쓰는 도구를 최대 ${MAX_HOME_SHORTCUTS}개 골라주세요.</p>
+      <fieldset aria-label="도구 선택" aria-describedby="desk-dialog-help">${tools.map(tool => `<label><input type="checkbox" name="tool" value="${tool.id}"><span>${tool.title}</span><small>${tool.detail}</small></label>`).join('')}</fieldset>
       <p class="desk-dialog-error" role="status"></p>
       <div class="desk-dialog-actions"><button value="cancel" formnovalidate>취소</button><button value="save">저장</button></div>
     </form>
