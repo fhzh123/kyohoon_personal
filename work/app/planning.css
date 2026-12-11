@@ -2060,3 +2060,84 @@ body {
     padding: 16px 12px;
   }
 }
+
+/* Sticky period header: it sits outside the horizontal scroller, so it can stick to the page
+   while the scroller keeps it aligned through scrollLeft. */
+.timeline-head-scroll {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  overflow: hidden;
+}
+.timeline-head-scroll .timeline-header {
+  position: relative;
+  top: auto;
+}
+/* A month or year label stays in view while its columns are scrolled partly out. */
+.timeline-head-scroll .timeline-period-group {
+  overflow: clip;
+}
+.timeline-period-group-label {
+  position: sticky;
+  left: calc(var(--timeline-label-width) + 11px);
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: top;
+}
+/* Below 901px the Work shell keeps its breadcrumb bar stuck to the top; sit right under it. */
+@media (max-width: 900px) {
+  body[data-work-shell] .timeline-head-scroll {
+    top: var(--ws-bar, 0px);
+  }
+}
+/* Dragging empty space or scrolling sideways moves the period (timeline.js startPointerPan). */
+.timeline-cell,
+.timeline-axis {
+  touch-action: pan-y;
+}
+.timeline-cell {
+  cursor: grab;
+}
+.timeline-cell:disabled {
+  pointer-events: none;
+}
+html.is-panning-timeline {
+  overflow-anchor: none;
+}
+body.is-panning-timeline,
+body.is-panning-timeline * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+.research-timeline.is-panning .timeline-scroll {
+  scroll-behavior: auto;
+}
+.research-timeline.is-panning .timeline-lane,
+.research-timeline.is-panning .timeline-axis {
+  overflow: clip;
+}
+.research-timeline.is-panning .timeline-lane > *,
+.research-timeline.is-panning .timeline-groups,
+.research-timeline.is-panning .timeline-columns {
+  transform: translateX(var(--timeline-pan, 0px));
+}
+.research-timeline.is-pan-settling .timeline-lane > *,
+.research-timeline.is-pan-settling .timeline-groups,
+.research-timeline.is-pan-settling .timeline-columns {
+  transition: transform 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .research-timeline.is-pan-settling .timeline-lane > *,
+  .research-timeline.is-pan-settling .timeline-groups,
+  .research-timeline.is-pan-settling .timeline-columns {
+    transition: none;
+  }
+}
+@media print {
+  .timeline-head-scroll {
+    position: static;
+    overflow: visible;
+  }
+}

@@ -943,13 +943,14 @@ test('filter cancellation preserves applied selection across roadmap, overview a
     f.close();
   }
 });
-function pointer(f, target, type, x, y) {
+function pointer(f, target, type, x, y, options = {}) {
   const event = new f.w.MouseEvent(type, {
     bubbles: true,
     cancelable: true,
     button: 0,
     clientX: x,
     clientY: y,
+    ...options,
   });
   Object.defineProperties(event, {pointerId: {value: 7}, isPrimary: {value: true}});
   target.dispatchEvent(event);
@@ -1007,12 +1008,65 @@ test('timeline range creation selects days inside a month rather than expanding 
     const cell = d.querySelector('[data-task-row="root"] .timeline-cell'),
       lane = cell.closest('.timeline-lane');
     lane.getBoundingClientRect = () => ({left: 0, width: 3720});
-    pointer(f, cell, 'pointerdown', 105, 200);
-    pointer(f, d, 'pointermove', 125, 200);
-    pointer(f, d, 'pointerup', 125, 200);
+    pointer(f, cell, 'pointerdown', 105, 200, {shiftKey: true});
+    pointer(f, d, 'pointermove', 125, 200, {shiftKey: true});
+    pointer(f, d, 'pointerup', 125, 200, {shiftKey: true});
     assert.equal(d.querySelector('#period-start').value, '2026-11-11');
     assert.equal(d.querySelector('#period-end').value, '2026-11-13');
     assert.equal(d.querySelector('#task-unit').value, 'day');
+  } finally {
+    f.close();
+  }
+});
+test('dragging empty roadmap space moves the shown period and a plain click still opens the editor', async () => {
+  const f = await fixture();
+  try {
+    const {w, document: d} = f;
+    d.querySelector('[data-unit="month"]').click();
+    const range = () => d.querySelector('.timeline-period-navigation span').textContent;
+    const prepare = () => {
+      const width = 1200;
+      for (const el of d.querySelectorAll('.timeline-columns,.timeline-lane'))
+        el.getBoundingClientRect = () => ({left: 0, width});
+      return d.querySelector('[data-task-row="root"] .timeline-cell');
+    };
+    const first = range();
+    pointer(f, prepare(), 'pointerdown', 600, 200);
+    assert.equal(w.ResearchTimeline.isInteracting(), true);
+    // 12 columns over 1200px: dragging 240px to the left moves the view 2 months later.
+    for (let x = 590; x >= 360; x -= 10) {
+      pointer(f, w, 'pointermove', x, 200);
+      prepare();
+    }
+    pointer(f, w, 'pointerup', 360, 200);
+    assert.notEqual(range(), first);
+    assert.match(range(), /^2027\.01\.01/);
+    assert.equal(d.querySelector('#task-dialog').open, false);
+    assert.equal(w.ResearchTimeline.isInteracting(), false);
+    // Dragging back to the right returns to the earlier period.
+    pointer(f, prepare(), 'pointerdown', 300, 200);
+    for (let x = 310; x <= 540; x += 10) {
+      pointer(f, w, 'pointermove', x, 200);
+      prepare();
+    }
+    pointer(f, w, 'pointerup', 540, 200);
+    assert.equal(range(), first);
+    // A click without movement keeps opening the new-research editor on that day.
+    pointer(f, prepare(), 'pointerdown', 150, 200);
+    pointer(f, w, 'pointerup', 150, 200);
+    assert.equal(d.querySelector('#task-dialog').open, true);
+  } finally {
+    f.close();
+  }
+});
+test('the period header is rendered outside the sideways scroller so it can stick to the page', async () => {
+  const f = await fixture();
+  try {
+    const {document: d} = f;
+    const head = d.querySelector('.timeline-head-scroll');
+    assert.ok(head?.querySelector('.timeline-header .timeline-columns'));
+    assert.equal(d.querySelector('.timeline-scroll .timeline-header'), null);
+    assert.equal(head.nextElementSibling, d.querySelector('.timeline-scroll'));
   } finally {
     f.close();
   }
@@ -1034,7 +1088,7 @@ function positionGoalRows(f) {
   const host = f.document.querySelector('#timeline-host');
   host.getBoundingClientRect = () => rect(100, 1600);
   let top = 200;
-  for (const row of host.querySelector('.timeline-chart').children) {
+  for (const row of host.querySelector('.timeline-scroll .timeline-chart').children) {
     row.getBoundingClientRect = () => rect(0);
     if (row.matches('[data-l3-group],.timeline-row')) {
       const y = top;
