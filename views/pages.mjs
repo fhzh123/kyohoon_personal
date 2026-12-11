@@ -265,7 +265,7 @@ export const homePage = ({
 <div class="home">
   <header class="site-header home-header">${brand()}
     ${siteSpaces({selectstarOnly, poses: true})}
-    <nav class="header-actions" aria-label="계정과 설정">${selectstarOnly ? '' : themeButton()}${authenticated ? profileMenu(access) + logoutButton() : loginButton()}</nav>
+    <nav class="header-actions" aria-label="계정과 설정">${themeButton()}${authenticated ? profileMenu(access) + logoutButton() : loginButton()}</nav>
   </header>
   <main id="main" class="home-main" aria-labelledby="intro-title">
     <div class="desk-intro">
@@ -400,7 +400,7 @@ function privateHeader(back = '/', section = '', access = null) {
   return siteBar(
     section || spaceOf(back),
     access,
-    (isSelectstarReader(access) ? '' : themeButton()) + profileMenu(access) + logoutButton(),
+    themeButton() + profileMenu(access) + logoutButton(),
   );
 }
 // Selectstar tool pages (sidebar screens) open with the same menu bar, in the same
@@ -548,6 +548,17 @@ export function personalPage(access) {
     ? privateHeader('/personal', 'personal', access)
     : publicHeader('personal', loginButton('/login?next=%2Fpersonal'));
   const cards = [
+    // Every visitor sees the card (CLAUDE.md, "메뉴는 숨기지 않습니다"); opening it asks a
+    // signed-out visitor to sign in, and only the owner gets past /personal/ledger.
+    {
+      kicker: '살림',
+      title: '가계부',
+      image: 'ledger.webp',
+      description: '수입과 지출, 예산과 목표를<br>한 장부에서 챙깁니다.',
+      meta: canManageHomeSettings(access) ? '거래 · 예산 · 청구서 · 리포트' : 'Owner 전용',
+      href: '/personal/ledger',
+      action: '가계부 열기',
+    },
     {
       kicker: '기록',
       title: '여행의 흔적',
@@ -574,17 +585,6 @@ export function personalPage(access) {
       meta: canAccessMarkdown(access) ? '폴더 · 나란히 보기 · PDF 내보내기' : 'Owner 전용',
       href: '/personal/markdown',
       action: '마크다운 에디터 열기',
-    },
-    // Every visitor sees the card (CLAUDE.md, "메뉴는 숨기지 않습니다"); opening it asks a
-    // signed-out visitor to sign in, and only the owner gets past /personal/ledger.
-    {
-      kicker: '살림',
-      title: '가계부',
-      image: 'ledger.webp',
-      description: '수입과 지출, 예산과 목표를<br>한 장부에서 챙깁니다.',
-      meta: canManageHomeSettings(access) ? '거래 · 예산 · 청구서 · 리포트' : 'Owner 전용',
-      href: '/personal/ledger',
-      action: '가계부 열기',
     },
     {
       kicker: '경력',

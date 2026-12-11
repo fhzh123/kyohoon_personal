@@ -2,6 +2,7 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {withWorkSiteBar} from '../../views/pages.mjs';
+import {canEditWork} from '../policy.mjs';
 
 export function expenseRoutes({authorize, authFetch, bearer, send, body, serveFile, rootDir}) {
   let writes = Promise.resolve();
@@ -111,7 +112,7 @@ export function expenseRoutes({authorize, authFetch, bearer, send, body, serveFi
         send(res, 200, {
           months: months.map(publicMonth),
           settings,
-          role: access.role,
+          role: canEditWork(access) ? 'editor' : 'reader',
           mode: access.mode,
         });
         return true;
@@ -141,7 +142,7 @@ export function expenseRoutes({authorize, authFetch, bearer, send, body, serveFi
         );
         return true;
       }
-      if (access.role !== 'editor') {
+      if (!canEditWork(access)) {
         send(res, 403, {error: '읽기 전용 계정입니다.'});
         return true;
       }

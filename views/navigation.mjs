@@ -23,8 +23,8 @@ export function spaceNavigation(section = '', className = '') {
 // The one exception is the company reader account (selectstar_reader), whose whole
 // site is narrowed to Selectstar on purpose: it has no Today, Calendar or Paper.
 // Resume lives under Personal; its address stays /resume.
-// Spaces the company reader account does not get (see above). Nothing else is ever left out.
-const COMPANY_HIDDEN = new Set(['today', 'calendar', 'paper']);
+// Every space stays in the top menu for every visitor; pages and APIs enforce access.
+const COMPANY_HIDDEN = new Set();
 const SITE_SPACES = [
   {id: 'today', href: '/today', title: 'Today', pose: 'today-planner.webp'},
   {id: 'calendar', href: '/calendar', title: 'Calendar', pose: 'calendar-planner.webp'},
@@ -95,10 +95,10 @@ const SPACE_MENUS = {
     {id: 'paper-library', href: '/paper#library', title: '논문 아카이브', icon: 'library-big'},
   ],
   personal: [
+    {id: 'ledger', href: '/personal/ledger', title: '가계부', icon: 'wallet'},
     {id: 'travel', href: '/personal/travel', title: '여행의 흔적', icon: 'plane'},
     {id: 'gallery', href: '/personal/gallery', title: '갤러리', icon: 'image'},
     {id: 'markdown', href: '/personal/markdown', title: '마크다운 에디터', icon: 'square-pen'},
-    {id: 'ledger', href: '/personal/ledger', title: '가계부', icon: 'wallet'},
     // The home mascot still puts on its Resume pose when this link is pointed at.
     {id: 'resume', href: '/resume', title: '이력서', icon: 'file-text', pose: 'resume-hover.webp'},
   ],
