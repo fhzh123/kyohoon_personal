@@ -33,6 +33,7 @@ const ID = /^[A-Za-z0-9_.:-]{1,64}$/;
 const ACCOUNT_KINDS = [...ASSET_KINDS, ...LIABILITY_KINDS];
 const SOURCES = ['manual', 'csv', 'rule'];
 const SIDES = ['buy', 'sell', 'dividend'];
+const CURRENCIES = ['KRW', 'USD'];
 
 export const fail = (message, status = 400, code) =>
   Object.assign(new Error(message), {status, ledgerMessage: message, code});
@@ -378,10 +379,18 @@ export function validateBook(input) {
     if (!/^[A-Za-z0-9._-]{1,20}$/.test(symbol) || !isObject(p)) throw fail('시세를 확인해 주세요.');
     prices[symbol.toUpperCase()] = {
       price: number(p.price, '시세', {max: MAX_AMOUNT}),
-      currency: 'KRW',
+      currency: oneOf(p.currency ?? 'KRW', CURRENCIES, '통화'),
       updatedAt: typeof p.updatedAt === 'string' ? p.updatedAt.slice(0, 40) : null,
     };
   }
+  const fxRaw = isObject(input.fx) ? input.fx : {};
+  const fx =
+    fxRaw.USDKRW != null
+      ? {
+          USDKRW: number(fxRaw.USDKRW, '환율', {min: 1, max: 100000}),
+          updatedAt: typeof fxRaw.updatedAt === 'string' ? fxRaw.updatedAt.slice(0, 40) : null,
+        }
+      : {};
   const s = isObject(input.settings) ? input.settings : {};
   const classifier = isObject(s.classifier) ? s.classifier : {};
   const settings = {
@@ -403,6 +412,7 @@ export function validateBook(input) {
     bills,
     goals,
     prices,
+    fx,
     rules,
     settings,
     dismissedInsights: [...new Set(dismissed)],
@@ -452,12 +462,15 @@ export function validateTransaction(input, {book = null, now = new Date().toISOS
     if (!isObject(t)) throw fail('매매 내용을 확인해 주세요.');
     const symbol = text(t.symbol, 20, '종목', {required: true}).toUpperCase();
     if (!/^[A-Z0-9._-]{1,20}$/.test(symbol)) throw fail('종목 코드를 확인해 주세요.');
+    const currency = oneOf(t.currency ?? 'KRW', CURRENCIES, '통화');
+    const fxRate = currency === 'USD' ? number(t.fxRate, '환율', {min: 1, max: 100000}) : 1;
     trade = {
       symbol,
       side: oneOf(t.side, SIDES, '매매 종류'),
       quantity: number(t.quantity, '수량', {max: 1e12}),
       price: number(t.price, '가격', {max: MAX_AMOUNT}),
       fee: number(t.fee ?? 0, '수수료', {max: MAX_AMOUNT}),
+      ...(currency === 'USD' ? {currency: 'USD', fxRate} : {}),
     };
     if (trade.side === 'dividend') trade.fee = 0;
   }
@@ -506,12 +519,15 @@ export function validateTransaction(input, {book = null, now = new Date().toISOS
  */
 export function tradeAmount(t) {
   if (!isObject(t)) throw fail('매매 내용을 확인해 주세요.');
+  const currency = oneOf(t.currency ?? 'KRW', CURRENCIES, '통화');
+  const fxRate = currency === 'USD' ? number(t.fxRate, '환율', {min: 1, max: 100000}) : 1;
   const quantity = number(t.quantity, '수량', {max: 1e12});
   const price = number(t.price, '가격', {max: MAX_AMOUNT});
   const fee = t.side === 'dividend' ? 0 : number(t.fee ?? 0, '수수료', {max: MAX_AMOUNT});
-  const gross = quantity * price;
+  const gross = quantity * price * fxRate;
+  const feeKrw = fee * fxRate;
   const total = Math.round(
-    t.side === 'buy' ? gross + fee : t.side === 'sell' ? gross - fee : gross,
+    t.side === 'buy' ? gross + feeKrw : t.side === 'sell' ? gross - feeKrw : gross,
   );
   if (total < 0) throw fail('매도 수수료가 매도 금액보다 큽니다.');
   return amount(total, '매매 금액');

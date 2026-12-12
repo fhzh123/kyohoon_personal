@@ -2,7 +2,7 @@
 // Money is shown with a sign and a word as well as a colour, so the meaning survives without colour.
 
 export const KIND_LABELS = {
-  cash: '현금·예금',
+  cash: '현금·예금·CMA',
   investment: '투자',
   crypto: '가상자산',
   property: '부동산',
