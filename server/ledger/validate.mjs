@@ -114,7 +114,12 @@ export function defaultBook() {
     goals: [],
     prices: {},
     rules: [],
-    settings: {payday: 25, monthStartDay: 1, classifier: {minSamples: 20, threshold: 0.7}},
+    settings: {
+      payday: 25,
+      spousePayday: null,
+      monthStartDay: 1,
+      classifier: {minSamples: 20, threshold: 0.7},
+    },
     dismissedInsights: [],
   };
 }
@@ -394,7 +399,8 @@ export function validateBook(input) {
   const s = isObject(input.settings) ? input.settings : {};
   const classifier = isObject(s.classifier) ? s.classifier : {};
   const settings = {
-    payday: day(s.payday ?? 25, '급여일'),
+    payday: day(s.payday ?? 25, '내 급여일'),
+    spousePayday: day(s.spousePayday ?? null, '아내 급여일'),
     monthStartDay: day(s.monthStartDay ?? 1, '월 시작일', 28),
     classifier: {
       minSamples: number(classifier.minSamples ?? 20, '최소 학습 건수', {min: 1, max: 100000}),

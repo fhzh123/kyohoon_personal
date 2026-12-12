@@ -204,7 +204,7 @@ function generalCard(ctx) {
   return card({
     title: '기본 설정',
     id: 'lg-general-title',
-    body: `<form class="lg-form-grid lg-form-grid-3" data-form="settings-general"><div class="lg-field"><label for="lg-s-payday">급여일</label><input id="lg-s-payday" name="payday" type="number" min="1" max="31" value="${ctx.esc(s.payday ?? 25)}"></div><div class="lg-field"><label for="lg-s-msd">한 달 시작일</label><input id="lg-s-msd" name="monthStartDay" type="number" min="1" max="28" value="${ctx.esc(s.monthStartDay ?? 1)}"></div><div class="lg-field lg-field-end"><button type="submit" class="btn btn--secondary">저장</button></div></form>${hidden ? `<p><button type="button" class="lg-text-btn" data-act="insights-restore">숨긴 인사이트 ${hidden}개 다시 보기</button></p>` : ''}`,
+    body: `<form class="lg-form-grid lg-form-grid-4" data-form="settings-general"><div class="lg-field"><label for="lg-s-payday">내 급여일</label><input id="lg-s-payday" name="payday" type="number" min="1" max="31" value="${ctx.esc(s.payday ?? 25)}"></div><div class="lg-field"><label for="lg-s-spouse-payday">아내 급여일</label><input id="lg-s-spouse-payday" name="spousePayday" type="number" min="1" max="31" placeholder="미설정" value="${ctx.esc(s.spousePayday ?? '')}"></div><div class="lg-field"><label for="lg-s-msd">한 달 시작일</label><input id="lg-s-msd" name="monthStartDay" type="number" min="1" max="28" value="${ctx.esc(s.monthStartDay ?? 1)}"></div><div class="lg-field lg-field-end"><button type="submit" class="btn btn--secondary">저장</button></div></form>${hidden ? `<p><button type="button" class="lg-text-btn" data-act="insights-restore">숨긴 인사이트 ${hidden}개 다시 보기</button></p>` : ''}`,
   });
 }
 
@@ -420,13 +420,20 @@ export default {
     },
     'settings-general': (ctx, form) => {
       const payday = Number(form.elements.payday.value);
+      const spouseRaw = String(form.elements.spousePayday?.value ?? '').trim();
+      const spousePayday = spouseRaw === '' ? null : Number(spouseRaw);
       const monthStartDay = Number(form.elements.monthStartDay.value);
       if (!Number.isInteger(payday) || payday < 1 || payday > 31)
-        return ctx.toast('급여일은 1~31 사이로 적어 주세요.', {error: true});
+        return ctx.toast('내 급여일은 1~31 사이로 적어 주세요.', {error: true});
+      if (
+        spousePayday !== null &&
+        (!Number.isInteger(spousePayday) || spousePayday < 1 || spousePayday > 31)
+      )
+        return ctx.toast('아내 급여일은 1~31 사이로 적어 주세요.', {error: true});
       if (!Number.isInteger(monthStartDay) || monthStartDay < 1 || monthStartDay > 28)
         return ctx.toast('한 달 시작일은 1~28 사이로 적어 주세요.', {error: true});
       return ctx.saveBook(book => {
-        book.settings = {...(book.settings || {}), payday, monthStartDay};
+        book.settings = {...(book.settings || {}), payday, spousePayday, monthStartDay};
       });
     },
     'insights-restore': ctx =>

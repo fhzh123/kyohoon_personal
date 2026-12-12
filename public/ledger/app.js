@@ -9,6 +9,7 @@ import {createCalc, seoulToday} from './state.js';
 import {money, icon} from './ui.js';
 import overview from './tab-overview.js';
 import transactions from './tab-transactions.js';
+import calendar from './tab-calendar.js';
 import accounts from './tab-accounts.js';
 import budget from './tab-budget.js';
 import bills from './tab-bills.js';
@@ -21,6 +22,7 @@ import settings from './tab-settings.js';
 export const TABS = [
   overview,
   transactions,
+  calendar,
   accounts,
   budget,
   bills,
@@ -253,9 +255,21 @@ export function mountLedger(
     for (const m of root.querySelectorAll('details.lg-menu[open]'))
       if (m !== except) m.open = false;
   };
+  const closeSuggest = (except = null) => {
+    for (const box of root.querySelectorAll('[data-name-suggest]:not([hidden])')) {
+      if (except && except.contains(box)) continue;
+      box.innerHTML = '';
+      box.hidden = true;
+      box
+        .closest('.lg-name-combo')
+        ?.querySelector('[aria-expanded]')
+        ?.setAttribute('aria-expanded', 'false');
+    }
+  };
   root.addEventListener('click', event => {
     const menu = event.target.closest?.('details.lg-menu');
     closeMenus(menu);
+    closeSuggest(event.target.closest?.('.lg-name-combo'));
     const el = event.target.closest('[data-act]');
     if (el && menu && menu.contains(el)) {
       menu.open = false;
@@ -267,6 +281,7 @@ export function mountLedger(
   });
   root.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
+    closeSuggest();
     const menu = event.target.closest?.('details.lg-menu[open]');
     if (!menu) return;
     menu.open = false;

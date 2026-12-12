@@ -54,8 +54,8 @@ function netWorthCard(ctx) {
     </div>
     <div class="lg-seg" role="group" aria-label="추이 기간">${rangeButtons}</div>
     ${lineChart(esc, [{label: '순자산', points}], {
-      width: 1100,
-      height: 260,
+      width: 640,
+      height: 240,
       ariaLabel: `순자산 추이, ${from}부터 ${today}까지. 현재 ${compactWon(nw?.netWorth || 0)}원`,
     })}
   </section>`;
@@ -245,8 +245,7 @@ export default {
   label: '개요',
   render(ctx) {
     return `<div class="lg-overview">
-      ${netWorthCard(ctx)}
-      ${flowCard(ctx)}
+      <div class="lg-overview-top">${netWorthCard(ctx)}${flowCard(ctx)}</div>
       <div class="lg-grid-2">${monthCard(ctx)}${paceCard(ctx)}</div>
       ${insightsCard(ctx)}
       <div class="lg-grid-3">${topCategories(ctx)}${accountsCard(ctx)}${weekBills(ctx)}</div>
