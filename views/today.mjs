@@ -6,6 +6,8 @@ const icon = d =>
   `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const PLUS = 'M12 5v14M5 12h14';
 const CLOSE = 'M18 6 6 18M6 6l12 12';
+const LEFT = 'm15 18-6-6 6-6';
+const RIGHT = 'm9 18 6-6-6-6';
 const skeleton = n =>
   Array.from({length: n}, () => '<li class="td-skel" aria-hidden="true"><span></span></li>').join(
     '',
@@ -76,8 +78,8 @@ export function todayPage(access) {
     <div class="td-col td-col-see">
       ${section({
         id: 'schedule',
-        title: '오늘 일정',
-        action: '<a class="td-text-btn" href="/calendar">Calendar</a>',
+        title: '<span data-td-schedule-title>오늘 일정</span>',
+        action: `<div class="td-sched-nav"><button type="button" class="td-icon-btn" data-td-sched-nav="-1" aria-label="이전 날 일정">${icon(LEFT)}</button><button type="button" class="td-text-btn td-sched-today" data-td-sched-today hidden>오늘</button><button type="button" class="td-icon-btn" data-td-sched-nav="1" aria-label="다음 날 일정">${icon(RIGHT)}</button><a class="td-text-btn" href="/calendar">Calendar</a></div>`,
         body: `<div class="td-allday" data-td-allday hidden></div><div class="td-timeline" data-td-timeline><div class="td-skel-block" aria-hidden="true"></div></div><p class="td-note" data-td-schedule-note hidden></p>`,
       })}
       ${section({

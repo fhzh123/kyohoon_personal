@@ -5,6 +5,8 @@ import {
   footer,
   escapeHtml,
   DEFAULT_HOME_TITLE,
+  HOME_TOOLS,
+  MAX_HOME_SHORTCUTS,
 } from './pages.mjs';
 import {homeMascotOptions} from './gallery.mjs';
 
@@ -30,6 +32,24 @@ const mascotGroups = {
   work: '일하는 모습',
   poses: '방향과 포즈',
 };
+function shortcutsSettings() {
+  const defaultIds = HOME_TOOLS.slice(0, MAX_HOME_SHORTCUTS)
+    .map(tool => tool.id)
+    .join(',');
+  return `<section class="paper-setting-section home-shortcuts-settings" aria-labelledby="home-shortcuts-heading" data-home-shortcuts-settings data-default-shortcuts="${escapeHtml(defaultIds)}" data-max-shortcuts="${MAX_HOME_SHORTCUTS}">
+      <div class="settings-section-title"><h2 id="home-shortcuts-heading">바로가기</h2><p>홈 화면에 표시할 도구를 최대 ${MAX_HOME_SHORTCUTS}개 고르고 순서를 정합니다.</p></div>
+      <div class="home-shortcuts-order-wrap" data-shortcuts-order-wrap hidden>
+        <p class="home-shortcuts-order-label">표시 순서</p>
+        <ol class="home-shortcuts-order" data-shortcuts-order aria-label="선택한 바로가기 순서"></ol>
+      </div>
+      <fieldset class="home-shortcuts-grid" aria-label="도구 선택">${HOME_TOOLS.map(
+        tool =>
+          `<label class="home-shortcut-choice"><input type="checkbox" name="shortcut-tool" value="${escapeHtml(tool.id)}"><span>${escapeHtml(tool.title)}</span><small>${escapeHtml(tool.detail)}</small></label>`,
+      ).join('')}</fieldset>
+      <div class="paper-actions"><button class="paper-btn primary" type="button" data-shortcuts-save>바로가기 저장</button><button class="paper-btn" type="button" data-shortcuts-reset>기본값으로</button></div>
+      <p class="paper-subtle" role="status" data-shortcuts-status></p>
+    </section>`;
+}
 function mascotSettings() {
   const groups = Object.entries(mascotGroups)
     .map(([group, label]) => {
@@ -104,6 +124,7 @@ export function settingsPage({
         <p class="paper-subtle" role="status" data-home-title-status></p>
       </form>
     </section>
+    ${shortcutsSettings()}
     ${mascotSettings()}`
         : authenticated
           ? ownerOnly('홈')

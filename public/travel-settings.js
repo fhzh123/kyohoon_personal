@@ -16,8 +16,8 @@
   }
   const app = document.querySelector('#travel-settings');
   if (!app || app.dataset.authenticated === 'false') return;
-  const defaults = {conference: '#e16a79', tour: '#6098e8', unvisited: '#6f9c80'},
-    labels = {conference: '학회', tour: '관광', unvisited: '방문 기록 없음'};
+  const defaults = {conference: '#e16a79', tour: '#6098e8', date: '#e86ca5', unvisited: '#6f9c80'},
+    labels = {conference: '학회', tour: '관광', date: '데이트', unvisited: '방문 기록 없음'};
   let saved,
     config,
     editable = false,
@@ -33,7 +33,7 @@
   }
   function render() {
     app.innerHTML =
-      '<p class="travel-colors-intro">학회와 관광으로 다녀온 지역, 아직 기록이 없는 지역의 색상을 정합니다.</p>' +
+      '<p class="travel-colors-intro">학회, 관광, 데이트로 다녀온 지역과 아직 기록이 없는 지역의 색상을 정합니다.</p>' +
       (!editable ? '<p class="paper-subtle">Reader 계정은 색상을 변경할 수 없습니다.</p>' : '') +
       '<div class="travel-color-fields">' +
       Object.keys(labels)

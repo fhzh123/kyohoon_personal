@@ -515,6 +515,39 @@ export function todayRoutes({
         return true;
       }
 
+      if (p === '/api/today/schedule') {
+        if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
+        const day = url.searchParams.get('day') || today;
+        if (!validDate(day)) throw fail('날짜를 확인해 주세요.', 400);
+        const start = Date.parse(day + 'T00:00:00+09:00'),
+          end = start + DAY;
+        const schedule = calendar
+          ? await calendar
+              .eventsBetween(access, start, end, {
+                wait: true,
+                cals: ['work', 'personal'],
+              })
+              .catch(() => null)
+          : null;
+        const events = (schedule?.events || []).filter(
+          e => (e.cal === 'work' || e.cal === 'personal') && isOnDay(e, day, start, end),
+        );
+        send(res, 200, {
+          day,
+          schedule: schedule
+            ? {
+                connected: schedule.feed.connected,
+                errors: schedule.feed.errors,
+                fetchedAt: schedule.feed.fetchedAt,
+                colors: schedule.config.colors,
+                personalTags: schedule.config.personalTags,
+                events,
+              }
+            : {connected: false, errors: [], events: [], unavailable: true},
+        });
+        return true;
+      }
+
       if (p === '/api/today/config') {
         if (req.method !== 'PUT') throw fail('허용되지 않은 요청입니다.', 405);
         const input = await readJson(req, 40000);

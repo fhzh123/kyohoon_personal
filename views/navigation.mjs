@@ -84,6 +84,7 @@ const SPACE_MENUS = {
   ],
   // Paper is one page with hash routes (public/paper.js restoreRoute); names as on its landing cards.
   paper: [
+    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브', icon: 'library-big'},
     {id: 'paper-rebuttal', href: '/paper#rebuttal', title: '논문 리뷰탈 준비', icon: 'pen-line'},
     {id: 'paper-review', href: '/paper#review', title: '논문 리뷰 준비', icon: 'search'},
     {
@@ -92,7 +93,6 @@ const SPACE_MENUS = {
       title: 'AI 컨퍼런스 데드라인',
       icon: 'alarm-clock',
     },
-    {id: 'paper-library', href: '/paper#library', title: '논문 아카이브', icon: 'library-big'},
   ],
   personal: [
     {id: 'ledger', href: '/personal/ledger', title: '가계부', icon: 'wallet'},

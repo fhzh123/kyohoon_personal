@@ -272,7 +272,7 @@ test('space dropdowns list the same pages for every visitor, signed in or not', 
       '/work/council',
       '/work/automations',
     ],
-    '/paper': ['/paper#rebuttal', '/paper#review', '/paper#deadlines', '/paper#library'],
+    '/paper': ['/paper#library', '/paper#rebuttal', '/paper#review', '/paper#deadlines'],
     '/personal': [
       '/personal/ledger',
       '/personal/travel',
@@ -338,10 +338,10 @@ test('home shortcuts offer the same tools signed in or not; locked ones lead to 
   });
   assert.deepEqual([...offered(member)], [...offered(owner)]);
   assert.ok(offered(owner).has('markdown'));
-  // Default home shows 5 shortcuts and offers every space feature in the picker.
+  // Default home shows 5 shortcuts and offers every space feature in the options template.
   const ownerDoc = new JSDOM(owner).window.document;
   assert.equal(ownerDoc.querySelectorAll('[data-desk-tools] > li').length, 5);
-  assert.match(ownerDoc.querySelector('#desk-dialog-help').textContent, /최대 5개/);
+  assert.equal(ownerDoc.querySelector('[data-desk-edit]'), null);
   const offeredHrefs = new Set(
     [...ownerDoc.querySelector('template[data-desk-options]').content.querySelectorAll('a')].map(
       a => a.getAttribute('href'),

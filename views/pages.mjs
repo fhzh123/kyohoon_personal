@@ -47,12 +47,12 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 <link rel="stylesheet" href="/auth.css"><link rel="stylesheet" href="/space-navigation.css"><script src="/space-navigation.js" defer></script><link rel="stylesheet" href="/kh-system.css"><link rel="stylesheet" href="/kh-site.css">${KH_PAGES.has(surface) ? `<link rel="stylesheet" href="/kh/${surface}.css">` : ''}<link rel="stylesheet" href="/site-bar.css">${surface === 'demos' ? '' : '<script src="/site-bar.js" defer></script>'}${surface === 'home' ? '<link rel="stylesheet" href="/home.css">' + (manageHome ? '<script src="/home-title.js" defer></script>' : '') + '<script src="/home.js" defer></script>' : ''}${surface === 'demos' ? WORK_SHELL_ASSETS : ''}
 </head><body data-surface="${surface}"${surface === 'demos' ? ' data-work-shell' : ''}><div class="ambient-sky" aria-hidden="true"></div><a class="skip-link" href="#main">본문으로 건너뛰기</a>${body}</body></html>`;
 
-const MAX_HOME_SHORTCUTS = 5;
+export const MAX_HOME_SHORTCUTS = 5;
 const MEMBER_MASCOTS = {
   'ehfrhfo75@naver.com': '/mascot/ddyonning.webp',
 };
 
-const HOME_TOOLS = [
+export const HOME_TOOLS = [
   {
     id: 'today',
     href: '/today',
@@ -283,7 +283,7 @@ export const homePage = ({
     </div>
     <div class="desk-work">
       <section class="desk-shortcuts" aria-labelledby="desk-shortcut-heading">
-        <div class="desk-section-heading"><h2 id="desk-shortcut-heading">바로가기</h2>${manageHome ? '<button class="desk-edit" type="button" data-desk-edit hidden>편집</button>' : ''}</div>
+        <div class="desk-section-heading"><h2 id="desk-shortcut-heading">바로가기</h2></div>
         <ul class="desk-tools" data-desk-tools data-desk-profile="${selectstarOnly ? 'selectstar' : markdownAllowed ? 'full' : 'member'}">${tools
           .slice(0, MAX_HOME_SHORTCUTS)
           .map(tool => deskTool(tool, authenticated))
@@ -296,11 +296,9 @@ export const homePage = ({
       <div class="desk-scene">
         <p class="desk-forecast" data-desk-forecast hidden></p>
         <div class="desk-horizon" aria-hidden="true"></div><div class="desk-plinth" aria-hidden="true"></div>
-        <button class="desk-mascot" type="button" aria-label="마스코트 콕 찌르기" data-desk-poke disabled>
+        <div class="desk-mascot">
           <img class="home-pose" src="${homeMascot}" width="512" height="512" alt="" fetchpriority="high" data-default-pose>
-          <span class="desk-poke-feedback" aria-hidden="true" hidden>콕!</span>
-        </button>
-        <span class="desk-announce" role="status" data-desk-announce></span>
+        </div>
       </div>
       <div class="desk-stage-controls">
         <a href="/personal/gallery">마스코트 갤러리</a>
@@ -309,23 +307,6 @@ export const homePage = ({
     </section>
   </main>
   <footer class="site-footer"><span>© ${new Date().getFullYear()} Kyohoon Jin</span></footer>
-  ${
-    manageHome
-      ? `<dialog class="desk-dialog" data-desk-dialog aria-labelledby="desk-dialog-heading">
-    <form method="dialog">
-      <h2 id="desk-dialog-heading">바로가기 편집</h2>
-      <p id="desk-dialog-help">자주 쓰는 도구를 최대 ${MAX_HOME_SHORTCUTS}개 고르고 순서를 정해 주세요.</p>
-      <div class="desk-order-wrap" data-desk-order-wrap hidden>
-        <p class="desk-order-label">표시 순서</p>
-        <ol class="desk-order-list" data-desk-order aria-label="선택한 바로가기 순서"></ol>
-      </div>
-      <fieldset aria-label="도구 선택" aria-describedby="desk-dialog-help">${tools.map(tool => `<label><input type="checkbox" name="tool" value="${tool.id}"><span>${tool.title}</span><small>${tool.detail}</small></label>`).join('')}</fieldset>
-      <p class="desk-dialog-error" role="status"></p>
-      <div class="desk-dialog-actions"><button value="cancel" formnovalidate>취소</button><button value="save">저장</button></div>
-    </form>
-  </dialog>`
-      : ''
-  }
 </div>`,
     'home',
     {manageHome},

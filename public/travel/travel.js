@@ -65,6 +65,7 @@
     for (const [key, variable] of [
       ['conference', '--tg-conf'],
       ['tour', '--tg-tour'],
+      ['date', '--tg-date'],
       ['unvisited', '--tg-land'],
     ])
       if (/^#[a-f0-9]{6}$/i.test(bootstrap.settings.config[key]))
@@ -114,6 +115,7 @@
       for (const [key, variable] of [
         ['conference', '--tg-conf'],
         ['tour', '--tg-tour'],
+        ['date', '--tg-date'],
         ['unvisited', '--tg-land'],
       ])
         if (/^#[a-f0-9]{6}$/i.test(e.detail?.[key] || ''))
@@ -249,7 +251,12 @@
         button.type = 'button';
         const dot = document.createElement('i');
         dot.className = 'tg-dot';
-        dot.style.background = record.purpose === 'tour' ? 'var(--tg-tour)' : 'var(--tg-conf)';
+        dot.style.background =
+          record.purpose === 'tour'
+            ? 'var(--tg-tour)'
+            : record.purpose === 'date'
+              ? 'var(--tg-date)'
+              : 'var(--tg-conf)';
         dot.setAttribute('aria-hidden', 'true');
         button.append(dot, document.createTextNode(f.properties.n));
         button.addEventListener('click', () => {
@@ -302,8 +309,18 @@
       if (entry) {
         const dot = document.createElement('i');
         dot.className = 'tg-dot';
-        dot.style.background = entry.purpose === 'tour' ? 'var(--tg-tour)' : 'var(--tg-conf)';
-        purpose.append(dot, document.createTextNode(entry.purpose === 'tour' ? '관광' : '학회'));
+        dot.style.background =
+          entry.purpose === 'tour'
+            ? 'var(--tg-tour)'
+            : entry.purpose === 'date'
+              ? 'var(--tg-date)'
+              : 'var(--tg-conf)';
+        purpose.append(
+          dot,
+          document.createTextNode(
+            entry.purpose === 'tour' ? '관광' : entry.purpose === 'date' ? '데이트' : '학회',
+          ),
+        );
       }
       const spend = tripSpend[active.properties.i];
       if (spend) {
