@@ -81,8 +81,18 @@ export function createResponders(send) {
       ...(cookies ? {'Set-Cookie': cookies} : {}),
     });
 
+  const applyAppIcon = (html, req) => {
+    if (typeof html !== 'string' || parseCookies(req).kh_app_icon !== 'ddyonning') return html;
+    return html
+      .replace(
+        '<link rel="icon" href="/mascot/face-icon.png">',
+        '<link rel="icon" href="/mascot/ddyonning-face-icon.png">',
+      )
+      .replace('href="/apple-touch-icon.png"', 'href="/apple-touch-icon-ddyonning.png"');
+  };
+
   const page = (req, res, status, render) =>
-    send(res, status, req.method === 'HEAD' ? '' : render(), HTML);
+    send(res, status, req.method === 'HEAD' ? '' : applyAppIcon(render(), req), HTML);
 
   async function serveFile(req, res, base, relative, headersFor) {
     const safe = safeRelativePath(relative);
