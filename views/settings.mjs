@@ -109,7 +109,20 @@ export function settingsPage({
           `<button type="button" class="appearance-option" data-theme-value="${v}" aria-pressed="false"><span class="appearance-sample sample-${v}" aria-hidden="true"><i></i><b></b><b></b></span><strong>${n}</strong><small>${d}</small></button>`,
       )
       .join('')}</div>
-    <p class="paper-subtle" id="appearance-status" role="status"></p></section>
+    <p class="paper-subtle" id="appearance-status" role="status"></p>
+    <section class="paper-setting-section app-icon-settings" aria-labelledby="app-icon-heading">
+      <div class="settings-section-title"><h2 id="app-icon-heading">앱 아이콘</h2><p>아이폰 홈 화면에 추가할 때 보일 아이콘을 이 기기에서 고릅니다.</p></div>
+      <div class="app-icon-options">${[
+        ['default', '내 버전', '기본 마스코트', '/apple-touch-icon.png'],
+        ['ddyonning', '아내 버전', '뚀닝 마스코트', '/apple-touch-icon-ddyonning.png'],
+      ]
+        .map(
+          ([v, n, d, src]) =>
+            `<button type="button" class="appearance-option app-icon-option" data-app-icon-value="${v}" aria-pressed="false"><img class="app-icon-sample" src="${src}" width="72" height="72" alt="" aria-hidden="true"><strong>${n}</strong><small>${d}</small></button>`,
+        )
+        .join('')}</div>
+      <p class="paper-subtle" id="app-icon-status" role="status"></p>
+    </section></section>
     <section id="home" class="settings-panel" hidden>${
       manageHome
         ? `

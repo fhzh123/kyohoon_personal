@@ -8,8 +8,8 @@
 import {createCalc, seoulToday} from './state.js';
 import {money, icon} from './ui.js';
 import overview from './tab-overview.js';
-import transactions from './tab-transactions.js';
 import calendar from './tab-calendar.js';
+import transactions from './tab-transactions.js';
 import accounts from './tab-accounts.js';
 import budget from './tab-budget.js';
 import bills from './tab-bills.js';
@@ -21,8 +21,8 @@ import settings from './tab-settings.js';
 
 export const TABS = [
   overview,
-  transactions,
   calendar,
+  transactions,
   accounts,
   budget,
   bills,

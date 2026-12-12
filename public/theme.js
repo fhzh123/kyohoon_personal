@@ -2,11 +2,14 @@
 (() => {
   'use strict';
   const key = 'kyohoon-appearance',
+    iconKey = 'kyohoon-app-icon',
     root = document.documentElement,
     media = window.matchMedia?.('(prefers-color-scheme: dark)');
   const valid = value => ['dark', 'light', 'system'].includes(value);
+  const validIcon = value => ['default', 'ddyonning'].includes(value);
   let preference = 'system',
-    theme = media?.matches ? 'dark' : 'light';
+    theme = media?.matches ? 'dark' : 'light',
+    appIcon = 'default';
   const motionKey = 'kyohoon-home-motion',
     motionMedia = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const manageHome = root.hasAttribute('data-manage-home');
@@ -34,9 +37,37 @@
   try {
     const saved = localStorage.getItem(key);
     if (valid(saved)) preference = saved;
+    const savedIcon = localStorage.getItem(iconKey);
+    if (validIcon(savedIcon)) appIcon = savedIcon;
   } catch {}
+  function applyAppIcon(value, persist = false) {
+    if (!validIcon(value)) return;
+    appIcon = value;
+    const isWife = value === 'ddyonning';
+    const touch = document.querySelector('link[rel="apple-touch-icon"]');
+    if (touch) touch.href = isWife ? '/apple-touch-icon-ddyonning.png' : '/apple-touch-icon.png';
+    const fav = document.querySelector('link[rel="icon"]');
+    if (fav) fav.href = isWife ? '/mascot/ddyonning-face-icon.png' : '/mascot/face-icon.png';
+    if (persist) {
+      try {
+        localStorage.setItem(iconKey, value);
+      } catch {}
+      try {
+        document.cookie =
+          'kh_app_icon=' + encodeURIComponent(value) + '; Path=/; Max-Age=31536000; SameSite=Lax';
+      } catch {}
+    }
+    for (const b of document.querySelectorAll('[data-app-icon-value]'))
+      b.setAttribute('aria-pressed', String(b.dataset.appIconValue === appIcon));
+    const iconStatus = document.querySelector('#app-icon-status');
+    if (iconStatus)
+      iconStatus.textContent = isWife
+        ? '아내 버전(뚀닝) 아이콘을 적용했습니다. 아이폰 Safari에서 홈 화면에 추가하면 이 아이콘으로 표시됩니다.'
+        : '기본(교훈) 아이콘을 적용했습니다. 아이폰 Safari에서 홈 화면에 추가하면 이 아이콘으로 표시됩니다.';
+  }
   function refresh() {
     refreshMotion();
+    applyAppIcon(appIcon);
     for (const button of document.querySelectorAll('[data-theme-toggle]')) {
       const link = document.createElement('a');
       link.className = button.className;
@@ -96,6 +127,11 @@
     }
   });
   document.addEventListener('click', event => {
+    const iconBtn = event.target.closest('[data-app-icon-value]');
+    if (iconBtn && !iconBtn.disabled) {
+      applyAppIcon(iconBtn.dataset.appIconValue, true);
+      return;
+    }
     const b = event.target.closest('[data-theme-toggle],[data-theme-value]');
     if (b && !b.disabled)
       apply(b.dataset.themeValue || (theme === 'dark' ? 'light' : 'dark'), true);
@@ -107,6 +143,7 @@
   else media?.addListener?.(systemChanged);
   window.addEventListener('storage', event => {
     if (event.key === key) apply(valid(event.newValue) ? event.newValue : 'system');
+    if (event.key === iconKey) applyAppIcon(validIcon(event.newValue) ? event.newValue : 'default');
   });
   const background = document.createElement('script');
   background.src = '/background.js?v=20261129-1';
