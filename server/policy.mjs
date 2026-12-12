@@ -115,6 +115,12 @@ export function canEditWork(access) {
   return memberGrade(access) === 'owner';
 }
 
+/** 품의 사용내역은 일반 Reader를 제외한 계정(Selectstar, Editor, Owner)만 열람할 수 있습니다.
+ * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
+export function canViewExpenses(access) {
+  return Boolean(access && access.role !== 'reader');
+}
+
 /** 설정의 모든 탭(홈·캘린더·배경·LLM·용량)은 Editor와 Owner가 사용할 수 있습니다.
  * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
 export function canManageSiteSettings(access) {
