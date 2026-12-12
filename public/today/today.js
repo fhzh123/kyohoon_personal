@@ -43,7 +43,10 @@
 
   let data = null,
     busy = false,
-    clockTimer = null;
+    clockTimer = null,
+    scheduleDay = null,
+    scheduleReq = 0;
+  const scheduleCache = new Map();
 
   // ---------------------------------------------------------------- requests
   async function api(url, method = 'GET', body) {
@@ -229,8 +232,15 @@
   }
 
   // ---------------------------------------------------------------- schedule
-  function minutes(e) {
-    const start = dayStart(data.today);
+  function scheduleTitleText(day) {
+    if (!data || day === data.today) return '오늘 일정';
+    const diff = between(data.today, day);
+    if (diff === 1) return '내일 일정 · ' + shortDate(day);
+    if (diff === -1) return '어제 일정 · ' + shortDate(day);
+    return shortDate(day) + ' 일정';
+  }
+  function minutes(e, day) {
+    const start = dayStart(day);
     return [
       Math.max(0, (Date.parse(e.start) - start) / 6e4),
       Math.min(1440, (Date.parse(e.end) - start) / 6e4),
@@ -264,8 +274,21 @@
   }
   let range = null;
   function drawSchedule() {
-    const s = data.schedule,
-      now = Date.now();
+    const viewDay = scheduleDay || data.today;
+    const isToday = viewDay === data.today;
+    const titleEl = $('[data-td-schedule-title]');
+    if (titleEl) titleEl.textContent = scheduleTitleText(viewDay);
+    const todayBtn = $('[data-td-sched-today]');
+    if (todayBtn) todayBtn.hidden = isToday;
+    const s = isToday ? data.schedule : scheduleCache.get(viewDay);
+    const now = Date.now();
+    if (!s) {
+      $('[data-td-allday]').hidden = true;
+      $('[data-td-timeline]').innerHTML = '<div class="td-skel-block" aria-hidden="true"></div>';
+      $('[data-td-schedule-note]').hidden = true;
+      range = null;
+      return;
+    }
     window.CalendarPalette?.apply({colors: s.colors, personalTags: s.personalTags});
     // The first answer may come before Outlook and Google do. With nothing to show yet, the
     // placeholder stays until the second answer arrives (see load).
@@ -279,7 +302,7 @@
     const allDay = s.events.filter(e => e.allDay),
       timed = s.events
         .filter(e => !e.allDay)
-        .map(e => ({...e, m: minutes(e)}))
+        .map(e => ({...e, m: minutes(e, viewDay)}))
         .filter(e => e.m[1] > e.m[0]);
     const box = $('[data-td-allday]');
     box.hidden = !allDay.length;
@@ -289,10 +312,13 @@
           `<span class="td-chip" data-cal="${esc(e.cal)}"${e.tag ? ` data-tag="${esc(e.tag)}"` : ''}>${esc(e.title)}</span>`,
       )
       .join('');
-    // 9 to 18 at least, stretched to every event and to the current time so the now line shows.
-    const nowMin = (now - dayStart(data.today)) / 6e4;
+    // 9 to 18 at least, stretched to every event and (on today) to the current time.
+    const nowMin = isToday ? (now - dayStart(data.today)) / 6e4 : 0;
     const first = Math.min(9 * 60, ...timed.map(e => e.m[0])),
-      last = Math.min(1440, Math.max(18 * 60, nowMin + 30, ...timed.map(e => e.m[1])));
+      last = Math.min(
+        1440,
+        Math.max(18 * 60, isToday ? nowMin + 30 : 0, ...timed.map(e => e.m[1])),
+      );
     range = [Math.floor(first / 60), Math.min(24, Math.ceil(last / 60))];
     const hours = range[1] - range[0],
       top = m => ((m - range[0] * 60) / 60) * HOUR_PX;
@@ -334,12 +360,36 @@
   function drawNow() {
     const line = $('[data-td-now]');
     if (!line || !range) return;
+    if ((scheduleDay || data.today) !== data.today) {
+      line.hidden = true;
+      return;
+    }
     const m = (Date.now() - dayStart(data.today)) / 6e4;
     const inside = m >= range[0] * 60 && m <= range[1] * 60;
     line.hidden = !inside;
     if (inside) {
       line.style.top = (((m - range[0] * 60) / 60) * HOUR_PX).toFixed(1) + 'px';
       line.querySelector('span').textContent = hm(Date.now());
+    }
+  }
+  async function viewScheduleDay(day) {
+    if (!data) return;
+    scheduleDay = day;
+    if (day === data.today || scheduleCache.has(day)) {
+      drawSchedule();
+      return;
+    }
+    const seq = ++scheduleReq;
+    drawSchedule();
+    try {
+      const res = await api('/api/today/schedule?day=' + encodeURIComponent(day));
+      if (res?.schedule) scheduleCache.set(day, res.schedule);
+      if (seq === scheduleReq && scheduleDay === day) drawSchedule();
+    } catch {
+      if (seq === scheduleReq && scheduleDay === day) {
+        scheduleCache.set(day, {connected: false, errors: [], events: [], unavailable: true});
+        drawSchedule();
+      }
     }
   }
 
@@ -620,7 +670,11 @@
       const task = data.tasks.find(x => x.id === t.dataset.tdTask);
       if (task) patchTask(task.id, {done: !task.done});
     } else if (t.dataset.tdRemove) removeTask(t.dataset.tdRemove);
-    else if (t.dataset.tdEdit) openEditor(t.dataset.tdEdit);
+    else if (t.dataset.tdSchedNav) {
+      if (data) viewScheduleDay(addDays(scheduleDay || data.today, Number(t.dataset.tdSchedNav)));
+    } else if ('tdSchedToday' in t.dataset) {
+      if (data) viewScheduleDay(data.today);
+    } else if (t.dataset.tdEdit) openEditor(t.dataset.tdEdit);
     else if ('tdClose' in t.dataset) t.closest('dialog').close();
     else if (t.dataset.tdTab) {
       keepRows('routines');

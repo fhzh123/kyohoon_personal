@@ -9,6 +9,7 @@
   --tg-edge: light-dark(#7ba18c, #42745e);
   --tg-tour: light-dark(#3975cf, #70a6ff);
   --tg-conf: light-dark(#cf5360, #f37b87);
+  --tg-date: light-dark(#db5493, #f38bc0);
   --tg-hover: light-dark(#c6e7cf, #669b7c);
   --tg-shadow: light-dark(#213c5c24, #0008);
   color: var(--tg-ink);

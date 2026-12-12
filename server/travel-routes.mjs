@@ -1,7 +1,12 @@
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-export const TRAVEL_COLORS = {conference: '#e16a79', tour: '#6098e8', unvisited: '#6f9c80'};
+export const TRAVEL_COLORS = {
+  conference: '#e16a79',
+  tour: '#6098e8',
+  date: '#e86ca5',
+  unvisited: '#6f9c80',
+};
 const types = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'};
 const fail = (message, status = 400) =>
   Object.assign(new Error(message), {status, travelMessage: message});
@@ -24,7 +29,8 @@ export function travelEntry(value) {
     throw fail('제목을 1~120자로 입력해 주세요.');
   if (typeof value.description !== 'string' || value.description.length > 3000)
     throw fail('설명은 3,000자까지 입력할 수 있습니다.');
-  if (!['conference', 'tour'].includes(value.purpose)) throw fail('방문 목적을 선택해 주세요.');
+  if (!['conference', 'tour', 'date'].includes(value.purpose))
+    throw fail('방문 목적을 선택해 주세요.');
   if (
     !Array.isArray(value.photos) ||
     value.photos.length > 24 ||
@@ -99,7 +105,11 @@ export function travelRoutes({authorize, authFetch, bearer, send, body, rootDir,
   const publicRead = async () => {
     if (isLocal) {
       const state = await read();
-      return {entries: Object.values(state.entries).map(entryOut), settings: state.settings};
+      const s = state.settings || {config: TRAVEL_COLORS, revision: null};
+      return {
+        entries: Object.values(state.entries).map(entryOut),
+        settings: {...s, config: {...TRAVEL_COLORS, ...(s.config || {})}},
+      };
     }
     if (!environment.SUPABASE_URL) throw fail('여행 기록 저장소 설정이 필요합니다.', 503);
     const [a, b] = await Promise.all([
@@ -108,9 +118,13 @@ export function travelRoutes({authorize, authFetch, bearer, send, body, rootDir,
       ),
       remote('/rest/v1/travel_settings?id=eq.site&select=config,revision'),
     ]);
+    const rawSettings = (await b.json())[0] || {config: TRAVEL_COLORS, revision: null};
     return {
       entries: (await a.json()).map(entryOut),
-      settings: (await b.json())[0] || {config: TRAVEL_COLORS, revision: null},
+      settings: {
+        ...rawSettings,
+        config: {...TRAVEL_COLORS, ...(rawSettings.config || {})},
+      },
     };
   };
   return async (req, res, url) => {

@@ -276,22 +276,22 @@ test('only the site owner gets home controls, while editors and owners get edita
       const canManageSettings = role === 'editor';
       for (const control of [
         '[data-home-motion-select]',
+        '[data-home-shortcuts-settings]',
         '[data-mascot-settings]',
         'input[name="home-title"]',
       ]) {
         assert.equal(Boolean(settingsDoc.querySelector(control)), canManageSettings, control);
       }
       for (const control of [
-        '[data-desk-edit]',
         '[data-desk-options]',
-        '[data-desk-dialog]',
         '[data-desk-pose]',
         '[data-default-home-title]',
       ]) {
         assert.equal(Boolean(homeDoc.querySelector(control)), owner, control);
       }
       assert.ok(settingsDoc.querySelector('[data-theme-value="system"]'));
-      assert.ok(homeDoc.querySelector('[data-desk-poke]'));
+      assert.equal(homeDoc.querySelector('[data-desk-poke]'), null);
+      assert.equal(homeDoc.querySelector('[data-desk-edit]'), null);
     } finally {
       homeWindow.close();
       settingsWindow.close();

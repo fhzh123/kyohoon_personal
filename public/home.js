@@ -94,128 +94,38 @@
       .catch(() => {});
   }
 
-  const edit = document.querySelector('[data-desk-edit]');
-  const dialog = document.querySelector('[data-desk-dialog]');
-  if (edit && dialog) {
-    const list = document.querySelector('[data-desk-tools]');
-    const options = Array.from(document.querySelector('[data-desk-options]').content.children);
+  const toolsList = document.querySelector('[data-desk-tools]');
+  const optionsTpl = document.querySelector('[data-desk-options]');
+  if (toolsList && optionsTpl) {
+    const options = Array.from(optionsTpl.content.children);
     const optionById = new Map(options.map(tool => [tool.dataset.tool, tool]));
-    const choices = Array.from(dialog.querySelectorAll('input[name="tool"]'));
-    const titleById = new Map(
-      choices.map(choice => [
-        choice.value,
-        choice.closest('label')?.querySelector('span')?.textContent || choice.value,
-      ]),
-    );
-    const orderWrap = dialog.querySelector('[data-desk-order-wrap]');
-    const orderList = dialog.querySelector('[data-desk-order]');
-    const error = dialog.querySelector('.desk-dialog-error');
     const MAX_SHORTCUTS = 5;
-    const shortcutsKey = 'kyohoon-home-shortcuts-' + list.dataset.deskProfile;
-    let draftOrder = [];
+    const shortcutsKey = 'kyohoon-home-shortcuts-' + toolsList.dataset.deskProfile;
+    const defaultIds = Array.from(toolsList.children, tool => tool.dataset.tool);
 
     function showTools(ids) {
       const tools = ids.map(id => optionById.get(id)).filter(Boolean);
       if (tools.length > 0 && tools.length <= MAX_SHORTCUTS) {
-        list.replaceChildren(...tools.map(tool => tool.cloneNode(true)));
+        toolsList.replaceChildren(...tools.map(tool => tool.cloneNode(true)));
       }
     }
 
-    function renderOrder() {
-      if (!orderWrap || !orderList) return;
-      orderWrap.hidden = draftOrder.length === 0;
-      orderList.replaceChildren(
-        ...draftOrder.map((id, index) => {
-          const item = document.createElement('li');
-          item.className = 'desk-order-item';
-          item.dataset.toolId = id;
-          const rank = document.createElement('span');
-          rank.className = 'desk-order-rank';
-          rank.textContent = String(index + 1);
-          const name = document.createElement('span');
-          name.className = 'desk-order-name';
-          name.textContent = titleById.get(id) || id;
-          const actions = document.createElement('span');
-          actions.className = 'desk-order-moves';
-          const up = document.createElement('button');
-          up.type = 'button';
-          up.className = 'desk-order-move';
-          up.dataset.move = 'up';
-          up.setAttribute('aria-label', (titleById.get(id) || id) + ' 위로 이동');
-          up.textContent = '↑';
-          up.disabled = index === 0;
-          const down = document.createElement('button');
-          down.type = 'button';
-          down.className = 'desk-order-move';
-          down.dataset.move = 'down';
-          down.setAttribute('aria-label', (titleById.get(id) || id) + ' 아래로 이동');
-          down.textContent = '↓';
-          down.disabled = index === draftOrder.length - 1;
-          actions.append(up, down);
-          item.append(rank, name, actions);
-          return item;
-        }),
-      );
-    }
-
-    try {
-      const saved = JSON.parse(localStorage.getItem(shortcutsKey));
-      if (Array.isArray(saved)) showTools(saved);
-    } catch {}
-
-    if (typeof dialog.showModal === 'function') {
-      edit.hidden = false;
-      edit.addEventListener('click', () => {
-        const visible = Array.from(list.children, tool => tool.dataset.tool);
-        draftOrder = visible.filter(id => optionById.has(id));
-        choices.forEach(choice => {
-          choice.checked = draftOrder.includes(choice.value);
-        });
-        renderOrder();
-        error.textContent = '';
-        dialog.showModal();
-      });
-      dialog.addEventListener('change', event => {
-        const input = event.target;
-        if (input?.matches?.('input[name="tool"]')) {
-          if (input.checked) {
-            if (!draftOrder.includes(input.value)) draftOrder.push(input.value);
-          } else {
-            draftOrder = draftOrder.filter(id => id !== input.value);
-          }
-          renderOrder();
-        }
-        error.textContent = '';
-      });
-      orderList?.addEventListener('click', event => {
-        const button = event.target.closest?.('.desk-order-move');
-        if (!button) return;
-        const item = button.closest('[data-tool-id]');
-        const index = draftOrder.indexOf(item?.dataset.toolId);
-        if (index < 0) return;
-        const target = button.dataset.move === 'up' ? index - 1 : index + 1;
-        if (target < 0 || target >= draftOrder.length) return;
-        [draftOrder[index], draftOrder[target]] = [draftOrder[target], draftOrder[index]];
-        renderOrder();
-      });
-      dialog.querySelector('form').addEventListener('submit', event => {
-        if (event.submitter?.value === 'cancel') return;
-        const selected = draftOrder.filter(id => optionById.has(id));
-        event.preventDefault();
-        if (selected.length < 1 || selected.length > MAX_SHORTCUTS) {
-          error.textContent = '도구를 1개에서 ' + MAX_SHORTCUTS + '개까지 선택해 주세요.';
+    function applySavedShortcuts() {
+      try {
+        const raw = localStorage.getItem(shortcutsKey);
+        if (!raw) {
+          showTools(defaultIds);
           return;
         }
-        try {
-          localStorage.setItem(shortcutsKey, JSON.stringify(selected));
-        } catch {
-          error.textContent = '이 브라우저에 바로가기를 저장할 수 없어요.';
-          return;
-        }
-        showTools(selected);
-        dialog.close();
-      });
+        const saved = JSON.parse(raw);
+        if (Array.isArray(saved)) showTools(saved);
+      } catch {}
     }
+
+    applySavedShortcuts();
+    window.addEventListener('storage', event => {
+      if (event.key === shortcutsKey || event.key === null) applySavedShortcuts();
+    });
   }
 
   const recent = document.querySelector('[data-desk-recent]');
@@ -277,9 +187,6 @@
   const stage = document.querySelector('[data-home-stage]');
   const nav = document.querySelector('.home-spaces');
   const mascot = stage.querySelector('[data-default-pose]');
-  const poke = stage.querySelector('[data-desk-poke]');
-  const feedback = stage.querySelector('.desk-poke-feedback');
-  const announcement = stage.querySelector('[data-desk-announce]');
   const changePose = stage.querySelector('[data-desk-pose]');
   const links = Array.from(nav.querySelectorAll('[data-pose]'));
   const original = mascot.getAttribute('src');
@@ -291,7 +198,6 @@
   const poseCache = new Map();
   let selectedPose = original;
   let requestedPose = original;
-  let feedbackTimer;
 
   async function showPose(src) {
     requestedPose = src;
@@ -356,26 +262,5 @@
   );
   nav.addEventListener('focusout', event => {
     if (!nav.contains(event.relatedTarget)) void showPose(selectedPose);
-  });
-
-  poke.disabled = false;
-  poke.addEventListener('click', event => {
-    dismissForecast();
-    const bounds = poke.getBoundingClientRect();
-    const x = event.detail ? (event.clientX - bounds.left) / bounds.width : 0.76;
-    const y = event.detail ? (event.clientY - bounds.top) / bounds.height : 0.3;
-    poke.style.setProperty('--poke-x', Math.min(0.83, Math.max(0.17, x)) * 100 + '%');
-    poke.style.setProperty('--poke-y', Math.max(0.24, y) * 100 + '%');
-    clearTimeout(feedbackTimer);
-    poke.classList.remove('is-poked');
-    void poke.offsetWidth;
-    poke.classList.add('is-poked');
-    feedback.hidden = false;
-    announcement.textContent = '콕!';
-    feedbackTimer = setTimeout(() => {
-      feedback.hidden = true;
-      announcement.textContent = '';
-      poke.classList.remove('is-poked');
-    }, 700);
   });
 })();

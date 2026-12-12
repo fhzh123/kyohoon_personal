@@ -16,14 +16,15 @@ html[data-theme] body[data-surface='personal'] .space-main {
 
 /* Hero: title block left, mascot right, both resting on the rule. */
 html[data-theme] body[data-surface='personal'] .space-hero {
-  align-items: flex-end;
+  align-items: center;
   gap: 32px;
   min-height: 0;
   margin: 0;
+  padding-bottom: clamp(28px, 4vh, 44px);
   border-bottom: 2px solid var(--k-ink);
 }
 html[data-theme] body[data-surface='personal'] .space-hero > div {
-  padding-bottom: clamp(28px, 4vh, 44px);
+  padding-bottom: 0;
   min-width: 0;
 }
 html[data-theme] body[data-surface='personal'] .space-eyebrow {
@@ -49,9 +50,9 @@ html[data-theme] body[data-surface='personal'] .space-hero > img {
   width: clamp(150px, 16vw, 220px);
   height: auto;
   aspect-ratio: 1;
-  margin: 0 clamp(0px, 3vw, 48px) -2px 0;
+  margin: 0 clamp(0px, 3vw, 48px) 0 0;
   object-fit: contain;
-  object-position: bottom;
+  object-position: center;
 }
 html[data-theme] body[data-surface='personal'] .space-status {
   margin-top: 20px;
@@ -239,9 +240,10 @@ html[data-theme] body[data-surface='personal'] .site-footer {
   }
   html[data-theme] body[data-surface='personal'] .space-hero {
     gap: 8px;
+    padding-bottom: 22px;
   }
   html[data-theme] body[data-surface='personal'] .space-hero > div {
-    padding-bottom: 22px;
+    padding-bottom: 0;
   }
   html[data-theme] body[data-surface='personal'] .space-hero h1 {
     font-size: 2.75rem;

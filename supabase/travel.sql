@@ -12,7 +12,7 @@ create table public.travel_entries (
   region_id text primary key check (region_id ~ '^[A-Z]{3}-[0-9]+$'),
   title text not null check (char_length(title) between 1 and 120),
   description text not null default '' check (char_length(description) <= 3000),
-  purpose text not null check (purpose in ('conference','tour')),
+  purpose text not null check (purpose in ('conference', 'tour', 'date')),
   photos jsonb not null default '[]'::jsonb check (jsonb_typeof(photos) = 'array' and jsonb_array_length(photos) <= 24),
   revision uuid not null default gen_random_uuid(),
   updated_at timestamptz not null default now(),

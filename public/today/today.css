@@ -355,6 +355,18 @@ img.td-link-mark.is-brand {
   opacity: 0.4;
   cursor: not-allowed;
 }
+.td-sched-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.td-sched-nav .td-icon-btn {
+  width: 30px;
+  height: 30px;
+}
+.td-sched-today[hidden] {
+  display: none;
+}
 
 /* ---------------------------------------------------------------- checklists */
 .td-list {

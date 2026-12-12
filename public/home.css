@@ -314,8 +314,6 @@ html[data-theme] .home-header .wordmark {
 }
 
 .desk-mascot {
-  --poke-x: 77%;
-  --poke-y: 29%;
   position: absolute;
   width: 78%;
   height: calc(100% - 79px);
@@ -326,14 +324,7 @@ html[data-theme] .home-header .wordmark {
   padding: 0;
   background: none;
   color: inherit;
-  -webkit-tap-highlight-color: transparent;
   border-radius: 14px;
-}
-.desk-mascot:focus-visible {
-  outline-offset: -6px;
-}
-.desk-mascot:not(:disabled) {
-  cursor: pointer;
 }
 .home-pose {
   display: block;
@@ -344,27 +335,6 @@ html[data-theme] .home-header .wordmark {
   filter: drop-shadow(0 20px 16px #0b143a42);
   transform-origin: 50% 82%;
   pointer-events: none;
-}
-.desk-poke-feedback {
-  position: absolute;
-  left: var(--poke-x);
-  top: var(--poke-y);
-  transform: translate(-50%, -100%);
-  padding: 7px 11px;
-  border-radius: 20px 20px 20px 5px;
-  background: #eef3ff;
-  color: #26489f;
-  font-size: 0.9375rem;
-  font-weight: 790;
-  box-shadow: 0 4px 18px #23467e47;
-  pointer-events: none;
-}
-.desk-announce {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
 }
 .desk-stage-controls {
   display: flex;

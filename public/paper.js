@@ -189,6 +189,14 @@
       '</div><img src="/mascot/paper.webp" alt="논문과 펜을 든 마스코트" width="220" height="220"></section>' +
       '<nav class="space-cards" aria-label="Paper 도구">' +
       tool(
+        'choose-library',
+        'paper-archive.webp',
+        '읽은 논문',
+        '논문 아카이브',
+        '논문을 그림으로 기억하고<br>키워드로 다시 찾습니다.',
+        '그래프 보기 준비 중',
+      ) +
+      tool(
         'choose-rebuttal',
         'rebuttal.webp',
         '저자로서',
@@ -211,14 +219,6 @@
         'AI 컨퍼런스 데드라인',
         '19개 학회의 마감을<br>KST 기준으로 모아 봅니다.',
         '매주 목요일 오전 9시 갱신',
-      ) +
-      tool(
-        'choose-library',
-        'paper-archive.webp',
-        '읽은 논문',
-        '논문 아카이브',
-        '논문을 그림으로 기억하고<br>키워드로 다시 찾습니다.',
-        '그래프 보기 준비 중',
       ) +
       '</nav>';
     app.setAttribute('aria-busy', 'false');
