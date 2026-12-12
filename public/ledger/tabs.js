@@ -2,6 +2,7 @@
 export const TAB_LABELS = [
   ['overview', '개요'],
   ['transactions', '거래'],
+  ['calendar', '달력'],
   ['accounts', '자산'],
   ['budget', '예산'],
   ['bills', '청구서·구독'],

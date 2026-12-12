@@ -223,6 +223,25 @@ export function recentNames(txs, limit = 60) {
   return seen;
 }
 
+/**
+ * Matches recent distinct transaction names against a live query (even 1 character).
+ * Prefix matches come first, followed by substring matches, ordered by recency.
+ */
+export function matchRecentNames(txs, query, limit = 8) {
+  const q = String(query || '')
+    .trim()
+    .toLowerCase();
+  if (!q) return [];
+  const prefix = [];
+  const contains = [];
+  for (const [name, tx] of recentNames(txs, 500)) {
+    const lower = name.toLowerCase();
+    if (lower.startsWith(q)) prefix.push({name, tx});
+    else if (lower.includes(q)) contains.push({name, tx});
+  }
+  return [...prefix, ...contains].slice(0, limit);
+}
+
 /* ------------------------------------------------------------------ CSV column guess */
 const GUESS = {
   date: /날짜|일자|거래일|이용일|승인일|date/i,
@@ -262,7 +281,6 @@ function quickAdd(ctx) {
       action:
         '<button type="button" class="btn btn--primary" data-act="goto" data-tab="accounts">계좌 추가하기</button>',
     })}</section>`;
-  const names = [...recentNames(ctx.txs).keys()];
   const lastAccount = ui.lastAccount && ctx.acc(ui.lastAccount) ? ui.lastAccount : accs[0].id;
   const kindRadios = ['expense', 'income', 'transfer']
     .map(
@@ -276,7 +294,13 @@ function quickAdd(ctx) {
       <fieldset class="lg-seg lg-seg-kind"><legend class="sr-only">유형</legend>${kindRadios}</fieldset>
       <div class="lg-field lg-f-date"><label for="lg-q-date">날짜</label><input id="lg-q-date" name="date" type="date" value="${esc(ui.lastDate || today)}" required></div>
       <div class="lg-field lg-f-amount"><label for="lg-q-amount">금액</label><input id="lg-q-amount" name="amount" inputmode="decimal" autocomplete="off" placeholder="12000+3500" required aria-describedby="lg-q-amount-hint" data-input="tx-amount-preview"><span class="lg-hint lg-num" id="lg-q-amount-hint" data-amount-preview>사칙연산 가능</span></div>
-      <div class="lg-field lg-f-name"><label for="lg-q-name">거래명</label><input id="lg-q-name" name="name" maxlength="200" autocomplete="off" list="lg-q-names" placeholder="예: 점심, 월급" data-change="tx-name-pick"><datalist id="lg-q-names">${names.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist></div>
+      <div class="lg-field lg-f-name">
+        <label for="lg-q-name">거래명</label>
+        <div class="lg-name-combo">
+          <input id="lg-q-name" name="name" maxlength="200" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lg-q-suggest" placeholder="예: 점심, 월급" data-input="tx-name-input" data-change="tx-name-pick">
+          <ul id="lg-q-suggest" class="lg-name-suggest" role="listbox" aria-label="최근 거래명 추천" data-name-suggest hidden></ul>
+        </div>
+      </div>
       <div class="lg-field lg-f-account"><label for="lg-q-account">${kind === 'transfer' ? '보내는 계좌' : '계좌'}</label><select id="lg-q-account" name="accountId">${accountOptions(esc, book, lastAccount)}</select></div>
       ${
         kind === 'transfer'
@@ -801,7 +825,47 @@ export default {
           ? '= ' + ctx.won(v)
           : '계산할 수 없는 식';
     },
+    'tx-name-input': (ctx, el) => {
+      const box = el.closest('.lg-name-combo')?.querySelector('[data-name-suggest]');
+      if (!box) return;
+      const hits = matchRecentNames(ctx.txs, el.value, 8);
+      if (!hits.length) {
+        box.innerHTML = '';
+        box.hidden = true;
+        el.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      box.innerHTML = hits
+        .map(({name, tx}) => {
+          const cat = tx.categoryId ? ctx.catName(tx.categoryId) : '';
+          const meta = [cat, ctx.won(tx.amount)].filter(Boolean).join(' · ');
+          return `<li role="option"><button type="button" class="lg-name-opt" data-act="tx-name-choose" data-name="${ctx.esc(name)}"><span class="lg-name-opt-title">${ctx.esc(name)}</span><span class="lg-name-opt-meta lg-num">${ctx.esc(meta)}</span></button></li>`;
+        })
+        .join('');
+      box.hidden = false;
+      el.setAttribute('aria-expanded', 'true');
+    },
+    'tx-name-choose': (ctx, el) => {
+      const combo = el.closest('.lg-name-combo');
+      const input = combo?.querySelector('input[name="name"]');
+      const box = combo?.querySelector('[data-name-suggest]');
+      if (!input) return;
+      input.value = el.dataset.name || '';
+      if (box) {
+        box.innerHTML = '';
+        box.hidden = true;
+      }
+      input.setAttribute('aria-expanded', 'false');
+      input.dispatchEvent(new Event('change', {bubbles: true}));
+      input.focus();
+    },
     'tx-name-pick': (ctx, el) => {
+      const box = el.closest('.lg-name-combo')?.querySelector('[data-name-suggest]');
+      if (box) {
+        box.innerHTML = '';
+        box.hidden = true;
+        el.setAttribute('aria-expanded', 'false');
+      }
       const form = el.form;
       const name = el.value.trim();
       const hint = form.querySelector('[data-cat-hint]');

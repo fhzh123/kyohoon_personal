@@ -2314,3 +2314,329 @@ html[data-theme='dark'] .lg-toast.is-error {
   background: var(--k-sunk);
   color: var(--k-graphite);
 }
+
+/* ---------------------------------------------------------------- overview top 2-col */
+.lg-overview-top {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+.lg-overview-top > .lg-card {
+  align-content: start;
+}
+@media (max-width: 960px) {
+  .lg-overview-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------- transaction name autocomplete */
+.lg-name-combo {
+  position: relative;
+}
+.lg-name-combo > input {
+  width: 100%;
+}
+.lg-name-suggest {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--k-line);
+  border-radius: 12px;
+  background: var(--k-sheet);
+  box-shadow: 0 12px 28px rgb(10 20 40 / 0.16);
+}
+.lg-name-suggest[hidden] {
+  display: none;
+}
+.lg-name-opt {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--k-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.lg-name-opt:hover,
+.lg-name-opt:focus-visible {
+  background: color-mix(in srgb, var(--k-cobalt) 10%, transparent);
+}
+.lg-name-opt-title {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lg-name-opt-meta {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--k-graphite);
+}
+
+/* ---------------------------------------------------------------- ledger calendar tab */
+.lg-txcal {
+  display: grid;
+  gap: 16px;
+}
+.lg-txcal-month {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  min-width: 6.5em;
+  text-align: center;
+}
+.lg-txcal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+.lg-txcal-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--k-sunk);
+}
+.lg-txcal-sum-cell {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  text-align: center;
+}
+.lg-txcal-sum-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--k-graphite);
+}
+.lg-txcal-budget-pct {
+  font-weight: 500;
+}
+.lg-txcal-sum-val {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.lg-txcal-sum-val .lg-num {
+  text-align: center;
+}
+.lg-txcal-head,
+.lg-txcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.lg-txcal-head {
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--lg-hair);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--k-graphite);
+  text-align: center;
+}
+.lg-txcal-head .is-sun,
+.lg-txcal-cell.is-sun .lg-txcal-day-num {
+  color: var(--lg-out);
+}
+.lg-txcal-head .is-sat,
+.lg-txcal-cell.is-sat .lg-txcal-day-num {
+  color: var(--k-cobalt-text);
+}
+.lg-txcal-grid {
+  gap: 2px;
+}
+.lg-txcal-cell {
+  min-width: 0;
+  border-bottom: 1px solid var(--lg-hair);
+}
+.lg-txcal-cell.is-pad {
+  border-bottom-color: transparent;
+}
+.lg-txcal-day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 74px;
+  padding: 6px 2px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--k-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.lg-txcal-day-btn:hover {
+  background: color-mix(in srgb, var(--k-ink) 5%, transparent);
+}
+.lg-txcal-day-num {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.lg-txcal-cell.is-today .lg-txcal-day-num {
+  box-shadow: inset 0 0 0 1.5px var(--k-cobalt);
+}
+.lg-txcal-cell.is-selected .lg-txcal-day-num {
+  background: var(--k-ink);
+  color: var(--k-sheet) !important;
+  box-shadow: none;
+}
+.lg-txcal-paydot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--lg-in);
+}
+.lg-txcal-day-sums {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  text-align: center;
+  font-size: 0.6875rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.lg-txcal-in,
+.lg-txcal-out {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lg-txcal-in {
+  color: var(--lg-in);
+  font-weight: 600;
+}
+.lg-txcal-out {
+  color: var(--k-graphite);
+}
+.lg-txcal-detail-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lg-txcal-detail-sum {
+  display: inline-flex;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.lg-txcal-list {
+  display: grid;
+}
+.lg-txcal-item {
+  border-top: 1px solid var(--lg-hair);
+}
+.lg-txcal-item:first-child {
+  border-top: 0;
+}
+.lg-txcal-item.is-excluded {
+  opacity: 0.55;
+}
+.lg-txcal-item-btn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  width: 100%;
+  padding: 10px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lg-txcal-item-btn:hover {
+  background: color-mix(in srgb, var(--k-ink) 4%, transparent);
+}
+.lg-txcal-item-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex: none;
+}
+.lg-txcal-item-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.lg-txcal-item-main strong {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lg-txcal-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.75rem;
+  color: var(--k-graphite);
+}
+.lg-txcal-item-cat {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--k-sunk);
+  color: var(--k-ink);
+  font-weight: 500;
+}
+.lg-txcal-item-tag {
+  color: var(--k-cobalt-text);
+  font-weight: 500;
+}
+.lg-txcal-item-amt {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+@media (max-width: 960px) {
+  .lg-txcal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .lg-txcal-summary {
+    gap: 8px;
+    padding: 10px;
+  }
+  .lg-txcal-sum-val {
+    font-size: 0.8125rem;
+  }
+  .lg-txcal-day-btn {
+    min-height: 60px;
+    padding: 4px 1px 6px;
+  }
+  .lg-txcal-day-sums {
+    font-size: 0.625rem;
+  }
+}
