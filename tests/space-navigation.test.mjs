@@ -369,6 +369,41 @@ test('home shortcuts offer the same tools signed in or not; locked ones lead to 
     assert.ok(offeredHrefs.has(href), 'home shortcuts include ' + href);
   }
 });
+test('home shortcuts preserve custom user order and 이어쓰기 resumes the last visited feature in this browser', async () => {
+  const owner = {role: 'editor', mode: 'supabase', isOwner: true};
+  const w = new JSDOM(
+    homePage({authenticated: true, markdownAllowed: true, manageHome: true, access: owner}),
+    {
+      url: 'https://fixture.invalid/',
+      runScripts: 'outside-only',
+    },
+  ).window;
+  w.localStorage.setItem(
+    'kyohoon-home-shortcuts-full',
+    JSON.stringify(['ledger', 'travel', 'today']),
+  );
+  w.localStorage.setItem(
+    'kyohoon-last-feature',
+    JSON.stringify({
+      href: '/personal/ledger',
+      title: '가계부',
+      detail: 'Personal',
+      visitedAt: Date.UTC(2026, 11, 12, 0, 15),
+    }),
+  );
+  w.fetch = async () => Response.json({});
+  w.eval(await source('public/home.js'));
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual(
+    [...w.document.querySelectorAll('[data-desk-tools] > li')].map(li => li.dataset.tool),
+    ['ledger', 'travel', 'today'],
+  );
+  const recentLink = w.document.querySelector('[data-desk-recent] a');
+  assert.equal(recentLink.getAttribute('href'), '/personal/ledger');
+  assert.equal(recentLink.querySelector('strong').textContent, '가계부');
+  assert.match(recentLink.querySelector('small').textContent, /Personal · .*방문/);
+  w.close();
+});
 test("Paper's dropdown opens its views by hash, named and ordered as its landing cards", async () => {
   const owner = {role: 'editor', mode: 'supabase', isOwner: true};
   const d = new JSDOM(paperPage(owner)).window.document;

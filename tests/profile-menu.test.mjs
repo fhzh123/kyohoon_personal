@@ -97,7 +97,7 @@ test('other members get a silhouette, their nickname or email name, and their gr
   );
 });
 
-test('ehfrhfo75@naver.com gets its dedicated face portrait avatar', () => {
+test('ehfrhfo75@naver.com gets its dedicated face portrait avatar, nickname and home mascot', () => {
   const member = {mode: 'supabase', role: 'reader', email: 'ehfrhfo75@naver.com'};
   const d = card(profileMenu(member));
   assert.equal(
@@ -109,11 +109,24 @@ test('ehfrhfo75@naver.com gets its dedicated face portrait avatar', () => {
     '/profile/ehfrhfo75.webp',
   );
   assert.equal(d.querySelector('.profile-card-avatar.is-silhouette'), null);
+  assert.equal(d.querySelector('.profile-card-name').textContent, '뚀닝❤️');
   assert.equal(
     profileOf({...member, email: 'EHFRHFO75@NAVER.COM'}).photo,
     '/profile/ehfrhfo75.webp',
   );
+  assert.equal(profileOf({...member, email: 'EHFRHFO75@NAVER.COM'}).nickname, '뚀닝❤️');
   assert.ok(existsSync(new URL('../public/profile/ehfrhfo75.webp', import.meta.url)));
+  assert.ok(existsSync(new URL('../public/mascot/ddyonning.webp', import.meta.url)));
+  const wifeHome = card(homePage({authenticated: true, access: member}));
+  assert.equal(
+    wifeHome.querySelector('[data-default-pose]').getAttribute('src'),
+    '/mascot/ddyonning.webp',
+  );
+  const ownerHome = card(homePage({authenticated: true, manageHome: true, access: owner}));
+  assert.equal(
+    ownerHome.querySelector('[data-default-pose]').getAttribute('src'),
+    '/mascot/original.webp',
+  );
 });
 
 test('signed-in headers put the profile button between settings and log out; visitors see none', () => {

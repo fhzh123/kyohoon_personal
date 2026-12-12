@@ -99,16 +99,63 @@
   if (edit && dialog) {
     const list = document.querySelector('[data-desk-tools]');
     const options = Array.from(document.querySelector('[data-desk-options]').content.children);
+    const optionById = new Map(options.map(tool => [tool.dataset.tool, tool]));
     const choices = Array.from(dialog.querySelectorAll('input[name="tool"]'));
+    const titleById = new Map(
+      choices.map(choice => [
+        choice.value,
+        choice.closest('label')?.querySelector('span')?.textContent || choice.value,
+      ]),
+    );
+    const orderWrap = dialog.querySelector('[data-desk-order-wrap]');
+    const orderList = dialog.querySelector('[data-desk-order]');
     const error = dialog.querySelector('.desk-dialog-error');
     const MAX_SHORTCUTS = 5;
     const shortcutsKey = 'kyohoon-home-shortcuts-' + list.dataset.deskProfile;
+    let draftOrder = [];
 
     function showTools(ids) {
-      const tools = options.filter(tool => ids.includes(tool.dataset.tool));
+      const tools = ids.map(id => optionById.get(id)).filter(Boolean);
       if (tools.length > 0 && tools.length <= MAX_SHORTCUTS) {
         list.replaceChildren(...tools.map(tool => tool.cloneNode(true)));
       }
+    }
+
+    function renderOrder() {
+      if (!orderWrap || !orderList) return;
+      orderWrap.hidden = draftOrder.length === 0;
+      orderList.replaceChildren(
+        ...draftOrder.map((id, index) => {
+          const item = document.createElement('li');
+          item.className = 'desk-order-item';
+          item.dataset.toolId = id;
+          const rank = document.createElement('span');
+          rank.className = 'desk-order-rank';
+          rank.textContent = String(index + 1);
+          const name = document.createElement('span');
+          name.className = 'desk-order-name';
+          name.textContent = titleById.get(id) || id;
+          const actions = document.createElement('span');
+          actions.className = 'desk-order-moves';
+          const up = document.createElement('button');
+          up.type = 'button';
+          up.className = 'desk-order-move';
+          up.dataset.move = 'up';
+          up.setAttribute('aria-label', (titleById.get(id) || id) + ' 위로 이동');
+          up.textContent = '↑';
+          up.disabled = index === 0;
+          const down = document.createElement('button');
+          down.type = 'button';
+          down.className = 'desk-order-move';
+          down.dataset.move = 'down';
+          down.setAttribute('aria-label', (titleById.get(id) || id) + ' 아래로 이동');
+          down.textContent = '↓';
+          down.disabled = index === draftOrder.length - 1;
+          actions.append(up, down);
+          item.append(rank, name, actions);
+          return item;
+        }),
+      );
     }
 
     try {
@@ -120,18 +167,40 @@
       edit.hidden = false;
       edit.addEventListener('click', () => {
         const visible = Array.from(list.children, tool => tool.dataset.tool);
+        draftOrder = visible.filter(id => optionById.has(id));
         choices.forEach(choice => {
-          choice.checked = visible.includes(choice.value);
+          choice.checked = draftOrder.includes(choice.value);
         });
+        renderOrder();
         error.textContent = '';
         dialog.showModal();
       });
-      dialog.addEventListener('change', () => {
+      dialog.addEventListener('change', event => {
+        const input = event.target;
+        if (input?.matches?.('input[name="tool"]')) {
+          if (input.checked) {
+            if (!draftOrder.includes(input.value)) draftOrder.push(input.value);
+          } else {
+            draftOrder = draftOrder.filter(id => id !== input.value);
+          }
+          renderOrder();
+        }
         error.textContent = '';
+      });
+      orderList?.addEventListener('click', event => {
+        const button = event.target.closest?.('.desk-order-move');
+        if (!button) return;
+        const item = button.closest('[data-tool-id]');
+        const index = draftOrder.indexOf(item?.dataset.toolId);
+        if (index < 0) return;
+        const target = button.dataset.move === 'up' ? index - 1 : index + 1;
+        if (target < 0 || target >= draftOrder.length) return;
+        [draftOrder[index], draftOrder[target]] = [draftOrder[target], draftOrder[index]];
+        renderOrder();
       });
       dialog.querySelector('form').addEventListener('submit', event => {
         if (event.submitter?.value === 'cancel') return;
-        const selected = choices.filter(choice => choice.checked).map(choice => choice.value);
+        const selected = draftOrder.filter(id => optionById.has(id));
         event.preventDefault();
         if (selected.length < 1 || selected.length > MAX_SHORTCUTS) {
           error.textContent = '도구를 1개에서 ' + MAX_SHORTCUTS + '개까지 선택해 주세요.';
@@ -152,33 +221,57 @@
   const recent = document.querySelector('[data-desk-recent]');
   if (recent) {
     const link = recent.querySelector('a');
-    fetch('/api/paper/recent', {cache: 'no-store'})
-      .then(response => (response.ok ? response.json() : null))
-      .then(result => {
-        const project = result?.project;
-        if (
-          !project ||
-          !['review', 'rebuttal'].includes(project.type) ||
-          !/^[0-9a-f-]{36}$/i.test(project.id) ||
-          !project.title
-        )
-          return;
-        const updated = new Date(project.updated_at);
-        const format = new Intl.DateTimeFormat('ko-KR', {
-          timeZone: 'Asia/Seoul',
-          month: 'long',
-          day: 'numeric',
-          hour: 'numeric',
-          minute: 'numeric',
-        });
-        const label = project.type === 'review' ? '논문 리뷰' : '논문 리뷰탈';
-        link.href = '/paper#' + project.type + '/' + project.id;
-        link.querySelector('strong').textContent = project.title;
-        link.querySelector('small').textContent = Number.isNaN(updated.valueOf())
-          ? label
-          : label + ' · ' + format.format(updated) + ' 저장';
-      })
-      .catch(() => {});
+    const timeFormat = new Intl.DateTimeFormat('ko-KR', {
+      timeZone: 'Asia/Seoul',
+      month: 'long',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: 'numeric',
+    });
+    let showedLocal = false;
+    try {
+      const raw = localStorage.getItem('kyohoon-last-feature');
+      const last = raw ? JSON.parse(raw) : null;
+      if (
+        last &&
+        typeof last.href === 'string' &&
+        /^\/(?!\/)[^\s\\<>"]*$/.test(last.href) &&
+        typeof last.title === 'string' &&
+        last.title.trim()
+      ) {
+        const visited = new Date(last.visitedAt);
+        const detail =
+          typeof last.detail === 'string' && last.detail.trim() ? last.detail.trim() : '최근 방문';
+        link.href = last.href;
+        link.querySelector('strong').textContent = last.title.trim();
+        link.querySelector('small').textContent = Number.isNaN(visited.valueOf())
+          ? detail
+          : detail + ' · ' + timeFormat.format(visited) + ' 방문';
+        showedLocal = true;
+      }
+    } catch {}
+    if (!showedLocal) {
+      fetch('/api/paper/recent', {cache: 'no-store'})
+        .then(response => (response.ok ? response.json() : null))
+        .then(result => {
+          const project = result?.project;
+          if (
+            !project ||
+            !['review', 'rebuttal'].includes(project.type) ||
+            !/^[0-9a-f-]{36}$/i.test(project.id) ||
+            !project.title
+          )
+            return;
+          const updated = new Date(project.updated_at);
+          const label = project.type === 'review' ? '논문 리뷰' : '논문 리뷰탈';
+          link.href = '/paper#' + project.type + '/' + project.id;
+          link.querySelector('strong').textContent = project.title;
+          link.querySelector('small').textContent = Number.isNaN(updated.valueOf())
+            ? label
+            : label + ' · ' + timeFormat.format(updated) + ' 저장';
+        })
+        .catch(() => {});
+    }
   }
 
   const stage = document.querySelector('[data-home-stage]');

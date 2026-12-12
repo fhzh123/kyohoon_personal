@@ -8,6 +8,9 @@ const OWNER_NAME = '진교훈';
 const MEMBER_PHOTOS = {
   'ehfrhfo75@naver.com': '/profile/ehfrhfo75.webp',
 };
+const MEMBER_NAMES = {
+  'ehfrhfo75@naver.com': '뚀닝❤️',
+};
 
 const GRADES = [
   {id: 'owner', label: 'Owner'},
@@ -36,8 +39,10 @@ export function profileOf(access) {
   const grade = memberGrade(access);
   if (!grade) return null;
   const email = access.mode === 'local' ? 'localhost' : String(access.email || '');
-  const fallback = grade === 'owner' ? OWNER_NAME : email.split('@')[0] || '회원';
-  const photo = grade === 'owner' ? OWNER_PHOTO : MEMBER_PHOTOS[email.trim().toLowerCase()] || '';
+  const normalizedEmail = email.trim().toLowerCase();
+  const fallback =
+    grade === 'owner' ? OWNER_NAME : MEMBER_NAMES[normalizedEmail] || email.split('@')[0] || '회원';
+  const photo = grade === 'owner' ? OWNER_PHOTO : MEMBER_PHOTOS[normalizedEmail] || '';
   return {
     grade,
     email,

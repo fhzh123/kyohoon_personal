@@ -48,6 +48,9 @@ const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!docty
 </head><body data-surface="${surface}"${surface === 'demos' ? ' data-work-shell' : ''}><div class="ambient-sky" aria-hidden="true"></div><a class="skip-link" href="#main">본문으로 건너뛰기</a>${body}</body></html>`;
 
 const MAX_HOME_SHORTCUTS = 5;
+const MEMBER_MASCOTS = {
+  'ehfrhfo75@naver.com': '/mascot/ddyonning.webp',
+};
 
 const HOME_TOOLS = [
   {
@@ -259,6 +262,12 @@ export const homePage = ({
   // grade; a locked tool asks for a sign-in when opened. Only the company reader account,
   // narrowed to Selectstar, does not get the Paper and owner tools.
   const tools = HOME_TOOLS.filter(tool => !selectstarOnly || (!tool.fullAccess && !tool.owner));
+  const homeMascot =
+    MEMBER_MASCOTS[
+      String(access?.email || '')
+        .trim()
+        .toLowerCase()
+    ] || '/mascot/original.webp';
   return shell(
     '진교훈',
     `
@@ -288,7 +297,7 @@ export const homePage = ({
         <p class="desk-forecast" data-desk-forecast hidden></p>
         <div class="desk-horizon" aria-hidden="true"></div><div class="desk-plinth" aria-hidden="true"></div>
         <button class="desk-mascot" type="button" aria-label="마스코트 콕 찌르기" data-desk-poke disabled>
-          <img class="home-pose" src="/mascot/original.webp" width="512" height="512" alt="" fetchpriority="high" data-default-pose>
+          <img class="home-pose" src="${homeMascot}" width="512" height="512" alt="" fetchpriority="high" data-default-pose>
           <span class="desk-poke-feedback" aria-hidden="true" hidden>콕!</span>
         </button>
         <span class="desk-announce" role="status" data-desk-announce></span>
@@ -305,7 +314,11 @@ export const homePage = ({
       ? `<dialog class="desk-dialog" data-desk-dialog aria-labelledby="desk-dialog-heading">
     <form method="dialog">
       <h2 id="desk-dialog-heading">바로가기 편집</h2>
-      <p id="desk-dialog-help">자주 쓰는 도구를 최대 ${MAX_HOME_SHORTCUTS}개 골라주세요.</p>
+      <p id="desk-dialog-help">자주 쓰는 도구를 최대 ${MAX_HOME_SHORTCUTS}개 고르고 순서를 정해 주세요.</p>
+      <div class="desk-order-wrap" data-desk-order-wrap hidden>
+        <p class="desk-order-label">표시 순서</p>
+        <ol class="desk-order-list" data-desk-order aria-label="선택한 바로가기 순서"></ol>
+      </div>
       <fieldset aria-label="도구 선택" aria-describedby="desk-dialog-help">${tools.map(tool => `<label><input type="checkbox" name="tool" value="${tool.id}"><span>${tool.title}</span><small>${tool.detail}</small></label>`).join('')}</fieldset>
       <p class="desk-dialog-error" role="status"></p>
       <div class="desk-dialog-actions"><button value="cancel" formnovalidate>취소</button><button value="save">저장</button></div>
@@ -623,28 +636,32 @@ export function accessDeniedPage({
   ledger = false,
   council = false,
   automations = false,
+  expenses = false,
   selectstarOnly = false,
   access = null,
 } = {}) {
-  const description = council
-    ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
-    : automations
-      ? '자동화 실행 기록은 사이트 소유자만 열 수 있습니다.'
-      : ledger
-        ? '가계부는 사이트 소유자만 열 수 있습니다.'
-        : today
-          ? 'Today는 사이트 소유자만 열 수 있습니다.'
-          : calendar
-            ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
-            : markdown
-              ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
-              : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
-  const back = selectstarOnly ? '/work' : markdown || ledger ? '/personal' : '/';
-  const backLabel = selectstarOnly
-    ? 'Selectstar로 돌아가기'
-    : markdown || ledger
-      ? 'Personal로 돌아가기'
-      : '홈으로 돌아가기';
+  const description = expenses
+    ? '품의 사용내역은 열람 권한이 있는 계정만 열 수 있습니다.'
+    : council
+      ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
+      : automations
+        ? '자동화 실행 기록은 사이트 소유자만 열 수 있습니다.'
+        : ledger
+          ? '가계부는 사이트 소유자만 열 수 있습니다.'
+          : today
+            ? 'Today는 사이트 소유자만 열 수 있습니다.'
+            : calendar
+              ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
+              : markdown
+                ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
+                : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
+  const back = selectstarOnly || expenses ? '/work' : markdown || ledger ? '/personal' : '/';
+  const backLabel =
+    selectstarOnly || expenses
+      ? 'Selectstar로 돌아가기'
+      : markdown || ledger
+        ? 'Personal로 돌아가기'
+        : '홈으로 돌아가기';
   return shell(
     '접근 권한 없음',
     `

@@ -1,8 +1,8 @@
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {withWorkSiteBar} from '../../views/pages.mjs';
-import {canEditWork} from '../policy.mjs';
+import {withWorkSiteBar, accessDeniedPage} from '../../views/pages.mjs';
+import {canEditWork, canViewExpenses} from '../policy.mjs';
 
 export function expenseRoutes({authorize, authFetch, bearer, send, body, serveFile, rootDir}) {
   let writes = Promise.resolve();
@@ -56,6 +56,22 @@ export function expenseRoutes({authorize, authFetch, bearer, send, body, serveFi
           Location: '/login?next=' + encodeURIComponent(pathname + url.search),
         });
       else send(res, 401, {error: '허용된 사용자로 로그인해 주세요.'});
+      return true;
+    }
+    if (!canViewExpenses(access)) {
+      if (
+        ['GET', 'HEAD'].includes(req.method) &&
+        ['/work/expenses', '/work/expenses/', '/work/expenses/index.html'].includes(pathname)
+      ) {
+        send(
+          res,
+          403,
+          req.method === 'HEAD' ? '' : accessDeniedPage({expenses: true, access}),
+          'text/html; charset=utf-8',
+        );
+      } else {
+        send(res, 403, {error: '품의 사용내역은 열람 권한이 있는 계정만 볼 수 있습니다.'});
+      }
       return true;
     }
     try {

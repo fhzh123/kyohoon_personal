@@ -125,6 +125,15 @@ test('Selectstar company members use the Work pages and private assets in read-o
     'editor',
   );
   assert.equal(JSON.parse((await request('/api/card-ledger', 'owner')).text).role, 'editor');
+  // Reader accounts cannot open 품의 사용내역 page or API.
+  for (const path of ['/work/expenses', '/work/expenses/', '/work/expenses/index.html']) {
+    const denied = await request(path, 'reader');
+    assert.equal(denied.status, 403, 'reader ' + path);
+    assert.match(denied.text, /이 페이지를 열 수 없어요/);
+  }
+  assert.equal((await request('/api/card-ledger', 'reader')).status, 403);
+  assert.equal((await request('/work/expenses/', 'company')).status, 200);
+  assert.equal((await request('/work/expenses/', 'editor')).status, 200);
   for (const path of ['/work/demos/sources.json', '/private/work/example.pdf']) {
     assert.equal((await request(path, 'company')).status, 404, path);
   }
