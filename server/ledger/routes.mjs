@@ -10,6 +10,7 @@ import {isMonth} from '../../public/ledger/ledger-core.js';
 import {demoLedger} from './seed.mjs';
 import {tripSpending} from './links.mjs';
 import {supabaseStore, localStore} from './store.mjs';
+import {fetchQuotes} from './quotes.mjs';
 import {
   RECEIPT_BUCKET,
   RECEIPT_TYPES,
@@ -276,6 +277,15 @@ export function ledgerRoutes({
           today: today(),
           llm,
         });
+        return true;
+      }
+
+      if (p === '/api/ledger/quotes') {
+        only('POST');
+        const input = await readJson(req, 64_000);
+        const symbols = Array.isArray(input.symbols) ? input.symbols : [];
+        const result = await fetchQuotes(symbols, {fetcher, now});
+        send(res, 200, result);
         return true;
       }
 

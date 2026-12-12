@@ -1293,6 +1293,22 @@ html[data-theme='dark'] .lg-danger-fill {
   min-height: 34px !important;
   text-align: right;
 }
+.lg-price-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lg-invest-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.lg-invest-actions .btn {
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: 0.8125rem;
+}
 
 /* ---------------------------------------------------------------- accounts */
 /* One figure leads (net worth), then two sheets: what you own and what you owe. Inside a sheet

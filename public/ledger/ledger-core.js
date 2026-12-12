@@ -725,20 +725,37 @@ function buildPositions(txs, asOf) {
     const symbol = String(tx.trade.symbol).trim().toUpperCase();
     const key = `${tx.accountId}\u0000${symbol}`;
     if (!positions.has(key)) {
-      positions.set(key, {accountId: tx.accountId, symbol, lots: [], realized: 0, dividends: 0});
+      positions.set(key, {
+        accountId: tx.accountId,
+        symbol,
+        lots: [],
+        realized: 0,
+        dividends: 0,
+        currency: 'KRW',
+        lastFxRate: 1,
+        nativeCostSum: 0,
+        nativeQtySum: 0,
+      });
     }
     const position = positions.get(key);
     const quantity = num(tx.trade.quantity);
     const price = num(tx.trade.price);
     const fee = num(tx.trade.fee);
+    const currency = tx.trade.currency === 'USD' ? 'USD' : 'KRW';
+    if (currency === 'USD') {
+      position.currency = 'USD';
+      if (num(tx.trade.fxRate) > 0) position.lastFxRate = num(tx.trade.fxRate);
+    }
     if (tx.trade.side === 'dividend') {
       position.dividends += won(tx.amount);
       continue;
     }
     if (quantity <= 0) continue;
     if (tx.trade.side === 'buy') {
-      const total = won(tx.amount) || quantity * price + fee;
-      position.lots.push({quantity, cost: total / quantity});
+      const fx = currency === 'USD' ? num(tx.trade.fxRate) || position.lastFxRate || 1 : 1;
+      const total = won(tx.amount) || (quantity * price + fee) * fx;
+      const nativeTotal = quantity * price + fee;
+      position.lots.push({quantity, cost: total / quantity, nativeCost: nativeTotal / quantity});
     } else if (tx.trade.side === 'sell') {
       let left = quantity;
       let cost = 0;
@@ -750,20 +767,52 @@ function buildPositions(txs, asOf) {
         left -= used;
         if (lot.quantity <= 1e-12) position.lots.shift();
       }
-      const proceeds = won(tx.amount) || quantity * price - fee;
+      const fx = currency === 'USD' ? num(tx.trade.fxRate) || position.lastFxRate || 1 : 1;
+      const proceeds = won(tx.amount) || (quantity * price - fee) * fx;
       position.realized += (proceeds * (quantity - left)) / quantity - cost;
     }
   }
   for (const position of positions.values()) {
     position.quantity = position.lots.reduce((sum, lot) => sum + lot.quantity, 0);
     position.costBasis = position.lots.reduce((sum, lot) => sum + lot.quantity * lot.cost, 0);
+    position.nativeCostBasis = position.lots.reduce(
+      (sum, lot) => sum + lot.quantity * (lot.nativeCost ?? lot.cost),
+      0,
+    );
   }
   return positions;
 }
 
-const positionPrice = (book, position) =>
-  num(book?.prices?.[position.symbol]?.price) ||
-  (position.quantity > 0 ? position.costBasis / position.quantity : 0);
+function positionPricing(book, position) {
+  const entry = book?.prices?.[position.symbol];
+  const currency = entry?.currency === 'USD' || position.currency === 'USD' ? 'USD' : 'KRW';
+  const fxRate = currency === 'USD' ? num(book?.fx?.USDKRW) || position.lastFxRate || 1400 : 1;
+  const entryPrice = num(entry?.price);
+  if (entryPrice > 0) {
+    const entryFx = entry?.currency === 'USD' ? fxRate : 1;
+    return {
+      currency,
+      fxRate,
+      nativePrice:
+        entry?.currency === 'USD'
+          ? entryPrice
+          : currency === 'USD'
+            ? entryPrice / fxRate
+            : entryPrice,
+      krwPrice: entryPrice * entryFx,
+    };
+  }
+  const avgKrw = position.quantity > 0 ? position.costBasis / position.quantity : 0;
+  const avgNative = position.quantity > 0 ? position.nativeCostBasis / position.quantity : 0;
+  return {
+    currency,
+    fxRate,
+    nativePrice: currency === 'USD' ? avgNative : avgKrw,
+    krwPrice: avgKrw,
+  };
+}
+
+const positionPrice = (book, position) => positionPricing(book, position).krwPrice;
 
 /** asOf 기준 보유 종목 평가액 합 (시세는 현재 prices, 없으면 평균 단가). */
 function positionsValue(book, txs, asOf) {
@@ -777,7 +826,7 @@ function positionsValue(book, txs, asOf) {
 /**
  * 보유 종목 (FIFO 원가). 매수 원가 = 매수 amount(수량×가격+수수료). 시세가 없으면 평균 단가로 평가.
  * 반환: {items: [{accountId, symbol, quantity, avgCost, costBasis, price, value, pnl, roi, weight,
- *                 realized, dividends}], total: {costBasis, value, pnl, roi, realized, dividends}}
+ *                 realized, dividends, currency, fxRate, nativeAvgCost, nativePrice}], total: ...}
  */
 export function holdings(book, txs) {
   const items = [];
@@ -789,15 +838,23 @@ export function holdings(book, txs) {
     const quantity = position.quantity;
     if (quantity <= 1e-9) continue;
     const costBasis = Math.round(position.costBasis);
-    const price = positionPrice(book, position);
-    const value = Math.round(quantity * price);
+    const pricing = positionPricing(book, position);
+    const value = Math.round(quantity * pricing.krwPrice);
+    const nativeAvg =
+      pricing.currency === 'USD'
+        ? Math.round((position.nativeCostBasis / quantity) * 100) / 100
+        : Math.round(costBasis / quantity);
     items.push({
       accountId: position.accountId,
       symbol: position.symbol,
+      currency: pricing.currency,
+      fxRate: pricing.fxRate,
       quantity: Math.round(quantity * 1e8) / 1e8,
       avgCost: Math.round(costBasis / quantity),
+      nativeAvgCost: nativeAvg,
       costBasis,
-      price: Math.round(price * 100) / 100,
+      price: Math.round(pricing.krwPrice * 100) / 100,
+      nativePrice: Math.round(pricing.nativePrice * 100) / 100,
       value,
       pnl: value - costBasis,
       roi: costBasis > 0 ? round1(((value - costBasis) / costBasis) * 100) : 0,
