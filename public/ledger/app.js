@@ -266,6 +266,10 @@ export function mountLedger(
         ?.setAttribute('aria-expanded', 'false');
     }
   };
+  root.addEventListener('mousedown', event => {
+    // Keep focus on the transaction name input so clicking a suggestion does not fire blur/change first.
+    if (event.target.closest?.('[data-act="tx-name-choose"]')) event.preventDefault();
+  });
   root.addEventListener('click', event => {
     const menu = event.target.closest?.('details.lg-menu');
     closeMenus(menu);
