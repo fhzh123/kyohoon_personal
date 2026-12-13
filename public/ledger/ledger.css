@@ -2640,3 +2640,10 @@ html[data-theme='dark'] .lg-toast.is-error {
     font-size: 0.625rem;
   }
 }
+.lg-card-due-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}

@@ -121,7 +121,11 @@ function accountRow(ctx, a, balance) {
     );
     if (due)
       lines.push(
-        `<span class="lg-muted">${esc(formatDay(due))} 결제 예정 <strong class="lg-num lg-ink">${ctx.won(owed)}</strong> ${st?.closeDate ? `(${esc(formatDay(st.closeDate))} 마감분)` : '(추정)'}</span>`,
+        `<span class="lg-muted lg-card-due-line"><span>${esc(formatDay(due))} 결제 예정 <strong class="lg-num lg-ink">${ctx.won(owed)}</strong> ${st?.closeDate ? `(${esc(formatDay(st.closeDate))} 마감분)` : '(추정)'}</span>${a.archived ? '' : `<button type="button" class="lg-text-btn" data-act="card-pay" data-id="${esc(a.id)}">대금 납부</button>`}</span>`,
+      );
+    else if (!a.archived && balance > 0)
+      lines.push(
+        `<span class="lg-muted lg-card-due-line"><span>미결제 잔액 <strong class="lg-num lg-ink">${ctx.won(balance)}</strong></span><button type="button" class="lg-text-btn" data-act="card-pay" data-id="${esc(a.id)}">대금 납부</button></span>`,
       );
   }
   if (a.kind === 'loan' && a.loan) {
@@ -150,6 +154,7 @@ function accountRow(ctx, a, balance) {
   const menu = [
     action('acc-txs', '거래 보기'),
     action('acc-value', '잔액 조정'),
+    a.kind === 'credit_card' && !a.archived ? action('card-pay', '카드대금 납부') : '',
     a.kind === 'loan' && a.loan
       ? action('loan-pay', '납입 기록') + action('loan-table', '상환 일정')
       : '',
@@ -411,6 +416,74 @@ export default {
       });
     },
     noop: ctx => ctx.dialog.close(),
+    'card-pay': (ctx, el) => {
+      const a = ctx.acc(el.dataset.id);
+      if (!a) return;
+      const st = ctx.calc.cardStatement(a, ctx.today);
+      const balances = ctx.calc.accountBalances(ctx.today) || {};
+      const suggested = st?.amount > 0 ? st.amount : Math.max(0, balances[a.id] || 0);
+      const lastTransfer = [...ctx.txs]
+        .filter(t => t.kind === 'transfer' && t.toAccountId === a.id)
+        .sort((x, y) => y.date.localeCompare(x.date))[0];
+      const defaultFrom =
+        lastTransfer && ctx.acc(lastTransfer.accountId) && !ctx.acc(lastTransfer.accountId).archived
+          ? lastTransfer.accountId
+          : '';
+      ctx.ui.accounts.payingCard = a.id;
+      const closeInfo = st?.closeDate
+        ? ` (${ctx.esc(formatDay(st.closeDate))} 마감 기준 예정액 ${ctx.won(st.amount)})`
+        : '';
+      ctx.dialog.open({
+        title: `${a.name} 대금 납부`,
+        form: 'card-pay-save',
+        submit: '납부 기록',
+        body: `<p class="lg-help">이번 달 결제 예정 금액을 미리 채워 두었습니다${closeInfo}. 실적 할인이나 연회비 등으로 실제 출금액이 다르면 금액을 직접 수정해 주세요. 이체로 기록되어 지출에 중복 잡히지 않습니다.</p>
+          <div class="lg-form-grid">
+            <div class="lg-field"><label for="lg-cp-date">출금일</label><input id="lg-cp-date" name="date" type="date" value="${ctx.esc(ctx.today)}" required></div>
+            <div class="lg-field"><label for="lg-cp-from">출금 계좌</label><select id="lg-cp-from" name="fromId">${accountOptions(ctx.esc, ctx.book, defaultFrom, {kinds: ['cash', 'investment', 'other_asset']})}</select></div>
+            <div class="lg-field"><label for="lg-cp-amount">납부 금액 (사칙연산 가능)</label><input id="lg-cp-amount" name="amount" inputmode="decimal" value="${ctx.esc(suggested || '')}" placeholder="예: 1200000-15000" required></div>
+            <div class="lg-field"><label for="lg-cp-memo">메모</label><input id="lg-cp-memo" name="memo" maxlength="200" placeholder="예: 실적 할인 반영, 연회비 포함" autocomplete="off"></div>
+          </div>`,
+      });
+    },
+    'card-pay-save': async (ctx, form) => {
+      const cardId = ctx.ui.accounts.payingCard;
+      const cardAcc = ctx.acc(cardId);
+      if (!cardAcc) return ctx.dialog.close();
+      const date = form.elements.date.value;
+      const fromId = form.elements.fromId.value;
+      const amount = evalAmount(form.elements.amount.value);
+      const memo = String(form.elements.memo.value || '').trim();
+      if (!isDate(date)) return ctx.dialog.error('출금일을 실제 날짜로 적어 주세요.');
+      if (!ctx.acc(fromId) || fromId === cardId)
+        return ctx.dialog.error('출금 계좌를 골라 주세요.');
+      if (!Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT)
+        return ctx.dialog.error('납부 금액을 0보다 큰 숫자로 적어 주세요.');
+      await ctx.tx.create(
+        [
+          {
+            id: uuid(),
+            date,
+            kind: 'transfer',
+            amount,
+            accountId: fromId,
+            toAccountId: cardId,
+            name: `${cardAcc.name} 대금 납부`,
+            merchant: '',
+            categoryId: null,
+            tags: [],
+            memo,
+            splits: [],
+            trade: null,
+            excluded: false,
+            locked: true,
+            source: 'manual',
+          },
+        ],
+        {message: `${cardAcc.name} 대금 납부 ${ctx.won(amount)}을 기록했습니다.`},
+      );
+      ctx.dialog.close();
+    },
     'loan-pay': (ctx, el) => {
       const a = ctx.acc(el.dataset.id);
       const s = ctx.calc.loanSchedule(a, ctx.today);
