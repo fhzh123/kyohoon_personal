@@ -19,6 +19,13 @@
     workspace = null,
     filter = 'all',
     query = '',
+    sortBy = (() => {
+      try {
+        const s = localStorage.getItem('kyohoon-paper-sort');
+        if (['recent', 'oldest', 'deadline-asc', 'deadline-desc'].includes(s)) return s;
+      } catch {}
+      return 'recent';
+    })(),
     current = null,
     reviewerId = null,
     issueId = null,
@@ -156,6 +163,25 @@
     return p;
   };
   const workspaceName = type => (type === 'rebuttal' ? '논문 리뷰탈 준비' : '논문 리뷰 준비');
+  const sortOptions = [
+    ['recent', '최근 등록순'],
+    ['oldest', '오래된 등록순'],
+    ['deadline-asc', '마감 임박순'],
+    ['deadline-desc', '마감 여유순'],
+  ];
+  const createdTime = row => row.data?.createdAt || row.updated_at || '';
+  const compareProjects = (a, b) => {
+    if (sortBy === 'oldest') return createdTime(a).localeCompare(createdTime(b));
+    if (sortBy === 'deadline-asc' || sortBy === 'deadline-desc') {
+      const da = a.data?.deadline || '';
+      const db = b.data?.deadline || '';
+      if (da && !db) return -1;
+      if (!da && db) return 1;
+      if (da && db && da !== db)
+        return sortBy === 'deadline-asc' ? da.localeCompare(db) : db.localeCompare(da);
+    }
+    return createdTime(b).localeCompare(createdTime(a));
+  };
 
   function renderLanding() {
     window.PaperDeadlines?.leave();
@@ -271,9 +297,22 @@
             '</span></button>',
         )
         .join('') +
-      '</div><input class="paper-search" id="paper-search" type="search" aria-label="논문 제목 또는 학회 검색" placeholder="제목 또는 학회 검색" value="' +
+      '</div><div class="paper-toolbar-controls"><label class="paper-sort" for="paper-sort"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 8 4-4 4 4M7 4v16M21 16l-4 4-4-4M17 20V4"/></svg><span class="sr-only">정렬 기준</span><select id="paper-sort" aria-label="정렬 기준">' +
+      sortOptions
+        .map(
+          ([k, label]) =>
+            '<option value="' +
+            k +
+            '"' +
+            (sortBy === k ? ' selected' : '') +
+            '>' +
+            label +
+            '</option>',
+        )
+        .join('') +
+      '</select></label><input class="paper-search" id="paper-search" type="search" aria-label="논문 제목 또는 학회 검색" placeholder="제목 또는 학회 검색" value="' +
       esc(query) +
-      '"></div><div class="paper-list" id="paper-list"></div>' +
+      '"></div></div><div class="paper-list" id="paper-list"></div>' +
       '<div class="paper-help"><p>' +
       esc(names[data.settings.provider]) +
       ' / ' +
@@ -294,7 +333,7 @@
           (filter === 'all' || x.data.status === filter) &&
           [x.data.title, x.data.venue].join(' ').toLowerCase().includes(query.toLowerCase()),
       )
-      .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      .sort(compareProjects);
     $('#paper-list').innerHTML = rows.length
       ? rows
           .map(row => {
@@ -443,6 +482,7 @@
         title: '',
         venue: '',
         deadline: '',
+        createdAt: new Date().toISOString(),
         status: 'planned',
         charLimit: 0,
         context: '',
@@ -1105,6 +1145,14 @@
   });
   app.addEventListener('change', e => {
     if (busy) return;
+    if (e.target.id === 'paper-sort') {
+      sortBy = e.target.value;
+      try {
+        localStorage.setItem('kyohoon-paper-sort', sortBy);
+      } catch {}
+      renderRows();
+      return;
+    }
     if (e.target.matches('[data-project-status]') && current) {
       current.data.status = e.target.value;
       const label = $('.paper-project-heading .paper-eyebrow');

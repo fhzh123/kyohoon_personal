@@ -52,7 +52,7 @@ export const DEFAULT_PERSONAL_TAGS = [
 export const MONTH_SORTS = ['calendar', 'time'];
 export const DEFAULT_CALENDAR_SETTINGS = {
   order: ['personal', 'work', 'paper'],
-  colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'},
+  colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red', ledger: 'teal'},
   personalTags: DEFAULT_PERSONAL_TAGS,
   deadlines: DEFAULT_DEADLINE_SETTINGS,
   monthSort: 'calendar',
@@ -154,6 +154,9 @@ export function validateCalendarSettings(value) {
     if (!PALETTE_KEYS.includes(colors[id])) throw fail('캘린더 색상을 확인해 주세요.');
     out[id] = colors[id];
   }
+  const ledgerColor = colors.ledger ?? DEFAULT_CALENDAR_SETTINGS.colors.ledger;
+  if (!PALETTE_KEYS.includes(ledgerColor)) throw fail('캘린더 색상을 확인해 주세요.');
+  out.ledger = ledgerColor;
   const deadlines = cleanDeadlineSettings(value.deadlines, () =>
     fail('학회 마감 연동 설정을 확인해 주세요.'),
   );

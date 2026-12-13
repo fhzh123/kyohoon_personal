@@ -10,6 +10,7 @@
     work: 'Outlook에서 읽기',
     paper: '직접 입력',
     holiday: '대한민국',
+    ledger: '청구서·카드 결제일',
   };
   const {esc} = KH;
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -141,7 +142,7 @@
 
   function render(focus) {
     root.innerHTML = `<ol class="cal-set-list" aria-label="캘린더 순서">${draft.order.map(row).join('')}</ol>
-      <ul class="cal-set-list cal-set-extra">${row('holiday', null)}</ul>
+      <ul class="cal-set-list cal-set-extra">${row('holiday', null)}${row('ledger', null)}</ul>
       ${sortSection()}
       ${tagSection()}
       ${deadlineSection()}
