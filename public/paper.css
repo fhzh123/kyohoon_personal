@@ -172,6 +172,41 @@ html[data-theme='light'] .paper-btn.danger {
   font-size: 12px;
   opacity: 0.65;
 }
+.paper-toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.paper-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface, transparent);
+  color: var(--muted);
+  min-height: 40px;
+}
+.paper-sort:focus-within {
+  border-color: var(--accent, var(--k-cobalt));
+}
+.paper-sort select {
+  border: 0 !important;
+  background: transparent !important;
+  color: var(--ink) !important;
+  padding: 8px 4px 8px 0 !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  width: auto !important;
+  min-width: 0;
+  cursor: pointer;
+}
+.paper-sort select:focus {
+  outline: none;
+  box-shadow: none;
+}
 .paper-search {
   width: 220px !important;
   padding: 10px 14px !important;
@@ -745,8 +780,18 @@ html[data-theme='light'] .paper-btn.danger {
   .paper-toolbar {
     gap: 16px;
   }
+  .paper-toolbar-controls {
+    width: 100%;
+  }
+  .paper-sort {
+    flex: 1 1 140px;
+  }
+  .paper-sort select {
+    width: 100% !important;
+  }
   .paper-search {
     width: 100% !important;
+    flex: 2 1 180px;
   }
   .paper-tabs {
     gap: 0;

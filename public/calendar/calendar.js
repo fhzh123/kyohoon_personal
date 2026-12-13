@@ -98,7 +98,7 @@
   const tagOf = e => (e.cal === 'personal' ? (TAG_IDS.includes(e.tag) ? e.tag : 't1') : '');
   const tagName = e =>
     e.cal === 'personal' ? personalTags().find(t => t.id === tagOf(e))?.name || '' : '';
-  const tagAttr = e => (e.cal === 'personal' ? ` data-tag="${tagOf(e)}"` : '');
+  const tagAttr = e => (e.cal === 'personal' && !isLedger(e) ? ` data-tag="${tagOf(e)}"` : '');
   const visible = () =>
     events.filter(
       e =>
@@ -132,7 +132,7 @@
   };
   // Conference deadlines look like any timed event from Outlook: a dot, the Korea-time moment and the title.
   const eventAttrs = e =>
-    `type="button" class="cal-event" data-cal="${e.cal}"${tagAttr(e)}${isDeadline(e) ? ' data-origin="deadline"' : ''} data-event="${esc(e.id)}" aria-label="${esc(eventLabel(e))}${isDeadline(e) ? `, ${esc(e.deadline?.year)}년 학회 마감` : ''}"`;
+    `type="button" class="cal-event" data-cal="${e.cal}"${tagAttr(e)}${isDeadline(e) ? ' data-origin="deadline"' : isLedger(e) ? ' data-origin="ledger"' : ''} data-event="${esc(e.id)}" aria-label="${esc(eventLabel(e))}${isDeadline(e) ? `, ${esc(e.deadline?.year)}년 학회 마감` : ''}"`;
   const isAnniversary = e => e.origin === 'anniversary';
 
   // Lanes for bars inside one row of days: first-fit by start date.
@@ -417,7 +417,15 @@
                       ),
                     )
                     .join('') +
-                  (hasLedger ? sub('personal', 'ledger', '', '가계부', '청구서·카드 결제일') : '')
+                  (hasLedger
+                    ? sub(
+                        'personal',
+                        'ledger',
+                        ' data-origin="ledger"',
+                        '가계부',
+                        '청구서·카드 결제일',
+                      )
+                    : '')
                 : ''
           }</li>`,
       )
@@ -625,7 +633,9 @@
         : '종일'
       : `${time(e.start)} – ${time(e.end)}`;
     pop.dataset.cal = e.cal;
-    if (e.cal === 'personal') pop.dataset.tag = tagOf(e);
+    if (isLedger(e)) pop.dataset.origin = 'ledger';
+    else delete pop.dataset.origin;
+    if (e.cal === 'personal' && !isLedger(e)) pop.dataset.tag = tagOf(e);
     else delete pop.dataset.tag;
     if (isDeadline(e)) return showDeadline(e, button);
     if (isLedger(e)) return showLedger(e, button);

@@ -34,6 +34,10 @@ html[data-theme='dark'] .cal-settings {
   --c: var(--cal-holiday);
   --c-ink: var(--cal-holiday-ink);
 }
+.cal-settings [data-cal='ledger'] {
+  --c: var(--cal-ledger);
+  --c-ink: var(--cal-ledger-ink);
+}
 .cal-settings [data-cal='personal'][data-tag='t2'] {
   --c: var(--cal-personal-t2);
   --c-ink: var(--cal-personal-t2-ink);

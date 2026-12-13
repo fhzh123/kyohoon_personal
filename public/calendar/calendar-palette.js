@@ -22,7 +22,7 @@
   // monthSort: 'calendar' stacks a month cell by the order above, then by time; 'time' by time only.
   const defaults = {
     order: ['personal', 'work', 'paper'],
-    colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red'},
+    colors: {personal: 'green', work: 'cobalt', paper: 'amber', holiday: 'red', ledger: 'teal'},
     personalTags: [
       {id: 't1', name: '기본'},
       {id: 't2', name: '기념일', color: 'pink'},
@@ -35,7 +35,13 @@
     Array.isArray(config?.personalTags) && config.personalTags.length === 3
       ? config.personalTags
       : defaults.personalTags;
-  const names = {personal: 'Personal', work: 'Selectstar', paper: 'Paper', holiday: '공휴일'};
+  const names = {
+    personal: 'Personal',
+    work: 'Selectstar',
+    paper: 'Paper',
+    holiday: '공휴일',
+    ledger: '가계부',
+  };
 
   // One small stylesheet sets --cal-<id> and --cal-<id>-ink for both themes, and
   // --cal-personal-t2 / -t3 for the Personal categories with their own colour.

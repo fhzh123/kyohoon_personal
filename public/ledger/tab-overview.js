@@ -148,12 +148,16 @@ function topCategories(ctx) {
 
 function flowCard(ctx) {
   const {esc, today} = ctx;
-  const which = ctx.ui.overview.flow === 'last-month' ? 'last-month' : 'month';
-  const range = reportRange(which, today);
-  const seg = [
+  const options = [
     ['month', '이번 달'],
     ['last-month', '지난달'],
-  ]
+    ['3m', '3개월'],
+  ];
+  const which = options.some(([id]) => id === ctx.ui.overview.flow)
+    ? ctx.ui.overview.flow
+    : 'month';
+  const range = reportRange(which, today);
+  const seg = options
     .map(
       ([id, label]) =>
         `<button type="button" class="lg-seg-btn" data-act="overview-flow" data-flow="${id}" aria-pressed="${id === which}">${label}</button>`,

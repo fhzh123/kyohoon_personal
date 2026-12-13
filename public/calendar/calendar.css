@@ -11,6 +11,8 @@
   --cal-personal-ink: #0b5e47;
   --cal-holiday: #d92d20;
   --cal-holiday-ink: #c0271b;
+  --cal-ledger: #0e7490;
+  --cal-ledger-ink: #0b5d73;
   --cal-personal-t2: #c0267a;
   --cal-personal-t2-ink: #9f1f65;
   --cal-personal-t3: #1e3a8a;
@@ -36,6 +38,8 @@ html[data-theme='dark'] .cal-shell {
   --cal-personal-ink: #85dcbf;
   --cal-holiday: #ff7b72;
   --cal-holiday-ink: #ff9b94;
+  --cal-ledger: #4fc3dc;
+  --cal-ledger-ink: #8ad6e7;
   --cal-personal-t2: #f27bb8;
   --cal-personal-t2-ink: #f7a6cf;
   --cal-personal-t3: #8fa3e6;
@@ -60,6 +64,11 @@ html[data-theme='dark'] .cal-shell {
 .cal-shell [data-cal='holiday'] {
   --c: var(--cal-holiday);
   --c-ink: var(--cal-holiday-ink);
+}
+.cal-shell [data-cal='ledger'],
+.cal-shell [data-origin='ledger'] {
+  --c: var(--cal-ledger);
+  --c-ink: var(--cal-ledger-ink);
 }
 /* Personal categories from Settings: t1 is Personal's own colour, t2 and t3 have their own. */
 .cal-shell [data-cal='personal'][data-tag='t2'] {
