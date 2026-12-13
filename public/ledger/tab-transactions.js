@@ -850,29 +850,52 @@ export default {
       const input = combo?.querySelector('input[name="name"]');
       const box = combo?.querySelector('[data-name-suggest]');
       if (!input) return;
-      input.value = el.dataset.name || '';
+      const name = el.dataset.name || '';
+      input.value = name;
       if (box) {
         box.innerHTML = '';
         box.hidden = true;
       }
       input.setAttribute('aria-expanded', 'false');
-      input.dispatchEvent(new Event('change', {bubbles: true}));
+      const form = input.form;
+      const last = recentNames(ctx.txs, 500).get(name);
+      if (form && last) {
+        const cat = form.elements.categoryId;
+        const hint = form.querySelector('[data-cat-hint]');
+        if (cat && last.categoryId && [...cat.options].some(o => o.value === last.categoryId)) {
+          cat.value = last.categoryId;
+        }
+        if (last.accountId && ctx.acc(last.accountId) && !ctx.acc(last.accountId).archived) {
+          form.elements.accountId.value = last.accountId;
+        }
+        if (form.elements.amount && !form.elements.amount.value && last.amount) {
+          form.elements.amount.value = String(last.amount);
+        }
+        if (form.elements.tags && !form.elements.tags.value && last.tags?.length) {
+          form.elements.tags.value = last.tags.join(', ');
+        }
+        if (hint) {
+          hint.textContent = last.categoryId
+            ? `최근 거래 적용 (${ctx.catName(last.categoryId)})`
+            : '최근 같은 거래를 참고했습니다.';
+        }
+      }
       input.focus();
     },
     'tx-name-pick': (ctx, el) => {
-      const box = el.closest('.lg-name-combo')?.querySelector('[data-name-suggest]');
-      if (box) {
-        box.innerHTML = '';
-        box.hidden = true;
-        el.setAttribute('aria-expanded', 'false');
-      }
       const form = el.form;
       const name = el.value.trim();
       const hint = form.querySelector('[data-cat-hint]');
       const cat = form.elements.categoryId;
       const last = recentNames(ctx.txs, 500).get(name);
       if (last) {
-        if (cat && !cat.value && last.categoryId) cat.value = last.categoryId;
+        if (
+          cat &&
+          !cat.value &&
+          last.categoryId &&
+          [...cat.options].some(o => o.value === last.categoryId)
+        )
+          cat.value = last.categoryId;
         if (last.accountId && ctx.acc(last.accountId) && !ctx.acc(last.accountId).archived)
           form.elements.accountId.value = last.accountId;
         if (!form.elements.amount.value) form.elements.amount.value = String(last.amount);
