@@ -222,7 +222,10 @@ export function createCalc(
         if (total.roi == null) total.roi = total.costBasis ? total.pnl / total.costBasis : 0;
         return {items, total};
       }),
-    sankey: (from, to) => memo(k('sk', from, to), () => call('sankey', book, txs, from, to)),
+    sankey: (from, to, opts) =>
+      memo(k('sk', from, to, opts ? JSON.stringify(opts) : ''), () =>
+        call('sankey', book, txs, from, to, opts),
+      ),
     spendingVsNormal: (today, months = 12) =>
       memo(k('svn', today, months), () => call('spendingVsNormal', book, txs, today, months)),
     applyRules: (rules, tx) => call('applyRules', rules, tx),

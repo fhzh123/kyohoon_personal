@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {matchRecentNames} from '../public/ledger/tab-transactions.js';
 import {buildCalendarMonth} from '../public/ledger/tab-calendar.js';
+import {sankey} from '../public/ledger/ledger-core.js';
 import {validateBook, defaultBook} from '../server/ledger/validate.mjs';
 
 test('matchRecentNames returns 1-char prefix matches before substring matches, newest first', () => {
@@ -50,4 +51,55 @@ test('validateBook accepts optional spousePayday alongside payday', () => {
     () => validateBook({...base, settings: {...base.settings, spousePayday: 32}}),
     /아내 급여일/,
   );
+});
+
+test('sankey keeps pinned categories like cat-finance out of 그 밖의 지출 even when outside top N', () => {
+  const cats = [
+    ...Array.from({length: 9}, (_, i) => ({
+      id: `cat-${i}`,
+      name: `카테고리${i}`,
+      parentId: null,
+      kind: 'expense',
+      color: '#4c7fd1',
+      icon: '',
+    })),
+    {
+      id: 'cat-finance',
+      name: '금융',
+      parentId: null,
+      kind: 'expense',
+      color: '#5f6f86',
+      icon: '🏦',
+    },
+  ];
+  const book = {
+    accounts: [
+      {id: 'a1', name: '현금', kind: 'cash', openingBalance: 0, openingDate: '2026-01-01'},
+    ],
+    categories: cats,
+  };
+  const txs = [
+    ...Array.from({length: 9}, (_, i) => ({
+      id: `t-${i}`,
+      date: '2026-11-10',
+      kind: 'expense',
+      amount: (10 - i) * 10000,
+      accountId: 'a1',
+      categoryId: `cat-${i}`,
+    })),
+    {
+      id: 't-fin',
+      date: '2026-11-10',
+      kind: 'expense',
+      amount: 5000,
+      accountId: 'a1',
+      categoryId: 'cat-finance',
+    },
+  ];
+  const flow = sankey(book, txs, '2026-11-01', '2026-11-30', {
+    maxTargets: 8,
+    pinTargets: ['cat-finance'],
+  });
+  assert.ok(flow.nodes.some(n => n.id === 'out:cat-finance' && n.label === '금융'));
+  assert.ok(flow.nodes.some(n => n.id === 'out:rest'));
 });

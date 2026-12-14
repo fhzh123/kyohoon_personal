@@ -888,7 +888,7 @@ export function holdings(book, txs) {
  * 노드에는 화면이 쓸 색(color, 카테고리 색)과 역할(role: source·total·expense·savings·deficit)이 붙고,
  * income·expense 합계도 함께 돌려준다.
  */
-export function sankey(book, txs, from, to, {maxTargets = 8} = {}) {
+export function sankey(book, txs, from, to, {maxTargets = 8, pinTargets = []} = {}) {
   const ctx = context(book);
   const {income, expense, byExpense, byIncome} = flows(book, txs, from, to, ctx);
   const color = id => ctx.categories.get(id)?.color || null;
@@ -915,8 +915,21 @@ export function sankey(book, txs, from, to, {maxTargets = 8} = {}) {
     grouped.set(root, (grouped.get(root) || 0) + amount);
   }
   const targets = sortedEntries(grouped).filter(e => e.amount > 0);
-  const keep = targets.length > maxTargets ? targets.slice(0, maxTargets - 1) : targets;
-  const rest = targets.slice(keep.length).reduce((sum, e) => sum + e.amount, 0);
+  let keep = targets;
+  let overflow = [];
+  if (targets.length > maxTargets) {
+    const pinned = new Set(pinTargets);
+    keep = targets.slice(0, maxTargets - 1);
+    overflow = targets.slice(maxTargets - 1);
+    const keepIds = new Set(keep.map(e => e.categoryId));
+    const pulled = overflow.filter(e => pinned.has(e.categoryId) && !keepIds.has(e.categoryId));
+    if (pulled.length) {
+      const pulledIds = new Set(pulled.map(e => e.categoryId));
+      keep = [...keep, ...pulled];
+      overflow = overflow.filter(e => !pulledIds.has(e.categoryId));
+    }
+  }
+  const rest = overflow.reduce((sum, e) => sum + e.amount, 0);
   for (const {categoryId, amount} of keep) {
     const id = `out:${categoryId ?? 'none'}`;
     nodes.push({

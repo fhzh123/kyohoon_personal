@@ -42,7 +42,7 @@ const PRESETS = [
  */
 export function flowBody(ctx, range) {
   const {esc, calc} = ctx;
-  const flow = calc.sankey(range.from, range.to);
+  const flow = calc.sankey(range.from, range.to, {pinTargets: ['cat-finance']});
   if (!flow?.links?.some(l => l.value > 0))
     return emptyState(esc, {
       title: '이 기간에 기록된 수입과 지출이 없습니다',
