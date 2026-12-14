@@ -112,11 +112,18 @@ const descendants = (book, id) => {
   return out;
 };
 
+/**
+ * Text for search matching: NFC, so Hangul saved as separate jamo (macOS file names, some CSV
+ * exports) matches what a keyboard types, and lower case.
+ */
+const searchText = text =>
+  String(text ?? '')
+    .normalize('NFC')
+    .toLowerCase();
+
 /** The list's filters. Every field is optional; an empty filter keeps everything. */
 export function filterTransactions(txs, f = {}, book = {categories: []}) {
-  const q = String(f.q || '')
-    .trim()
-    .toLowerCase();
+  const q = searchText(f.q).trim();
   const min = f.min === '' || f.min == null ? null : evalAmount(f.min);
   const max = f.max === '' || f.max == null ? null : evalAmount(f.max);
   const cats = f.categoryId ? descendants(book, f.categoryId) : null;
@@ -140,7 +147,7 @@ export function filterTransactions(txs, f = {}, book = {categories: []}) {
     )
       return false;
     if (q) {
-      const hay = [t.name, t.merchant, t.memo, ...(t.tags || [])].join(' ').toLowerCase();
+      const hay = searchText([t.name, t.merchant, t.memo, ...(t.tags || [])].join(' '));
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -228,14 +235,12 @@ export function recentNames(txs, limit = 60) {
  * Prefix matches come first, followed by substring matches, ordered by recency.
  */
 export function matchRecentNames(txs, query, limit = 8) {
-  const q = String(query || '')
-    .trim()
-    .toLowerCase();
+  const q = searchText(query).trim();
   if (!q) return [];
   const prefix = [];
   const contains = [];
   for (const [name, tx] of recentNames(txs, 500)) {
-    const lower = name.toLowerCase();
+    const lower = searchText(name);
     if (lower.startsWith(q)) prefix.push({name, tx});
     else if (lower.includes(q)) contains.push({name, tx});
   }
@@ -965,7 +970,7 @@ export default {
       });
       ctx.root.querySelector('#lg-q-amount')?.focus();
     },
-    'tx-filter': (ctx, el) => {
+    'tx-filter': (ctx, el, event) => {
       const form = el.form || el.closest('form');
       const v = formValues(form);
       ctx.ui.transactions.filter = {
@@ -982,7 +987,11 @@ export default {
         untagged: Boolean(v.untagged),
       };
       ctx.ui.transactions.limit = PAGE;
-      ctx.render();
+      // Typing in the search box redraws only the list. Redrawing the whole tab would replace the
+      // box under the keyboard and break Hangul composition: 디즈니 would arrive as ㄷㅣㅈㅡㄴㅣ.
+      const list = event?.type === 'input' ? ctx.root.querySelector('.lg-txlist') : null;
+      if (list) list.outerHTML = listSection(ctx);
+      else ctx.render();
     },
     'tx-filters-toggle': ctx => {
       ctx.ui.transactions.filtersOpen = !ctx.ui.transactions.filtersOpen;

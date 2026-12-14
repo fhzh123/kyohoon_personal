@@ -142,8 +142,17 @@ export function mountLedger(
         .map(n => `${n}=${el.getAttribute(n)}`),
     ].join('|');
 
+  // While an IME is composing (Hangul, kana), the field must stay in the page: replacing it ends
+  // the composition and leaves loose jamo behind. A redraw asked for then waits until it ends.
+  let composing = false;
+  let renderWaiting = false;
   function render() {
     if (!ctx.ready) return;
+    if (composing && panel.contains(doc.activeElement)) {
+      renderWaiting = true;
+      return;
+    }
+    renderWaiting = false;
     const tab = TABS.find(t => t.id === ctx.tab) || TABS[0];
     // Keep the focused field (and its caret) across a redraw, e.g. while typing in a filter.
     const active = doc.activeElement;
@@ -304,6 +313,18 @@ export function mountLedger(
     const el = event.target.closest('[data-change]');
     if (el && !untrusted(el)) run(el.dataset.change, el, event);
   });
+  root.addEventListener('compositionstart', () => {
+    composing = true;
+  });
+  // Korean IMEs end one syllable and start the next in the same keystroke, so wait a turn: if a
+  // new composition has begun by then, render() keeps waiting. Leaving the field also ends the
+  // wait, in case a browser never sends compositionend.
+  const compositionOver = () => {
+    composing = false;
+    if (renderWaiting) setTimeout(() => renderWaiting && render(), 0);
+  };
+  root.addEventListener('compositionend', compositionOver);
+  root.addEventListener('focusout', compositionOver);
   root.addEventListener('input', event => {
     const el = event.target.closest('[data-input]');
     if (el && !untrusted(el)) run(el.dataset.input, el, event);
