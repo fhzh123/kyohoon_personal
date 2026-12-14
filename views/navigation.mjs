@@ -20,8 +20,8 @@ export function spaceNavigation(section = '', className = '') {
 // open. A page that needs an account sends a signed-out visitor to /login?next=…
 // and back again afterwards; an account that may not open it gets the "이 페이지를 열
 // 수 없어요" page. The pages and their APIs guard the data, never the menu.
-// The one exception is the company reader account (selectstar_reader), whose whole
-// site is narrowed to Selectstar on purpose: it has no Today, Calendar or Paper.
+// The company reader account (selectstar_reader) sees the same menu; only its home
+// shortcuts leave out the tools it cannot open (views/pages.mjs, HOME_TOOLS).
 // Resume lives under Personal; its address stays /resume.
 // Every space stays in the top menu for every visitor; pages and APIs enforce access.
 const COMPANY_HIDDEN = new Set();
