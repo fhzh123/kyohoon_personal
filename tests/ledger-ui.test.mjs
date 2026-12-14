@@ -325,6 +325,51 @@ test('filters combine: search, period, amount, kind, account, category with chil
   assert.deepEqual(ids({categoryId: 'food', from: '2026-12-02'}), ['b']);
 });
 
+test('typing Hangul in the search box keeps the same box, so the IME can compose', async () => {
+  const {root, window} = await mount({
+    transactions: [tx('a', {name: '디즈니플러스'}), tx('b', {name: '김밥'})],
+  });
+  root.querySelector('#lg-tab-transactions').click();
+  const search = root.querySelector('#lg-f-q');
+  search.focus();
+  const names = () => [...root.querySelectorAll('.lg-tx-main strong')].map(s => s.textContent);
+  // A Korean IME sends input events while a syllable is still being composed ('디' then '디ㅈ'...).
+  // Replacing the box between them ends the composition and leaves ㄷㅣㅈㅡㄴㅣ behind.
+  search.dispatchEvent(new window.CompositionEvent('compositionstart', {bubbles: true}));
+  for (const value of ['ㄷ', '디', '디ㅈ', '디즈', '디즈ㄴ', '디즈니']) {
+    search.value = value;
+    search.dispatchEvent(new window.InputEvent('input', {bubbles: true, isComposing: true}));
+    assert.equal(root.querySelector('#lg-f-q'), search, `the box survives "${value}"`);
+  }
+  assert.deepEqual(names(), ['디즈니플러스'], 'the list follows the text still being composed');
+  assert.equal(window.document.activeElement, search);
+
+  // Any other redraw asked for mid-composition waits until the syllable is done.
+  root.querySelector('[data-act="tx-filters-toggle"]').click();
+  search.focus();
+  root.querySelector('[data-act="tx-filters-toggle"]').click();
+  search.focus();
+  search.dispatchEvent(new window.CompositionEvent('compositionstart', {bubbles: true}));
+  root.querySelector('[data-act="tx-filters-toggle"]').click();
+  assert.equal(root.querySelector('#lg-f-q'), search, 'no redraw while composing');
+  search.dispatchEvent(new window.CompositionEvent('compositionend', {bubbles: true}));
+  await tick();
+  assert.notEqual(root.querySelector('#lg-f-q'), search, 'the waiting redraw runs afterwards');
+  assert.equal(root.querySelector('#lg-f-q').value, '디즈니');
+});
+
+test('search matches Hangul stored as separate jamo (NFD)', () => {
+  const list = [tx('a', {name: '디즈니'.normalize('NFD')}), tx('b', {name: '김밥'})];
+  assert.deepEqual(
+    filterTransactions(list, {q: '디즈니'}).map(t => t.id),
+    ['a'],
+  );
+  assert.deepEqual(
+    filterTransactions([tx('c', {name: '디즈니'})], {q: '디즈'.normalize('NFD')}).map(t => t.id),
+    ['c'],
+  );
+});
+
 test('the filter bar narrows the list and bulk edit sends one request', async () => {
   const {root, calls, window} = await mount({
     transactions: [

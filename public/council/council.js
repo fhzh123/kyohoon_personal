@@ -295,16 +295,20 @@ function layoutCloud() {
 
 /* ---------- 주제별 의견 ---------- */
 
+// NFC, so Hangul stored as separate jamo still matches what a keyboard types.
+const searchText = text => String(text ?? '').normalize('NFC');
+
 function filtered() {
   const f = state.filter;
-  const needle = f.search.trim();
+  const needle = searchText(f.search).trim();
   return state.opinions.filter(
     o =>
       (f.memos || !o.filler) &&
       (f.department === 'all' || o.department === f.department) &&
       (f.question === 'all' || o.question === f.question) &&
       (!f.word || o.text.includes(f.word)) &&
-      (!needle || `${o.text} ${o.context} ${o.note} ${o.department} ${o.name}`.includes(needle)),
+      (!needle ||
+        searchText(`${o.text} ${o.context} ${o.note} ${o.department} ${o.name}`).includes(needle)),
   );
 }
 
@@ -726,14 +730,25 @@ view.addEventListener('input', e => {
   if (e.target.dataset.filter !== 'search') return;
   state.filter.search = e.target.value;
   clearTimeout(view.searchTimer);
-  view.searchTimer = setTimeout(() => {
-    const caret = e.target.selectionStart;
-    render();
-    const input = view.querySelector('[data-filter="search"]');
-    input?.focus();
-    input?.setSelectionRange(caret, caret);
-  }, 220);
+  view.searchTimer = setTimeout(refreshOpinions, 220);
 });
+
+// Redraws the opinions under the filters but leaves the search box itself in place. Replacing the
+// box while a Korean syllable is still being composed breaks it apart into loose jamo.
+function refreshOpinions() {
+  const live = view.querySelector('.cc-filters');
+  if (currentTab() !== 'opinions' || !live) {
+    render();
+    return;
+  }
+  const next = document.createElement('div');
+  next.innerHTML = opinionsView();
+  const fresh = next.querySelector('.cc-filters');
+  live.querySelector('.cc-chips')?.replaceWith(fresh.querySelector('.cc-chips'));
+  fresh.remove();
+  while (live.nextSibling) live.nextSibling.remove();
+  view.append(...next.childNodes);
+}
 
 window.addEventListener('hashchange', () => {
   render();
