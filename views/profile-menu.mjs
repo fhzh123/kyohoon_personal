@@ -7,6 +7,8 @@ const OWNER_PHOTO = '/profile/owner.webp';
 const OWNER_NAME = '진교훈';
 const MEMBER_PHOTOS = {
   'ehfrhfo75@naver.com': '/profile/ehfrhfo75.webp',
+  'junnyeong.jeong@selectstar.ai': '/profile/junnyeong.webp',
+  'rkdqkfha123@selectstar.ai': '/profile/rkdqkfha123.webp',
 };
 const MEMBER_NAMES = {
   'ehfrhfo75@naver.com': '뚀닝❤️',

@@ -120,6 +120,20 @@ test('an Owner account with its own profile shows that profile, not the site own
   assert.equal(profileOf({...wife, nickname: '직접 정한 이름'}).nickname, '직접 정한 이름');
 });
 
+test('the two Selectstar teammates get their own photos', () => {
+  for (const [email, photo] of [
+    ['junnyeong.jeong@selectstar.ai', '/profile/junnyeong.webp'],
+    ['rkdqkfha123@selectstar.ai', '/profile/rkdqkfha123.webp'],
+  ]) {
+    const member = {mode: 'supabase', role: 'reader', email};
+    const d = card(profileMenu(member));
+    assert.equal(d.querySelector('.profile-trigger img').getAttribute('src'), photo);
+    assert.equal(d.querySelector('.profile-card-avatar img').getAttribute('src'), photo);
+    assert.equal(d.querySelector('.profile-grade-badge').textContent, 'Reader');
+    assert.ok(existsSync(new URL('../public' + photo, import.meta.url)));
+  }
+});
+
 test('ehfrhfo75@naver.com gets its dedicated face portrait avatar, nickname and home mascot', () => {
   const member = {mode: 'supabase', role: 'reader', email: 'ehfrhfo75@naver.com'};
   const d = card(profileMenu(member));
