@@ -20,26 +20,57 @@
 // colours could not be checked against a source.
 
 export const BRANDS = [
-  {id: 'kb', match: /(^|[^a-z])kb(?!ank)|국민/i, mark: 'KB', bg: '#FFBC00', fg: '#2b2721'},
-  {id: 'shinhan', match: /신한|shinhan/i, mark: '신한', bg: '#0046FF', fg: '#ffffff'},
+  {
+    id: 'kb',
+    match: /(^|[^a-z])kb(?!ank)|국민/i,
+    mark: 'KB',
+    bg: '#766b5e',
+    fg: '#FFBC00',
+    img: '/ledger/brands/kb.png',
+  },
+  {
+    id: 'shinhan',
+    match: /신한|shinhan/i,
+    mark: '신한',
+    bg: '#0046FF',
+    fg: '#ffffff',
+    img: '/ledger/brands/shinhan.png',
+  },
   {
     id: 'woori',
     match: /우리(은행|카드|금융|투자|종금)|woori/i,
     mark: '우리',
     bg: '#0067AC',
     fg: '#ffffff',
+    img: '/ledger/brands/woori.png',
   },
   {
     id: 'hana',
     match: /하나(은행|카드|증권|금융)|hana/i,
     mark: '하나',
-    bg: '#009178',
-    fg: '#ffffff',
+    bg: '#ffffff',
+    fg: '#009178',
+    img: '/ledger/brands/hana.png',
+  },
+  {
+    id: 'koreainvest',
+    match: /한국투자|한투|korea\s*invest/i,
+    mark: '한투',
+    bg: '#ffffff',
+    fg: '#5e2f0d',
+    img: '/ledger/brands/koreainvest.png',
   },
   {id: 'toss', match: /토스|toss/i, mark: '토스', bg: '#0064FF', fg: '#ffffff'},
   {id: 'kakao', match: /카카오|kakao/i, mark: '카카오', bg: '#FFE300', fg: '#1e1e1e'},
   {id: 'naver', match: /네이버|naver/i, mark: 'N', bg: '#03C75A', fg: '#ffffff'},
-  {id: 'samsung', match: /삼성|samsung/i, mark: '삼성', bg: '#1428A0', fg: '#ffffff'},
+  {
+    id: 'samsung',
+    match: /삼성|samsung/i,
+    mark: '삼성',
+    bg: '#1477ff',
+    fg: '#ffffff',
+    img: '/ledger/brands/samsung.png',
+  },
   {
     id: 'hyundaicard',
     match: /현대\s*카드|hyundai\s*card/i,
@@ -93,10 +124,11 @@ export function institutionBadge(esc, {institution = '', name = '', kind = ''} =
   const brand = findBrand(institution, name);
   if (brand) {
     const long = [...brand.mark].length > 2 ? ' is-long' : '';
-    const inner = brand.img
-      ? `<img src="${esc(brand.img)}" alt="" width="22" height="22" decoding="async">`
+    const hasImg = Boolean(brand.img);
+    const inner = hasImg
+      ? `<img src="${esc(brand.img)}" alt="" width="36" height="36" decoding="async">`
       : esc(brand.mark);
-    return `<span class="lg-inst is-brand${long}" data-brand="${esc(brand.id)}" style="--inst-bg:${esc(brand.bg)};--inst-fg:${esc(brand.fg)}" aria-hidden="true">${inner}</span>`;
+    return `<span class="lg-inst is-brand${long}${hasImg ? ' is-img' : ''}" data-brand="${esc(brand.id)}" style="--inst-bg:${esc(brand.bg)};--inst-fg:${esc(brand.fg)}" aria-hidden="true">${inner}</span>`;
   }
   const mark = monogram(institution);
   if (mark) return `<span class="lg-inst" aria-hidden="true">${esc(mark)}</span>`;

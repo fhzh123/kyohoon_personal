@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import {matchRecentNames} from '../public/ledger/tab-transactions.js';
 import {buildCalendarMonth} from '../public/ledger/tab-calendar.js';
 import {sankey} from '../public/ledger/ledger-core.js';
+import {sankey as renderSankey} from '../public/ledger/charts.js';
+import {sankeyNodeFilter} from '../public/ledger/tab-reports.js';
+import {
+  parseBenefitTiers,
+  formatBenefitTiers,
+  cardMonthSpend,
+  cardTierProgress,
+  validateAccountForm,
+} from '../public/ledger/tab-accounts.js';
+import {escapeHtml} from '../public/ledger/ui.js';
 import {validateBook, defaultBook} from '../server/ledger/validate.mjs';
 
 test('matchRecentNames returns 1-char prefix matches before substring matches, newest first', () => {
@@ -102,4 +112,124 @@ test('sankey keeps pinned categories like cat-finance out of 그 밖의 지출 e
   });
   assert.ok(flow.nodes.some(n => n.id === 'out:cat-finance' && n.label === '금융'));
   assert.ok(flow.nodes.some(n => n.id === 'out:rest'));
+});
+
+test('sankeyNodeFilter and sankey drilldown render clickable category filters', () => {
+  const range = {from: '2026-10-01', to: '2026-12-15'};
+  assert.deepEqual(sankeyNodeFilter('out:cat-travel', range), {
+    kind: 'expense',
+    from: '2026-10-01',
+    to: '2026-12-15',
+    categoryId: 'cat-travel',
+  });
+  assert.deepEqual(sankeyNodeFilter('in:cat-salary', range), {
+    kind: 'income',
+    from: '2026-10-01',
+    to: '2026-12-15',
+    categoryId: 'cat-salary',
+  });
+  assert.deepEqual(sankeyNodeFilter('out:none', range), {
+    kind: 'expense',
+    from: '2026-10-01',
+    to: '2026-12-15',
+    uncategorized: true,
+  });
+  assert.deepEqual(sankeyNodeFilter('out:rest', range), {
+    kind: 'expense',
+    from: '2026-10-01',
+    to: '2026-12-15',
+  });
+  assert.equal(sankeyNodeFilter('savings', range), null);
+
+  const svg = renderSankey(
+    escapeHtml,
+    {
+      nodes: [
+        {id: 'in:cat-salary', label: '급여', role: 'source'},
+        {id: 'income', label: '합계', role: 'total'},
+        {id: 'out:cat-travel', label: '여행', role: 'expense'},
+        {id: 'savings', label: '저축·남은 돈', role: 'savings'},
+      ],
+      links: [
+        {source: 'in:cat-salary', target: 'income', value: 1000000},
+        {source: 'income', target: 'out:cat-travel', value: 300000},
+        {source: 'income', target: 'savings', value: 700000},
+      ],
+    },
+    {drill: range},
+  );
+  assert.match(svg, /data-act="flow-drill" data-node="out:cat-travel"/);
+  assert.match(svg, /data-from="2026-10-01" data-to="2026-12-15"/);
+  assert.doesNotMatch(svg, /data-node="savings"/);
+});
+
+test('credit card benefit tiers parse, compute monthly progress, and pass validateBook', () => {
+  assert.deepEqual(parseBenefitTiers('40, 80, 120'), [400000, 800000, 1200000]);
+  assert.equal(formatBenefitTiers([300000, 700000]), '30, 70');
+
+  const txs = [
+    {
+      id: '1',
+      date: '2026-12-03',
+      kind: 'expense',
+      accountId: 'cc1',
+      amount: 350000,
+      excluded: false,
+    },
+    {
+      id: '2',
+      date: '2026-12-10',
+      kind: 'expense',
+      accountId: 'cc1',
+      amount: 170000,
+      excluded: false,
+    },
+    {
+      id: '3',
+      date: '2026-12-20',
+      kind: 'expense',
+      accountId: 'cc1',
+      amount: 900000,
+      excluded: false,
+    },
+    {
+      id: '4',
+      date: '2026-11-30',
+      kind: 'expense',
+      accountId: 'cc1',
+      amount: 500000,
+      excluded: false,
+    },
+    {
+      id: '5',
+      date: '2026-12-05',
+      kind: 'transfer',
+      accountId: 'cc1',
+      amount: 200000,
+      excluded: false,
+    },
+  ];
+  const spend = cardMonthSpend(txs, 'cc1', '2026-12-15');
+  assert.equal(spend, 520000);
+  const progress = cardTierProgress(spend, [400000, 800000, 1200000]);
+  assert.equal(progress.achieved, 1);
+  assert.equal(progress.next, 800000);
+  assert.equal(progress.remaining, 280000);
+  assert.equal(progress.done, false);
+
+  const {account} = validateAccountForm({
+    name: '삼성카드',
+    kind: 'credit_card',
+    institution: '삼성카드',
+    openingBalance: '0',
+    openingDate: '2026-07-01',
+    creditLimit: '8000000',
+    statementDay: '3',
+    dueDay: '13',
+    benefitTiers: '40, 80, 120',
+  });
+  assert.deepEqual(account.benefitTiers, [400000, 800000, 1200000]);
+
+  const saved = validateBook({...defaultBook(), accounts: [account]});
+  assert.deepEqual(saved.accounts[0].benefitTiers, [400000, 800000, 1200000]);
 });

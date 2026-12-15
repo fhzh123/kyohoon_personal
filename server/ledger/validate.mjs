@@ -159,6 +159,18 @@ function validateAccount(a, index) {
     creditLimit: optionalAmount(a.creditLimit, '카드 한도'),
     statementDay: day(a.statementDay, '명세서 마감일'),
     dueDay: day(a.dueDay, '결제일'),
+    benefitTiers:
+      kind === 'credit_card'
+        ? [
+            ...new Set(
+              list(a.benefitTiers, 6, '카드 실적 구간').map(v => {
+                const n = amount(v, '카드 실적 구간');
+                if (n <= 0) throw fail('카드 실적 구간은 0원보다 커야 합니다.');
+                return n;
+              }),
+            ),
+          ].sort((x, y) => x - y)
+        : [],
     loan: kind === 'loan' ? validateLoan(a.loan) : null,
   };
 }

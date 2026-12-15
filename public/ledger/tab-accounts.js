@@ -17,11 +17,82 @@ import {
   pct,
   uuid,
 } from './ui.js';
-import {lineChart} from './charts.js';
+import {lineChart, compactWon} from './charts.js';
 import {institutionBadge} from './brands.js';
 
 const LOAN_METHODS = {annuity: '원리금균등', equal_principal: '원금균등', bullet: '만기일시'};
 const MAX_AMOUNT = 1e12;
+
+/** Parse comma/slash-separated credit card benefit tiers in 만원 (e.g. "40, 80, 120" -> [400000, ...]). */
+export function parseBenefitTiers(raw) {
+  const text = String(raw ?? '').trim();
+  if (!text) return [];
+  const parts = text
+    .split(/[,/\s]+/)
+    .map(s => s.replace(/만\s*원?|원/g, '').trim())
+    .filter(Boolean);
+  const tiers = [];
+  for (const part of parts) {
+    const n = Number(part);
+    if (!Number.isFinite(n) || n <= 0)
+      throw new Error('실적 구간은 0보다 큰 만원 단위 숫자로 적어 주세요. 예: 40, 80, 120');
+    const won = n >= 10000 ? Math.round(n) : Math.round(n * 10000);
+    if (won > MAX_AMOUNT) throw new Error('실적 구간 금액이 너무 큽니다.');
+    if (!tiers.includes(won)) tiers.push(won);
+  }
+  return tiers.sort((a, b) => a - b).slice(0, 6);
+}
+
+export function formatBenefitTiers(tiers) {
+  if (!Array.isArray(tiers) || !tiers.length) return '';
+  return tiers
+    .map(v => {
+      const man = v / 10000;
+      return Number.isInteger(man) ? String(man) : String(Math.round(man * 10) / 10);
+    })
+    .join(', ');
+}
+
+/** This month's expense total for a credit card (settled up to today). */
+export function cardMonthSpend(txs, accountId, today) {
+  const month = dates.month(today);
+  const from = dates.monthStart(month);
+  let sum = 0;
+  for (const t of txs || []) {
+    if (
+      t.kind === 'expense' &&
+      !t.excluded &&
+      t.accountId === accountId &&
+      t.date >= from &&
+      t.date <= today
+    )
+      sum += Number(t.amount) || 0;
+  }
+  return Math.max(0, Math.round(sum));
+}
+
+/** Compute credit card tier progress for UI rendering. */
+export function cardTierProgress(spend, tiers) {
+  const sorted = [...(tiers || [])]
+    .map(Number)
+    .filter(n => Number.isFinite(n) && n > 0)
+    .sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const max = sorted[sorted.length - 1];
+  const achieved = sorted.filter(t => spend >= t).length;
+  const next = sorted.find(t => spend < t) || null;
+  return {
+    tiers: sorted,
+    max,
+    spend,
+    achieved,
+    total: sorted.length,
+    next,
+    remaining: next ? next - spend : 0,
+    ratio: Math.min(1, spend / max),
+    done: achieved === sorted.length,
+  };
+}
 
 /** Next date (>= today) that falls on day-of-month `day`, clamped to short months. */
 export function nextMonthlyDate(today, day) {
@@ -68,6 +139,7 @@ export function validateAccountForm(v, existing = null) {
     creditLimit: null,
     statementDay: null,
     dueDay: null,
+    benefitTiers: [],
     loan: null,
   };
   try {
@@ -78,6 +150,12 @@ export function validateAccountForm(v, existing = null) {
       account.creditLimit = limit;
       account.statementDay = dayOrNull(v.statementDay, '명세서 마감일');
       account.dueDay = dayOrNull(v.dueDay, '결제일');
+      account.benefitTiers =
+        v.benefitTiers !== undefined
+          ? parseBenefitTiers(v.benefitTiers)
+          : Array.isArray(existing?.benefitTiers)
+            ? existing.benefitTiers
+            : [];
     }
     if (v.kind === 'loan') {
       const principal = evalAmount(v.principal);
@@ -119,6 +197,34 @@ function accountRow(ctx, a, balance) {
         ? '<span class="lg-muted">한도를 적으면 사용률을 보여 드립니다.</span>'
         : `<span class="lg-acc-usage">${bar(used, used > 0.9 ? 'over' : used > 0.7 ? 'warn' : 'ok', '카드 한도 사용률')}<span><strong class="lg-num">${pct(used * 100)}</strong> <span class="lg-muted">사용, 한도 ${ctx.won(a.creditLimit)}</span></span></span>`,
     );
+    const tierInfo = cardTierProgress(cardMonthSpend(ctx.txs, a.id, today), a.benefitTiers);
+    if (tierInfo) {
+      const statusText = tierInfo.done
+        ? `최고 구간 달성 (${compactWon(tierInfo.max)})`
+        : tierInfo.achieved > 0
+          ? `${tierInfo.achieved}단계 달성 · ${compactWon(tierInfo.next)}까지 ${ctx.won(tierInfo.remaining)}`
+          : `${compactWon(tierInfo.next)}까지 ${ctx.won(tierInfo.remaining)}`;
+      const ticks = tierInfo.tiers
+        .slice(0, -1)
+        .map(
+          t =>
+            `<i class="lg-tier-tick${tierInfo.spend >= t ? ' is-hit' : ''}" style="left:${((t / tierInfo.max) * 100).toFixed(2)}%"></i>`,
+        )
+        .join('');
+      const marks = tierInfo.tiers
+        .map(t => {
+          const hit = tierInfo.spend >= t;
+          return `<span class="lg-tier-mark${hit ? ' is-hit' : ''}">${hit ? '✓ ' : ''}${esc(compactWon(t))}</span>`;
+        })
+        .join('');
+      lines.push(
+        `<div class="lg-card-tiers" aria-label="${esc(a.name)} 이번 달 실적 ${ctx.won(tierInfo.spend)}">
+          <div class="lg-card-tiers-head"><span>이번 달 실적 <strong class="lg-num lg-ink">${ctx.won(tierInfo.spend)}</strong></span><span class="lg-tier-status${tierInfo.done ? ' is-done' : tierInfo.achieved > 0 ? ' is-active' : ''}">${esc(statusText)}</span></div>
+          <div class="lg-tier-track" role="progressbar" aria-valuenow="${Math.round(tierInfo.ratio * 100)}" aria-valuemin="0" aria-valuemax="100"><span class="lg-tier-fill${tierInfo.done ? ' is-done' : ''}" style="width:${(tierInfo.ratio * 100).toFixed(1)}%"></span>${ticks}</div>
+          <div class="lg-tier-marks">${marks}</div>
+        </div>`,
+      );
+    }
     if (due)
       lines.push(
         `<span class="lg-muted lg-card-due-line"><span>${esc(formatDay(due))} 결제 예정 <strong class="lg-num lg-ink">${ctx.won(owed)}</strong> ${st?.closeDate ? `(${esc(formatDay(st.closeDate))} 마감분)` : '(추정)'}</span>${a.archived ? '' : `<button type="button" class="lg-text-btn" data-act="card-pay" data-id="${esc(a.id)}">대금 납부</button>`}</span>`,
@@ -190,7 +296,7 @@ function accountForm(ctx, a = {}) {
     <div class="lg-field"><label for="lg-a-limit">한도</label><input id="lg-a-limit" name="creditLimit" inputmode="decimal" value="${esc(a.creditLimit ?? '')}"></div>
     <div class="lg-field"><label for="lg-a-stmt">명세서 마감일</label><input id="lg-a-stmt" name="statementDay" type="number" min="1" max="31" value="${esc(a.statementDay ?? '')}"></div>
     <div class="lg-field"><label for="lg-a-due">결제일</label><input id="lg-a-due" name="dueDay" type="number" min="1" max="31" value="${esc(a.dueDay ?? '')}"></div>
-  </div></fieldset>
+  </div><div class="lg-field lg-field-tiers"><label for="lg-a-tiers">혜택 실적 구간 <span class="lg-muted">(만원, 쉼표 구분)</span></label><input id="lg-a-tiers" name="benefitTiers" placeholder="예: 40, 80, 120" value="${esc(formatBenefitTiers(a.benefitTiers))}"></div></fieldset>
   <fieldset class="lg-fieldset" data-kind-section="loan"${kind === 'loan' ? '' : ' hidden'}><legend>대출</legend><div class="lg-form-grid lg-form-grid-3">
     <div class="lg-field"><label for="lg-l-principal">원금</label><input id="lg-l-principal" name="principal" inputmode="decimal" value="${esc(loan.principal ?? '')}"></div>
     <div class="lg-field"><label for="lg-l-rate">연 이자율(%)</label><input id="lg-l-rate" name="rate" inputmode="decimal" value="${esc(loan.rate ?? '')}"></div>

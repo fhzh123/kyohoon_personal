@@ -148,11 +148,16 @@ export function donut(esc, segments, {ariaLabel = '', format = v => v, size = 16
 export function sankey(
   esc,
   data,
-  {ariaLabel = '', format = v => v, height = 340, width = 960, labels = true} = {},
+  {ariaLabel = '', format = v => v, height = 340, width = 960, labels = true, drill = null} = {},
 ) {
   const nodes = data?.nodes || [];
   const links = (data?.links || []).filter(l => l.value > 0);
   if (!nodes.length || !links.length) return '<p class="lg-muted">이 기간에는 흐름이 없습니다.</p>';
+  const isDrillable = id => Boolean(drill && /^(in|out):/.test(String(id || '')));
+  const drillAttrs = (id, label) =>
+    isDrillable(id)
+      ? ` data-act="flow-drill" data-node="${esc(id)}" data-from="${esc(drill.from)}" data-to="${esc(drill.to)}" aria-label="${esc(label)} 거래 내역 보기"`
+      : '';
   const col = new Map(nodes.map(n => [n.id, 0]));
   for (let pass = 0; pass < nodes.length; pass++)
     for (const l of links)
@@ -228,23 +233,32 @@ export function sankey(
       t.inY += w;
       const mx = (x0 + x1) / 2;
       const side = byId.get(l.target)?.role === 'total' ? l.source : l.target;
+      const sideLabel = byId.get(side)?.label || '';
       const name = `${byId.get(l.source)?.label} → ${byId.get(l.target)?.label}: ${format(l.value)}`;
-      return `<path class="lg-sankey-link" style="--c:${esc(colorOf.get(side))}" d="M${x0.toFixed(1)} ${y0.toFixed(1)}C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke-width="${w.toFixed(1)}"><title>${esc(name)}</title></path>`;
+      const clickable = isDrillable(side);
+      return `<path class="lg-sankey-link${clickable ? ' is-clickable' : ''}" style="--c:${esc(colorOf.get(side))}"${drillAttrs(side, sideLabel)} d="M${x0.toFixed(1)} ${y0.toFixed(1)}C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke-width="${w.toFixed(1)}"><title>${esc(name)}</title></path>`;
     })
     .join('');
   const rects = [...pos]
     .map(([id, p]) => {
       const n = byId.get(id);
       const v = value(id);
+      const clickable = isDrillable(id);
       const rect = `<rect class="lg-sankey-node" style="--c:${esc(colorOf.get(id))}" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" width="${nodeW}" height="${p.h.toFixed(1)}" rx="2"/>`;
-      if (!labels) return rect;
+      if (!labels)
+        return clickable
+          ? `<g class="lg-sankey-item is-clickable" role="button" tabindex="0"${drillAttrs(id, n.label)}>${rect}</g>`
+          : rect;
       const middle = columns > 2 && p.c > 0 && p.c < columns - 1;
       if (middle)
         return `${rect}<text class="lg-sankey-label is-total" x="${(p.x + nodeW / 2).toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle">${esc(n.label)} <tspan class="lg-muted">${esc(format(v))}</tspan></text>`;
       const right = p.c === columns - 1 && columns > 1;
       const tx = right ? p.x + nodeW + 8 : p.x - 8;
       const share = right && total > 0 ? ` · ${Math.round((v / total) * 100)}%` : '';
-      return `${rect}<text class="lg-sankey-label" x="${tx.toFixed(1)}" y="${(p.y + p.h / 2 + 4).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(n.label)} <tspan class="lg-muted">${esc(format(v))}${share}</tspan></text>`;
+      const text = `<text class="lg-sankey-label" x="${tx.toFixed(1)}" y="${(p.y + p.h / 2 + 4).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}">${esc(n.label)} <tspan class="lg-muted">${esc(format(v))}${share}</tspan></text>`;
+      return clickable
+        ? `<g class="lg-sankey-item is-clickable" role="button" tabindex="0"${drillAttrs(id, n.label)}>${rect}${text}</g>`
+        : `${rect}${text}`;
     })
     .join('');
   const legend = labels
@@ -254,8 +268,13 @@ export function sankey(
         .sort((a, b) => a[1].c - b[1].c)
         .map(([id, p]) => {
           const v = value(id);
+          const label = byId.get(id).label;
           const share = p.c === columns - 1 && total > 0 ? `${Math.round((v / total) * 100)}%` : '';
-          return `<li${p.c === 0 && columns > 1 ? ' class="is-source"' : ''}><i class="lg-swatch" style="background:${esc(colorOf.get(id))}"></i><span>${esc(byId.get(id).label)}</span><span class="lg-num">${esc(format(v))}</span><span class="lg-num lg-muted">${share}</span></li>`;
+          const inner = `<i class="lg-swatch" style="background:${esc(colorOf.get(id))}"></i><span>${esc(label)}</span><span class="lg-num">${esc(format(v))}</span><span class="lg-num lg-muted">${share}</span>`;
+          const cls = p.c === 0 && columns > 1 ? ' class="is-source"' : '';
+          return isDrillable(id)
+            ? `<li${cls}><button type="button" class="lg-sankey-legend-btn"${drillAttrs(id, label)}>${inner}</button></li>`
+            : `<li${cls}>${inner}</li>`;
         })
         .join('')}</ul>`;
   return `<figure class="lg-chart lg-sankey"><svg viewBox="0 0 ${width} ${drawH}" role="img" aria-label="${esc(ariaLabel)}">${paths}${rects}</svg>${legend}</figure>`;

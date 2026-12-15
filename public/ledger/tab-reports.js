@@ -35,6 +35,20 @@ const PRESETS = [
   ['custom', '직접 고르기'],
 ];
 
+/** Convert a clicked Sankey node id ('in:...' | 'out:...') and period into a transactions filter. */
+export function sankeyNodeFilter(nodeId, range = {}) {
+  const id = String(nodeId || '');
+  const match = id.match(/^(in|out):(.+)$/);
+  if (!match) return null;
+  const [, dir, key] = match;
+  const filter = {kind: dir === 'in' ? 'income' : 'expense'};
+  if (range.from) filter.from = range.from;
+  if (range.to) filter.to = range.to;
+  if (key === 'none') filter.uncategorized = true;
+  else if (key !== 'rest') filter.categoryId = key;
+  return filter;
+}
+
 /**
  * The money-flow (Sankey) card body for a period, shared with 개요. With nothing recorded it says
  * what to enter and where; with spending but no income it says why the left side reads
@@ -59,6 +73,7 @@ export function flowBody(ctx, range) {
   const opts = {
     ariaLabel: `${range.label} 수입이 지출 카테고리와 저축으로 나뉜 흐름`,
     format: v => compactWon(v),
+    drill: {from: range.from, to: range.to},
   };
   // Wide screens get the labelled drawing; narrow ones a smaller drawing with a list under it.
   return `<div class="lg-sankey-wide">${sankey(esc, flow, opts)}</div><div class="lg-sankey-compact">${sankey(esc, flow, {...opts, width: 400, height: 240, labels: false})}</div>${note}`;
@@ -156,6 +171,17 @@ export default {
       })}</div>`;
   },
   actions: {
+    'flow-drill': (ctx, el) => {
+      const filter = sankeyNodeFilter(el.dataset.node, {
+        from: el.dataset.from,
+        to: el.dataset.to,
+      });
+      if (!filter) return;
+      ctx.ui.transactions.filter = filter;
+      ctx.ui.transactions.filtersOpen = true;
+      ctx.ui.transactions.page = 1;
+      ctx.setTab('transactions', {focus: true});
+    },
     'report-preset': (ctx, el) => {
       ctx.ui.reports.preset = el.dataset.preset;
       ctx.render();
