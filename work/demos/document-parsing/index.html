@@ -2,9 +2,13 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
+<script>
+/* Follow the site's saved appearance (same key as /theme.js): dark, light, or the device setting. */
+(function(){var s='';try{s=localStorage.getItem('kyohoon-appearance')}catch(e){}var t=s==='dark'||s==='light'?s:'light';if(t!==s)try{t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){}document.documentElement.setAttribute('data-theme',t)})();
+</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#075cea">
-  <meta name="description" content="같은 문서를 사용 목적에 맞는 단위로. Policy-Adaptive DLA의 문제 정의, 정책 제어 방법과 실험 결과를 소개합니다.">
+  <meta name="description" content="같은 문서를 사용 목적에 맞는 단위로 나누는 Policy-Adaptive DLA. Qwen3-VL과 Grounding DINO를 잇는 구조 A와 정책 아홉 개로 학습한 최신 실험 결과를 소개합니다.">
   <title>Policy-Adaptive DLA · SELECTSTAR Research</title>
   <style>:root{--blue:#075cea;--ink:#142d54;--muted:#526780;--line:#dbe5f1;--wash:#f3f7fd;--pale:#eaf2ff;--teal:#008a87;--orange:#bc6a39;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);background:#fff;font-size:15px;line-height:1.75;font-synthesis:none}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:108px}body{margin:0}h1,h2,h3,h4,p{margin:0}h1,h2,h3,h4{word-break:keep-all;line-height:1.4;letter-spacing:-.04em}a{color:inherit;text-decoration:none;text-underline-offset:4px}a:hover{color:var(--blue)}button,select{font:inherit;color:inherit}button{cursor:pointer}button,a,summary,select{touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #438cff;outline-offset:4px}img{max-width:100%;display:block}button{border:1px solid var(--line);background:#fff;border-radius:5px;padding:9px 15px;min-height:42px;font-size:13px}button:hover{border-color:var(--blue)}[hidden]{display:none!important}.wrap{width:min(1320px,calc(100% - 96px));margin-inline:auto}.section{padding-block:100px}.wash{background:var(--wash)}.eyebrow{font-size:10px;letter-spacing:1.9px;font-weight:750;color:var(--blue);line-height:1.8}.small-label{font-size:10px;letter-spacing:1.2px;font-weight:750;color:#6682a6}.source-note{font-size:11px;color:#788ba4;line-height:1.9}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.skip{position:fixed;top:0;left:20px;background:#fff;padding:10px 20px;transform:translateY(-110%);z-index:100}.skip:focus{transform:none}.tag{border:1px solid #ccdcf4;border-radius:20px;background:#f6f9ff;font-size:11px;padding:5px 12px;color:#5274a3;white-space:nowrap}
@@ -109,6 +113,205 @@ dialog{border:0;padding:0;width:min(1200px,94vw);max-height:94vh;box-shadow:0 20
 @media(max-width:820px){.validation-benchmark{padding:24px}.validation-changes{gap:16px}.validation-change-card{padding:20px 16px}.validation-bar{grid-template-columns:70px minmax(0,1fr) 43px;gap:7px}.validation-transition{gap:8px}.validation-transition>span{font-size:24px}.validation-transition>strong{font-size:28px}.validation-transition>small{font-size:10px}}
 @media(max-width:590px){.results-path{grid-template-columns:repeat(2,minmax(0,1fr))}.results-path>a:nth-child(3){border-left:0}.results-path>a:nth-child(n+3){border-top:1px solid var(--line)}.validation-benchmark{padding:20px 15px;margin-top:24px}.validation-heading h4{font-size:21px}.validation-heading>p{font-size:11px}.validation-changes{grid-template-columns:1fr;gap:14px;margin-top:20px}.validation-change-card{padding:20px 17px}.validation-transition{gap:12px}.validation-transition>span{font-size:27px}.validation-transition>strong{font-size:31px}.validation-transition>small{font-size:11px}.validation-reading{font-size:11px;padding:14px}.validation-scope>span{font-size:9px}.validation-scope-note{font-size:10px}.validation-bar{grid-template-columns:75px minmax(0,1fr) 44px}}
 .validation-table tbody tr:last-child{background:#fff}.validation-scroll-hint{display:none}@media(max-width:820px){.validation-scroll-hint{display:block;font-size:9px;line-height:1.9;color:#8c9fb9;margin:0 0 12px}}
+
+/* Structure A method, latest experiments, live demo slot and the archive of the earlier autoregressive work. */
+:root{--dp-surface:#fff;--dp-wash:#f4f7fc;--dp-ink:#142d54;--dp-text:#3f5574;--dp-muted:#6d819c;--dp-line:#dbe5f1;--dp-blue:#075cea;--dp-blue-soft:#eaf2ff;--dp-vec:#5a3ed0;--dp-vec-soft:#f0ecff;--dp-frozen:#7f90a8;--dp-frozen-soft:#eef2f7;--dp-warn:#b04e22;--dp-warn-soft:#fdf1ea}
+html[data-theme=dark]{color-scheme:dark;--dp-surface:#0d1522;--dp-wash:#121c2d;--dp-ink:#e4ecf8;--dp-text:#c0cde1;--dp-muted:#8d9fbb;--dp-line:#253149;--dp-blue:#6fa3ff;--dp-blue-soft:#15264a;--dp-vec:#ab98ff;--dp-vec-soft:#211b45;--dp-frozen:#8e9bb1;--dp-frozen-soft:#1a2335;--dp-warn:#f0a074;--dp-warn-soft:#2c1c16}
+.dp-section{padding-block:104px;background:var(--dp-surface);color:var(--dp-ink);scroll-margin-top:80px}.dp-section.dp-wash{background:var(--dp-wash)}
+.dp-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px 64px;align-items:start;margin-bottom:52px}.dp-head .eyebrow{grid-column:1/-1}
+.dp-head h2{font-size:clamp(30px,3.1vw,42px);line-height:1.45;font-weight:760;color:var(--dp-ink)}
+.dp-lede p{font-size:14px;line-height:2;color:var(--dp-text);word-break:keep-all}.dp-lede p+p{margin-top:12px}
+.dp-section code,.dp-section pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+.dp-section code{background:var(--dp-blue-soft);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
+
+/* Flow diagram */
+.dp-flow{margin:0;border:1px solid var(--dp-line);background:var(--dp-surface);padding:28px 28px 20px}
+.dp-lane-title{font-size:14px;font-weight:700;color:var(--dp-ink);display:flex;gap:10px;align-items:center;margin-bottom:16px}.dp-lane-title b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--dp-ink);color:var(--dp-surface);font-size:12px}
+.dp-steps{list-style:none;margin:0;padding:0;display:grid;gap:30px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.dp-node{position:relative;border:1px solid var(--dp-line);background:var(--dp-surface);padding:14px 15px 15px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.dp-node:not(:last-child):after{content:'';position:absolute;top:50%;right:-25px;width:20px;height:12px;background:var(--dp-muted);clip-path:polygon(0 42%,70% 42%,70% 0,100% 50%,70% 100%,70% 58%,0 58%)}
+.dp-node strong{font-size:13.5px;line-height:1.6;color:var(--dp-ink)}.dp-node p{font-size:11.5px;line-height:1.8;color:var(--dp-text);word-break:keep-all}
+.dp-node.dp-core{background:var(--dp-blue-soft);border-color:color-mix(in srgb,var(--dp-blue) 35%,var(--dp-line))}
+.dp-node-label{font-size:11px;color:var(--dp-muted)}
+.dp-chip{display:block;font-size:11.5px;line-height:1.6;padding:7px 9px;border:1px solid var(--dp-line);color:var(--dp-ink);background:var(--dp-wash)}.dp-chip small{display:block;font-size:10.5px;color:var(--dp-muted)}
+.dp-chip-vec{border-color:color-mix(in srgb,var(--dp-vec) 40%,var(--dp-line));background:var(--dp-vec-soft)}
+.dp-tag{align-self:flex-start;font-size:10.5px;line-height:1.5;padding:2px 8px;border-radius:999px;border:1px solid}.dp-tag+.dp-tag{margin-top:-2px}
+.dp-train{color:var(--dp-blue);border-color:color-mix(in srgb,var(--dp-blue) 45%,transparent);background:var(--dp-surface)}
+.dp-frozen{color:var(--dp-frozen);border-color:color-mix(in srgb,var(--dp-frozen) 45%,transparent);background:var(--dp-frozen-soft)}
+.dp-joint{color:var(--dp-blue);border-style:dashed;border-color:color-mix(in srgb,var(--dp-blue) 50%,transparent);background:var(--dp-surface)}
+.dp-vectors{border-color:color-mix(in srgb,var(--dp-vec) 45%,var(--dp-line))}.dp-vectors strong{color:var(--dp-vec)}
+.dp-vec{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;padding:4px 8px;background:var(--dp-vec-soft);color:var(--dp-vec);border:1px solid color-mix(in srgb,var(--dp-vec) 30%,transparent)}.dp-vec-more{font-family:inherit;background:none;border-style:dashed}
+.dp-vec-inline{font-style:normal;color:var(--dp-vec);font-weight:650}
+.dp-bridge{display:flex;justify-content:flex-end;margin:4px 0 18px;padding-right:calc((100% - 120px)/4 * .5)}
+.dp-bridge span{position:relative;font-size:11.5px;line-height:1.7;color:var(--dp-vec);border-left:2px solid var(--dp-vec);padding:14px 0 14px 12px;max-width:300px;word-break:keep-all}
+.dp-flow figcaption{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--dp-line);font-size:11.5px;color:var(--dp-muted)}
+.dp-linkbutton{border:0;background:none;padding:0;color:var(--dp-blue);font-size:11.5px;text-decoration:underline;text-underline-offset:3px}
+.dp-flow .dp-lane+.dp-bridge+.dp-lane .dp-steps{grid-auto-columns:minmax(0,1fr)}
+
+/* Method details */
+.dp-method-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:28px;margin-top:28px;align-items:start}
+.dp-block{border-top:2px solid var(--dp-ink);padding-top:22px;min-width:0}.dp-block h3{font-size:22px;line-height:1.5;color:var(--dp-ink);margin-bottom:12px}
+.dp-block>p{font-size:13px;line-height:1.95;color:var(--dp-text);word-break:keep-all}
+.dp-table-scroll{overflow-x:auto;margin:18px 0 10px}.dp-table-scroll:focus-visible{outline:2px solid var(--dp-blue);outline-offset:2px}
+.dp-table{width:100%;border-collapse:collapse;font-size:12px;color:var(--dp-text);font-variant-numeric:tabular-nums}
+.dp-table caption{text-align:left;font-size:11.5px;color:var(--dp-muted);padding-bottom:8px}
+.dp-table th,.dp-table td{padding:9px 10px;border-bottom:1px solid var(--dp-line);text-align:left;vertical-align:top;line-height:1.6}
+.dp-table thead th{font-size:11px;font-weight:600;color:var(--dp-muted);border-bottom-color:color-mix(in srgb,var(--dp-ink) 40%,var(--dp-line));white-space:nowrap}
+.dp-table tbody th{font-weight:600;color:var(--dp-ink)}.dp-table .num{text-align:right;white-space:nowrap}
+.dp-table tfoot th,.dp-table tfoot td{font-weight:650;color:var(--dp-ink);border-bottom:0}
+.dp-table small{display:block;font-size:10px;color:var(--dp-muted);font-weight:400}
+.dp-state{font-size:10.5px;padding:2px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.dp-state.is-train{color:var(--dp-blue);border-color:color-mix(in srgb,var(--dp-blue) 45%,transparent)}
+.dp-state.is-frozen{color:var(--dp-frozen);background:var(--dp-frozen-soft);border-color:transparent}
+.dp-state.is-removed{color:var(--dp-muted);border-style:dashed;border-color:var(--dp-muted)}
+.dp-notes{margin:16px 0 0;padding-left:18px;font-size:12px;line-height:1.9;color:var(--dp-text);word-break:keep-all}.dp-notes li+li{margin-top:6px}
+.dp-policy-tabs{display:flex;gap:0;margin:20px 0 0;border-bottom:1px solid var(--dp-line)}
+.dp-policy-tabs button{border:0;background:none;padding:9px 14px;font-size:12.5px;color:var(--dp-muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.dp-policy-tabs button[aria-selected=true]{color:var(--dp-ink);border-bottom-color:var(--dp-blue);font-weight:650}
+.dp-policy-tabs button:focus-visible,.dp-linkbutton:focus-visible,.dp-jump a:focus-visible,.archive-toggle>summary:focus-visible{outline:2px solid var(--dp-blue);outline-offset:2px}
+.dp-policy-panel{padding:16px 0 4px}.dp-policy-gist{font-size:13px;line-height:1.9;color:var(--dp-ink);word-break:keep-all;margin-bottom:14px}
+.dp-prompt-label{font-size:11px;color:var(--dp-muted);margin:12px 0 6px}
+.dp-policy-panel blockquote{margin:0;padding:12px 14px;background:var(--dp-wash);border-left:2px solid var(--dp-blue);font-size:12.5px;line-height:1.8;color:var(--dp-ink)}
+.dp-policy-panel pre{margin:0;padding:12px 14px;background:var(--dp-wash);font-size:11.5px;line-height:1.75;color:var(--dp-text);overflow-x:auto}
+.dp-subhead{font-size:15px;line-height:1.6;color:var(--dp-ink);margin:26px 0 8px}
+.dp-block .dp-subhead+p{font-size:12.5px;line-height:1.95;color:var(--dp-text);word-break:keep-all}
+
+/* Findings */
+.dp-jump{display:flex;flex-wrap:wrap;border-block:1px solid var(--dp-line);margin-bottom:56px}
+.dp-jump a{flex:1 1 0;padding:15px 16px;font-size:12.5px;color:var(--dp-text)}.dp-jump a+a{border-left:1px solid var(--dp-line)}.dp-jump a:hover{color:var(--dp-blue);background:var(--dp-surface)}
+.dp-sub{scroll-margin-top:90px}.dp-sub+.dp-sub{margin-top:76px;padding-top:56px;border-top:1px solid var(--dp-line)}
+.dp-sub>h3{font-size:clamp(22px,2.1vw,27px);line-height:1.55;color:var(--dp-ink);max-width:820px;word-break:keep-all}
+.dp-sub-intro{font-size:13px;line-height:1.95;color:var(--dp-text);max-width:860px;margin:12px 0 26px;word-break:keep-all}
+.dp-small{font-size:11.5px;line-height:1.9;color:var(--dp-muted);word-break:keep-all}.dp-table-intro{margin-bottom:-4px}
+.dp-figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border:1px solid var(--dp-line);background:var(--dp-surface)}
+.dp-figures>div{padding:20px 20px 22px;min-width:0}.dp-figures>div+div{border-left:1px solid var(--dp-line)}
+.dp-figures dt{font-size:11.5px;color:var(--dp-muted)}.dp-figures dd{margin:10px 0 12px;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.dp-from{font-size:12px;color:var(--dp-muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--dp-muted) 55%,transparent)}
+.dp-to{font-size:30px;font-weight:720;letter-spacing:-.03em;color:var(--dp-blue);line-height:1.25}
+.dp-figures .is-worse .dp-to{color:var(--dp-warn)}
+.dp-figures p{font-size:11.5px;line-height:1.85;color:var(--dp-text);word-break:keep-all}
+.dp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:30px}.dp-two .dp-subhead{margin-top:0}
+.dp-split{display:flex;height:42px;margin:12px 0 12px;font-size:11.5px;font-variant-numeric:tabular-nums}
+.dp-split span{display:flex;align-items:center;gap:6px;padding:0 12px;white-space:nowrap;overflow:hidden}
+.dp-split-a{background:var(--dp-blue-soft);color:var(--dp-ink)}.dp-split-b{background:var(--dp-ink);color:var(--dp-surface)}
+.dp-results tr.is-latest th,.dp-results tr.is-latest td{color:var(--dp-ink);font-weight:700;background:color-mix(in srgb,var(--dp-blue) 7%,transparent)}
+.dp-delta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin:30px 0 8px}
+.dp-delta>div{border-left:2px solid var(--dp-blue);padding:2px 0 2px 16px}
+.dp-delta-label{font-size:11.5px;color:var(--dp-muted);line-height:1.7}.dp-delta-value{font-size:26px;font-weight:720;color:var(--dp-ink);font-variant-numeric:tabular-nums;margin:4px 0 6px;letter-spacing:-.02em}
+.dp-steer td small{display:inline;margin-left:6px}
+.dp-ratio{display:inline-flex;align-items:center;gap:8px}.dp-ratio:before{content:'';width:calc(min(var(--r),1.35) * 44px);height:6px;background:var(--dp-blue);opacity:.75}
+.dp-steer tr.is-flat .dp-ratio:before{background:var(--dp-muted)}
+.dp-limits{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px}
+.dp-limits li{font-size:12.5px;line-height:1.95;color:var(--dp-text);word-break:keep-all;padding-top:14px;border-top:1px solid var(--dp-line)}.dp-limits strong{color:var(--dp-ink)}
+.dp-next{margin:8px 0 0;padding-left:20px;font-size:12.5px;line-height:1.95;color:var(--dp-text);max-width:860px}.dp-next li+li{margin-top:4px}
+
+/* Live demo slot: the link goes in data-live-demo-url. */
+.dp-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;border:1px solid var(--dp-line);padding:40px;background:var(--dp-surface)}
+.dp-demo h2{font-size:34px;line-height:1.4;margin:14px 0 12px;color:var(--dp-ink)}
+.dp-demo-status{font-size:13.5px;line-height:1.95;color:var(--dp-text);word-break:keep-all;max-width:420px}
+.dp-demo-actions{margin-top:24px}.dp-demo-open[aria-disabled=true]{background:var(--dp-frozen-soft);color:var(--dp-muted);border-color:var(--dp-line);cursor:not-allowed;pointer-events:none}
+.dp-demo-frame{aspect-ratio:16/10;border:1px dashed color-mix(in srgb,var(--dp-muted) 60%,transparent);background:var(--dp-wash);display:grid;place-items:center}
+.dp-demo-page{position:relative;height:84%;aspect-ratio:1/1.35;background:var(--dp-surface);box-shadow:0 1px 0 var(--dp-line),0 0 0 1px var(--dp-line)}
+.dp-demo-page i{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border:1.5px solid color-mix(in srgb,var(--dp-blue) 55%,transparent);background:color-mix(in srgb,var(--dp-blue) 6%,transparent)}
+.dp-demo.is-ready .dp-demo-frame{border-style:solid}
+
+/* Archive */
+.dp-archive{padding-bottom:0;padding-top:24px}.dp-archive-head{max-width:860px}.dp-archive-head h2{font-size:30px;line-height:1.5;margin:12px 0 10px;color:var(--dp-ink)}
+.dp-archive-head p:not(.eyebrow){font-size:13px;line-height:1.95;color:var(--dp-text);word-break:keep-all}
+.archive-toggle{margin-top:30px;border-top:1px solid var(--dp-line)}
+.archive-toggle>summary{list-style:none;cursor:pointer;padding:20px 0;border-bottom:1px solid var(--dp-line);color:var(--dp-blue);font-size:14px;font-weight:650}
+.archive-toggle>summary::-webkit-details-marker{display:none}
+.archive-toggle>summary .wrap{display:flex;align-items:center;gap:10px}
+.archive-toggle>summary .wrap:before{content:'+';display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid currentColor;border-radius:50%;font-size:14px;line-height:1}
+.archive-toggle[open]>summary .wrap:before{content:'−'}
+.archive-toggle[open]>summary .dp-archive-summary{font-size:0}.archive-toggle[open]>summary .dp-archive-summary:after{content:'이전 기록 접기';font-size:14px}
+.archive-body{background:#fff}
+
+@media(max-width:1100px){.dp-steps{gap:24px}.dp-node:not(:last-child):after{right:-21px;width:18px}.dp-flow{padding:22px}.dp-node{padding:12px}.dp-figures{grid-template-columns:repeat(2,minmax(0,1fr))}.dp-figures>div:nth-child(3){border-left:0}.dp-figures>div:nth-child(n+3){border-top:1px solid var(--dp-line)}}
+@media(max-width:900px){.dp-head{grid-template-columns:1fr}.dp-steps{grid-auto-flow:row;grid-auto-columns:auto;gap:22px}.dp-node:not(:last-child):after{top:auto;bottom:-19px;right:auto;left:22px;width:12px;height:16px;clip-path:polygon(42% 0,58% 0,58% 70%,100% 70%,50% 100%,0 70%,42% 70%)}.dp-bridge{justify-content:flex-start;padding-right:0;margin:18px 0}.dp-method-grid,.dp-two,.dp-demo{grid-template-columns:1fr}.dp-delta{grid-template-columns:1fr;gap:18px}.dp-limits{grid-template-columns:1fr}.dp-demo{padding:28px;gap:28px}}
+@media(max-width:590px){.dp-section{padding-block:64px}.dp-head{margin-bottom:32px}.dp-head h2{font-size:26px}.dp-lede p,.dp-sub-intro,.dp-block>p{font-size:12.5px}.dp-flow{padding:16px 14px}.dp-figures{grid-template-columns:1fr}.dp-figures>div{border-left:0!important}.dp-figures>div+div{border-top:1px solid var(--dp-line)}.dp-to{font-size:26px}.dp-jump a{flex:1 1 50%;padding:12px}.dp-jump a:nth-child(3){border-left:0}.dp-jump a:nth-child(n+3){border-top:1px solid var(--dp-line)}.dp-sub+.dp-sub{margin-top:52px;padding-top:40px}.dp-split{height:auto;flex-direction:column}.dp-split span{flex:none!important;padding:9px 12px}.dp-demo{padding:22px 18px}.dp-demo h2{font-size:26px}.dp-archive-head h2{font-size:25px}}
+
+/* Dark appearance for the parts that came from the first version of this page. */
+html[data-theme=dark] body,html[data-theme=dark] main{background:var(--dp-surface);color:var(--dp-ink)}
+html[data-theme=dark] .header{background:rgba(13,21,34,.94);box-shadow:0 1px 0 var(--dp-line)}
+html[data-theme=dark] .brand,html[data-theme=dark] .footer{color:var(--dp-ink)}
+html[data-theme=dark] .brand>img,html[data-theme=dark] .footer img{filter:brightness(1.15)}
+html[data-theme=dark] .header nav a{color:var(--dp-text)}html[data-theme=dark] .header nav a:hover{color:var(--dp-blue)}
+html[data-theme=dark] .draft{color:var(--dp-muted);border-color:var(--dp-line);background:transparent}
+html[data-theme=dark] .hero h1{color:var(--dp-blue)}html[data-theme=dark] .hero h1 span,html[data-theme=dark] .section-heading h2,html[data-theme=dark] .problem-grid h3,html[data-theme=dark] .related-heading h3,html[data-theme=dark] .paper h4,html[data-theme=dark] .closing h2{color:var(--dp-ink)}
+html[data-theme=dark] .hero-description,html[data-theme=dark] .section-intro,html[data-theme=dark] .problem-grid p,html[data-theme=dark] .paper p,html[data-theme=dark] .notes p,html[data-theme=dark] .intro-strip p{color:var(--dp-text)}
+html[data-theme=dark] .hero-foot,html[data-theme=dark] #figure-caption,html[data-theme=dark] .visual-topline,html[data-theme=dark] .paper-meta,html[data-theme=dark] .small-label,html[data-theme=dark] .intro-strip span{color:var(--dp-muted)}
+html[data-theme=dark] .hero-visual,html[data-theme=dark] .problem-main,html[data-theme=dark] .problem-side article,html[data-theme=dark] .paper,html[data-theme=dark] .segmented{background:var(--dp-wash);border-color:var(--dp-line);box-shadow:none}
+html[data-theme=dark] .paper.our-position{background:var(--dp-blue-soft)}
+html[data-theme=dark] .segmented button{color:var(--dp-text);background:transparent}html[data-theme=dark] .segmented button[aria-pressed=true]{background:var(--dp-blue-soft);color:var(--dp-ink);border-color:color-mix(in srgb,var(--dp-blue) 45%,transparent)}
+html[data-theme=dark] .hero-count{background:var(--dp-surface);color:var(--dp-ink)}
+html[data-theme=dark] .hero-mascot,html[data-theme=dark] .closing-mascot{mix-blend-mode:normal}
+html[data-theme=dark] .intro-strip,html[data-theme=dark] .notes details,html[data-theme=dark] .footer{border-color:var(--dp-line)}
+html[data-theme=dark] .intro-strip strong,html[data-theme=dark] .paper a,html[data-theme=dark] .text-link,html[data-theme=dark] .notes summary,html[data-theme=dark] .closing .button{color:var(--dp-blue)}
+html[data-theme=dark] .formula{background:transparent;border-color:var(--dp-line);color:var(--dp-text)}html[data-theme=dark] .formula strong{color:var(--dp-blue)}
+html[data-theme=dark] .paper details summary{color:var(--dp-muted)}html[data-theme=dark] .citation{color:var(--dp-muted)!important}
+html[data-theme=dark] .closing{background:var(--dp-blue-soft)}html[data-theme=dark] .notes h4{color:var(--dp-ink)}
+html[data-theme=dark] .button.primary{background:var(--dp-blue);border-color:var(--dp-blue);color:#06142c}
+html[data-theme=dark] .reading-progress{background:transparent}
+html[data-theme=dark] .eyebrow{color:var(--dp-blue)}
+html[data-theme=dark] dialog{background:var(--dp-wash);color:var(--dp-ink)}html[data-theme=dark] .dialog-toolbar{background:var(--dp-surface)}
+/* The archived study keeps its original light design; in dark appearance it is shown with inverted luminance. */
+html[data-theme=dark] .archive-body{filter:invert(.9) hue-rotate(180deg)}
+html[data-theme=dark] .archive-body img,html[data-theme=dark] .archive-body picture,html[data-theme=dark] .archive-body canvas{filter:invert(1) hue-rotate(180deg)}
+/* Granularity example moved up into the problem section */
+.dp-explorer{margin-top:44px}
+html[data-theme=dark] .explorer{background:var(--dp-wash);border-color:var(--dp-line)}
+html[data-theme=dark] .explorer-top,html[data-theme=dark] .explorer-controls,html[data-theme=dark] .policy-reading,html[data-theme=dark] .stage-footer{border-color:var(--dp-line)}
+html[data-theme=dark] .explorer-top h3,html[data-theme=dark] .policy-choices strong{color:var(--dp-ink)}
+html[data-theme=dark] .explorer .tag{background:transparent;border-color:var(--dp-line);color:var(--dp-text)}
+html[data-theme=dark] .mini-heading,html[data-theme=dark] .policy-choices small,html[data-theme=dark] .policy-reading p,html[data-theme=dark] .explorer .source-note{color:var(--dp-text)}
+html[data-theme=dark] .policy-choices>button{background:transparent;border-color:var(--dp-line)}
+html[data-theme=dark] .policy-choices>button>span,html[data-theme=dark] .policy-choices b{color:var(--dp-muted)}
+html[data-theme=dark] .policy-choices>button[aria-pressed=true]{background:var(--dp-blue-soft);border-color:var(--dp-blue)}
+html[data-theme=dark] .policy-choices>button[aria-pressed=true] strong,html[data-theme=dark] .policy-choices>button[aria-pressed=true]>span,html[data-theme=dark] .policy-choices>button[aria-pressed=true] b{color:var(--dp-blue)}
+html[data-theme=dark] .leaflet-stage{background:var(--dp-surface)}
+html[data-theme=dark] .stage-toolbar,html[data-theme=dark] .stage-footer{color:var(--dp-muted)}
+html[data-theme=dark] .zoom-button{background:transparent;border-color:var(--dp-line);color:var(--dp-blue)}
+
+/* Live demo, drawn as the working app */
+.dp-demo{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:start}
+.dp-demo-lede{font-size:13.5px;line-height:1.95;color:var(--dp-text);word-break:keep-all;max-width:440px}
+.dp-demo-steps{list-style:none;counter-reset:dpstep;margin:22px 0 0;padding:0;display:grid;gap:14px;max-width:440px}
+.dp-demo-steps li{counter-increment:dpstep;display:grid;grid-template-columns:26px 1fr;column-gap:12px;font-size:12.5px;line-height:1.8;color:var(--dp-text);word-break:keep-all}
+.dp-demo-steps li:before{content:counter(dpstep);grid-row:span 2;width:24px;height:24px;border-radius:50%;border:1px solid var(--dp-blue);color:var(--dp-blue);display:grid;place-items:center;font-size:11.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.dp-demo-steps strong{color:var(--dp-ink);font-size:13.5px}
+.dp-demo-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:28px}
+.dp-demo-status{font-size:12px;color:var(--dp-muted)}
+.dp-demo-app{margin:0;border:1px solid var(--dp-line);background:var(--dp-wash);min-width:0}
+.dp-app-bar{display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--dp-line);background:var(--dp-surface)}
+.dp-app-bar i{width:9px;height:9px;border-radius:50%;background:var(--dp-line)}
+.dp-app-bar span{margin-left:10px;font-size:11.5px;color:var(--dp-muted);font-weight:600}
+.dp-app-body{display:grid;grid-template-columns:168px minmax(0,1fr);min-height:0}
+.dp-app-side{padding:18px 16px;border-right:1px solid var(--dp-line);background:var(--dp-surface)}
+.dp-app-label{font-size:11px;color:var(--dp-muted);margin:0 0 8px;font-weight:600}
+.dp-app-policies{display:grid;gap:6px}
+.dp-app-policies button{text-align:left;padding:8px 10px;border:1px solid var(--dp-line);background:transparent;color:var(--dp-text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;border-radius:3px;cursor:pointer}
+.dp-app-policies button[aria-checked=true]{border-color:var(--dp-blue);color:var(--dp-blue);background:var(--dp-blue-soft);font-weight:650}
+.dp-app-policies button:focus-visible{outline:2px solid var(--dp-blue);outline-offset:2px}
+.dp-app-meta{margin:18px 0 0;display:grid;gap:6px}.dp-app-meta div{display:flex;justify-content:space-between;font-size:12px;border-top:1px solid var(--dp-line);padding-top:6px}
+.dp-app-meta dt{color:var(--dp-muted)}.dp-app-meta dd{margin:0;color:var(--dp-ink);font-weight:650;font-variant-numeric:tabular-nums}
+.dp-app-note{margin:14px 0 0;font-size:11.5px;line-height:1.8;color:var(--dp-text);word-break:keep-all}
+.dp-app-canvas{display:grid;place-items:center;padding:22px}
+.dp-app-page{position:relative;width:min(100%,330px);aspect-ratio:1/1.32;background:#fff;box-shadow:0 0 0 1px var(--dp-line)}
+html[data-theme=dark] .dp-app-page{background:#e9eef6}
+.dp-app-page .sk{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);background:#cfd8e6}
+.dp-app-page .sk-text{background:repeating-linear-gradient(#cfd8e6 0 4px,transparent 4px 9px)}
+.dp-app-page .sk-line{background:repeating-linear-gradient(#dbe2ed 0 3px,transparent 3px 6px)}
+.dp-app-page .sk-img{background:#b9c6da}
+.dp-app-page .sk-table{background:linear-gradient(#b9c6da,#b9c6da) top/100% 3px no-repeat,repeating-linear-gradient(#e3e9f2 0 1px,transparent 1px 16%),repeating-linear-gradient(90deg,#d6deea 0 1px,transparent 1px 25%)}
+.dp-app-page .sk-list{background:repeating-linear-gradient(#cfd8e6 0 4px,transparent 4px 16px)}
+.dp-app-page .bx{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 9%,transparent);margin:-1.5%;padding:1.5%;box-sizing:content-box;transition:opacity .2s}
+.dp-app-page .bx span{position:absolute;left:-1.5px;top:-15px;font-size:9px;line-height:14px;padding:0 4px;background:var(--c);color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.dp-demo-app figcaption{padding:10px 14px;border-top:1px solid var(--dp-line);font-size:11px;line-height:1.7;color:var(--dp-muted);word-break:keep-all}
+@media(max-width:900px){.dp-demo{grid-template-columns:1fr}}
+@media(max-width:590px){.dp-app-body{grid-template-columns:1fr}.dp-app-side{border-right:0;border-bottom:1px solid var(--dp-line)}.dp-app-policies{grid-template-columns:repeat(3,minmax(0,1fr))}.dp-app-policies button{text-align:center;padding:8px 4px;font-size:11px}.dp-app-meta{grid-template-columns:1fr 1fr;column-gap:16px}.dp-app-canvas{padding:22px 14px}}
+@media(prefers-reduced-motion:reduce){.dp-app-page .bx{transition:none}}
+html[data-theme=dark] .dp-demo-open[aria-disabled=true]{background:transparent;color:var(--dp-muted);border-color:var(--dp-line)}
 </style>
 </head>
 <body>
@@ -116,7 +319,7 @@ dialog{border:0;padding:0;width:min(1200px,94vw);max-height:94vh;box-shadow:0 20
 <header class="header">
   <div class="wrap header-inner">
     <a class="brand" href="#top" aria-label="Selectstar Research 맨 위로"><img src="/work/demos/document-parsing/assets/98c0b615c788ae667a915b06.webp" alt=""><span>SELECTSTAR<span class="brand-sub">RESEARCH / DOCUMENT INTELLIGENCE</span></span></a>
-    <nav aria-label="주요 메뉴"><a href="#problem">문제와 배경</a><a href="#approach">해결 방안</a><a href="#results">실험 결과</a><a href="#future">Future Work</a></nav>
+    <nav aria-label="주요 메뉴"><a href="#problem">문제와 배경</a><a href="#method">모델 구조</a><a href="#findings">최신 실험</a><a href="#live-demo">라이브 데모</a><a href="#archive">이전 기록</a></nav>
     <span class="draft">RESEARCH PREVIEW</span>
   </div>
   <div class="reading-progress" aria-hidden="true"><span id="progress"></span></div>
@@ -127,8 +330,8 @@ dialog{border:0;padding:0;width:min(1200px,94vw);max-height:94vh;box-shadow:0 20
     <p class="eyebrow">POLICY-ADAPTIVE DOCUMENT LAYOUT ANALYSIS</p>
     <h1 id="hero-title">같은 문서,<br><span>필요한 단위로.</span></h1>
     <p class="hero-description">개별 요소를 찾을 때는 세밀하게.<br>문맥을 읽을 때는 하나로.<br>사용 목적에 따라 분할 단위를 조절하는 DLA를 연구합니다.</p>
-    <div class="hero-actions"><a class="button primary" href="#explorer">분할 예시 살펴보기 <span>↗</span></a><a class="text-link demo-shortcut" href="http://175.115.52.16:20001/demo" target="_blank" rel="noopener noreferrer" aria-label="라이브 추론 데모 (새 탭에서 열기)">라이브 추론 데모 <span aria-hidden="true">↗</span></a><a class="text-link" href="#results">실험 결과 보기 <span>↓</span></a></div>
-    <div class="hero-foot"><span class="dot"></span>Document Parsing <span class="slash">/</span> Granularity Control <span class="slash">/</span> Qwen3-VL + LoRA</div>
+    <div class="hero-actions"><a class="button primary" href="#method">모델 구조 보기 <span>↓</span></a><a class="text-link" href="#findings">최신 실험 결과 <span>↓</span></a><a class="text-link demo-shortcut" href="#live-demo">라이브 데모 <span>↓</span></a></div>
+    <div class="hero-foot"><span class="dot"></span>Document Parsing <span class="slash">/</span> Granularity Control <span class="slash">/</span> Qwen3-VL + Grounding DINO</div>
   </div>
   <div class="hero-visual">
     <div class="visual-topline"><span>SAME PAGE. DIFFERENT PURPOSE.</span><span class="live-label">INTERACTIVE EXAMPLE</span></div>
@@ -138,39 +341,372 @@ dialog{border:0;padding:0;width:min(1200px,94vw);max-height:94vh;box-shadow:0 20
     <img class="hero-mascot" src="/work/demos/document-parsing/assets/7f3e3444b6c18cd034e0703a.webp" alt="셀동이">
   </div>
 </section>
-<div class="intro-strip"><div class="wrap"><span>OUR RESEARCH QUESTION</span><p>하나의 모델이 <strong>주어진 분할 정책에 맞는 레이아웃</strong>을 직접 출력할 수 있을까?</p><a href="#approach" aria-label="연구 방법으로 이동">↘</a></div></div>
+<div class="intro-strip"><div class="wrap"><span>OUR RESEARCH QUESTION</span><p>하나의 모델이 <strong>주어진 분할 정책에 맞는 레이아웃</strong>을 직접 출력할 수 있을까?</p><a href="#method" aria-label="모델 구조로 이동">↘</a></div></div>
 
 <section class="section wrap" id="problem" aria-labelledby="problem-title">
-  <div class="section-heading"><div><p class="eyebrow">01 / THE PROBLEM</p><h2 id="problem-title">문서를 어디까지 나눌지는<br>사용 목적이 결정합니다.</h2></div><p class="section-intro">DLA는 문단·제목·그림·표의 위치와 종류를 찾습니다.<br>이때 정한 영역은 OCR, 검색, RAG와 문서 편집이<br>입력받는 정보의 단위가 됩니다.</p></div>
+  <div class="section-heading"><div><p class="eyebrow">01 / THE PROBLEM</p><h2 id="problem-title">문서를 어디까지 나눌지는<br>사용 목적이 결정합니다.</h2></div><p class="section-intro">DLA는 문단, 제목, 그림, 표의 위치와 종류를 찾습니다.<br>이때 정한 영역은 OCR, 검색, RAG와 문서 편집이<br>입력받는 정보의 단위가 됩니다.</p></div>
   <div class="problem-grid">
     <article class="problem-main"><span class="small-label">ONE PAGE, MULTIPLE VALID LAYOUTS</span><h3>하나의 정답 분할만으로는<br>다양한 업무를 담기 어렵습니다.</h3><p>전체 Figure를 보존할 때와 개별 제품을 검색할 때는 필요한 박스가 다릅니다. 데이터셋의 정해진 분할 기준만 따르는 모델은 이 요구 차이를 출력에 반영하기 어렵습니다.</p><div class="formula"><span>Document <b>+</b> Purpose / Policy</span><span class="formula-arrow">→</span><strong>Task-appropriate Layout</strong></div></article>
     <div class="problem-side"><article><span class="small-label">BUSINESS NEED</span><h3>실제 업무에서 시작한 질문</h3><p>데이터 사업본부에서도 사용 목적에 맞게 분할 단위를 조정하는 요구가 있었습니다. 고객과 작업마다 달라지는 파싱 기준을 모델의 입력으로 다루려 합니다.</p></article><article><span class="small-label">RESEARCH FOCUS</span><h3>정책 실행 능력부터 검증합니다.</h3><p>첫 단계에서는 분할 정책이 명확히 주어졌다고 가정합니다. 그 정책에 맞게 위치와 타입을 출력하는 능력을 먼저 확인합니다.</p></article></div>
   </div>
-  <div class="related-heading"><div><p class="eyebrow">RELATED WORK / 2025–2026</p><h3>분할 제어와 문서 구조를 잇는 연구들</h3></div><div class="segmented" aria-label="관련 연구 분류"><button data-paper-filter="all" aria-pressed="true">전체</button><button data-paper-filter="document" aria-pressed="false">문서 이해</button><button data-paper-filter="control" aria-pressed="false">분할 제어</button></div></div>
-  <div class="papers">
-    <article class="paper" data-paper-type="document control"><div class="paper-meta"><span>ECCV 2026</span><span>문서 · 프롬프트 제어</span></div><h4>DocLayout-VL</h4><p>프롬프트에 따라 문서의 계층 구조와 영역 마스크를 출력하는 접근입니다. 문서 파싱을 제어 가능한 인터페이스로 확장합니다.</p><details><summary>이번 연구와의 연결 · 논문 정보</summary><p>프롬프트 기반 구조 제어와 직접 연결됩니다. 이번 PoC는 세 분할 정책을 조건으로 bbox·type을 출력하고, 정책별 정답과 출력 안정성을 분리해 측정합니다.</p><p class="citation">Venna, Venkata Kesav, et al. “DocLayout-VL: A Foundational Model for Hierarchical, Open-Set and Promptable Document Layout Segmentation.” <cite>ECCV</cite>, 2026. 저자 공식 프로젝트 페이지 기준.</p></details><a href="https://doclayoutvl.github.io/" target="_blank" rel="noopener noreferrer">공식 프로젝트 <span>↗</span></a></article>
-    <article class="paper" data-paper-type="document"><div class="paper-meta"><span>EACL Findings 2026</span><span>문맥 단위 · RAG</span></div><h4>SCAN</h4><p>인접한 문서 요소를 의미가 이어지는 영역으로 묶어, 텍스트·시각 RAG에 활용하는 분할 방식을 제안합니다.</p><details><summary>이번 연구와의 연결 · 논문 정보</summary><p>큰 의미 단위가 필요한 과업의 근거입니다. 이번 연구는 세밀한 추출과 문맥 중심 병합을 모두 선택 가능한 정책으로 다룹니다.</p><p class="citation">Ueda, Nobuhiro, et al. “SCAN: Semantic Document Layout Analysis for Textual and Visual Retrieval-Augmented Generation.” <cite>Findings of the Association for Computational Linguistics: EACL 2026</cite>, pp. 1618–1637.</p></details><a href="https://aclanthology.org/2026.findings-eacl.82/" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
-    <article class="paper" data-paper-type="document control"><div class="paper-meta"><span>IEEE TMM 2026</span><span>도메인 · 조건화</span></div><h4>PromptDLA</h4><p>레이블링 스타일, 문서 유형과 언어 같은 도메인 정보를 프롬프트로 전달해 레이아웃 분석을 조건화합니다.</p><details><summary>이번 연구와의 연결 · 논문 정보</summary><p>프롬프트 조건화의 선례입니다. 이번 연구의 제어 대상은 같은 문서에서 달라지는 분할·병합 규격입니다.</p><p class="citation">Zhang, Zirui, et al. “PromptDLA: A Domain-aware Prompt Document Layout Analysis Framework with Descriptive Knowledge as a Cue.” <cite>IEEE Transactions on Multimedia</cite>, 2026. doi:10.1109/TMM.2026.3677698.</p></details><a href="https://arxiv.org/abs/2603.09414" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
-    <article class="paper" data-paper-type="control"><div class="paper-meta"><span>IEEE TPAMI 2026</span><span>객체 · 부분 분할</span></div><h4>UniGraCo</h4><p>동일한 시각 입력에서 원하는 세분화 수준을 제어 신호로 지정합니다. 객체와 부분 수준의 분할 모호성을 다룹니다.</p><details><summary>이번 연구와의 연결 · 논문 정보</summary><p>분할 수준을 입력으로 제어하는 관점을 공유합니다. 문서의 그림·캡션·문단을 과업에 맞게 병합하는 문제는 별도로 검증해야 합니다.</p><p class="citation">Zhao, Yian, et al. “Unified Granularity Controller for Interactive Segmentation.” <cite>IEEE Transactions on Pattern Analysis and Machine Intelligence</cite>, vol. 48, no. 4, 2026, pp. 4051–4062. doi:10.1109/TPAMI.2025.3642834.</p></details><a href="https://github.com/Zhao-Yian/UniGraCo" target="_blank" rel="noopener noreferrer">저자 공식 구현 <span>↗</span></a></article>
-    <article class="paper" data-paper-type="document"><div class="paper-meta"><span>EMNLP 2025</span><span>계층 · 청킹</span></div><h4>MultiDocFusion</h4><p>긴 산업 문서를 계층으로 복원하고 구조를 보존하며 청킹합니다. 문서 파싱과 검색에 쓰는 단위를 연결합니다.</p><details><summary>이번 연구와의 연결 · 논문 정보</summary><p>문서의 구조와 후속 과업의 입력 단위를 함께 고려해야 한다는 근거입니다. 이번 PoC는 정책에 맞는 레이아웃을 모델이 직접 출력하는 능력에 집중합니다.</p><p class="citation">Shin, Joongmin, et al. “MultiDocFusion: Hierarchical and Multimodal Chunking Pipeline for Enhanced RAG on Long Industrial Documents.” <cite>Proceedings of EMNLP</cite>, 2025, pp. 20985–21004.</p></details><a href="https://aclanthology.org/2025.emnlp-main.1062/" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
-    <article class="paper our-position"><span class="small-label">OUR POSITION</span><h4>같은 문서에서<br>정책을 바꿔봅니다.</h4><p>정책마다 요구하는 분할·병합 기준을 정하고, 같은 모델의 출력을 비교합니다.</p><p>타입을 무시한 위치 재현율과 위치 매칭 후의 분류 정확도를 나누어 보고, 출력 형식·규칙 준수와 정책 간 분할 차이도 확인합니다.</p><a href="#approach">구현 방식 살펴보기 <span>↓</span></a></article>
-  </div>
-</section>
-
-<section class="section wash" id="approach" aria-labelledby="approach-title"><div class="wrap">
-  <div class="section-heading"><div><p class="eyebrow">02 / OUR APPROACH</p><h2 id="approach-title">분할 기준을<br>모델의 입력으로 만듭니다.</h2></div><p class="section-intro">정책은 요소별 분해 수준과 병합 규칙의 조합입니다.<br>하나의 모델에 문서 이미지와 정책을 함께 주고,<br>그 기준에 맞는 bbox와 type을 직접 생성하게 합니다.</p></div>
-  <div class="explorer" id="explorer">
+  <div class="explorer dp-explorer" id="explorer">
     <div class="explorer-top"><div><span class="small-label">GRANULARITY EXPLORER</span><h3>같은 리플릿, 세 가지 분할 목적.</h3></div><span class="tag">연구 설계 예시</span></div>
     <div class="explorer-body">
       <div class="explorer-controls"><p class="mini-heading">사용 목적을 선택해 보세요.</p><div class="policy-choices" aria-label="리플릿 분할 목적">
         <button data-granularity="coarse" aria-pressed="true"><span>01 / COARSE</span><strong>전체 문맥 보존</strong><small>절차 전체를 읽고 요약하기</small><b>4 <i>영역</i></b></button>
         <button data-granularity="medium" aria-pressed="false"><span>02 / MEDIUM</span><strong>기능 단위 탐색</strong><small>단계별로 찾고 질문하기</small><b>10 <i>영역</i></b></button>
-        <button data-granularity="fine" aria-pressed="false"><span>03 / FINE</span><strong>개별 요소 추출</strong><small>사진·번호·텍스트 따로 찾기</small><b>27 <i>영역</i></b></button>
+        <button data-granularity="fine" aria-pressed="false"><span>03 / FINE</span><strong>개별 요소 추출</strong><small>사진, 번호, 텍스트 따로 찾기</small><b>27 <i>영역</i></b></button>
       </div><div class="policy-reading"><span class="small-label">WHAT CHANGES?</span><p id="granularity-description">리필 절차를 하나의 큰 맥락으로 묶습니다. 전체 과정의 흐름을 함께 읽는 상황에 적합한 분할 예시입니다.</p></div><p class="source-note">Brother DCP-T500W 리플릿. 연구 아이디어를 설명하기 위한 수작업 분할 예시입니다.</p></div>
       <div class="leaflet-stage"><div class="stage-toolbar"><span id="granularity-label">전체 문맥 보존 / 4개 영역</span><button class="zoom-button" data-zoom="leaflet" aria-label="분할 예시 크게 보기">크게 보기 ↗</button></div><button class="image-button" data-zoom="leaflet" aria-label="리플릿 분할 예시 확대"><img id="leaflet-image" src="/work/demos/document-parsing/assets/090fd9f82d724bc7ddc1a7cd.webp" alt="같은 리플릿을 4개 영역으로 묶은 Coarse 설계 예시" loading="lazy"></button><div class="stage-footer"><span>동일한 시각 정보</span><span>선택하는 분할 단위가 달라집니다.</span></div></div>
     </div>
   </div>
-  <div class="method-heading"><p class="eyebrow">FROM THE IDEA TO THE IMPLEMENTATION</p><h3>실험에서는 세 정책으로 구체화했습니다.</h3><p>Coarse·Medium·Fine은 설계 관점을 설명하는 예시입니다. 실제 PoC에서는 아래의 요소별 분할·병합 규격을 사용합니다.</p></div>
+  <div class="related-heading"><div><p class="eyebrow">RELATED WORK / 2025–2026</p><h3>분할 제어와 문서 구조를 잇는 연구들</h3></div><div class="segmented" aria-label="관련 연구 분류"><button data-paper-filter="all" aria-pressed="true">전체</button><button data-paper-filter="document" aria-pressed="false">문서 이해</button><button data-paper-filter="control" aria-pressed="false">분할 제어</button></div></div>
+  <div class="papers">
+    <article class="paper" data-paper-type="document control"><div class="paper-meta"><span>ECCV 2026</span><span>문서, 프롬프트 제어</span></div><h4>DocLayout-VL</h4><p>프롬프트에 따라 문서의 계층 구조와 영역 마스크를 출력하는 접근입니다. 문서 파싱을 제어 가능한 인터페이스로 확장합니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>프롬프트 기반 구조 제어와 직접 연결됩니다. 이번 연구는 정책 지시문을 조건으로 박스와 타입을 출력하고, 정책별 정답과 규칙 준수를 따로 측정합니다.</p><p class="citation">Venna, Venkata Kesav, et al. “DocLayout-VL: A Foundational Model for Hierarchical, Open-Set and Promptable Document Layout Segmentation.” <cite>ECCV</cite>, 2026. 저자 공식 프로젝트 페이지 기준.</p></details><a href="https://doclayoutvl.github.io/" target="_blank" rel="noopener noreferrer">공식 프로젝트 <span>↗</span></a></article>
+    <article class="paper" data-paper-type="document"><div class="paper-meta"><span>EACL Findings 2026</span><span>문맥 단위, RAG</span></div><h4>SCAN</h4><p>인접한 문서 요소를 의미가 이어지는 영역으로 묶어, 텍스트 RAG와 시각 RAG에 활용하는 분할 방식을 제안합니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>큰 의미 단위가 필요한 과업의 근거입니다. 이번 연구는 세밀한 추출과 문맥 중심 병합을 모두 선택 가능한 정책으로 다룹니다.</p><p class="citation">Ueda, Nobuhiro, et al. “SCAN: Semantic Document Layout Analysis for Textual and Visual Retrieval-Augmented Generation.” <cite>Findings of the Association for Computational Linguistics: EACL 2026</cite>, pp. 1618–1637.</p></details><a href="https://aclanthology.org/2026.findings-eacl.82/" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
+    <article class="paper" data-paper-type="document control"><div class="paper-meta"><span>IEEE TMM 2026</span><span>도메인, 조건화</span></div><h4>PromptDLA</h4><p>레이블링 스타일, 문서 유형과 언어 같은 도메인 정보를 프롬프트로 전달해 레이아웃 분석을 조건화합니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>프롬프트 조건화의 선례입니다. 이번 연구의 제어 대상은 같은 문서에서 달라지는 분할과 병합 규격입니다.</p><p class="citation">Zhang, Zirui, et al. “PromptDLA: A Domain-aware Prompt Document Layout Analysis Framework with Descriptive Knowledge as a Cue.” <cite>IEEE Transactions on Multimedia</cite>, 2026. doi:10.1109/TMM.2026.3677698.</p></details><a href="https://arxiv.org/abs/2603.09414" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
+    <article class="paper" data-paper-type="control"><div class="paper-meta"><span>IEEE TPAMI 2026</span><span>객체, 부분 분할</span></div><h4>UniGraCo</h4><p>동일한 시각 입력에서 원하는 세분화 수준을 제어 신호로 지정합니다. 객체와 부분 수준의 분할 모호성을 다룹니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>분할 수준을 입력으로 제어하는 관점을 공유합니다. 문서의 그림, 캡션, 문단을 과업에 맞게 병합하는 문제는 별도로 검증해야 합니다.</p><p class="citation">Zhao, Yian, et al. “Unified Granularity Controller for Interactive Segmentation.” <cite>IEEE Transactions on Pattern Analysis and Machine Intelligence</cite>, vol. 48, no. 4, 2026, pp. 4051–4062. doi:10.1109/TPAMI.2025.3642834.</p></details><a href="https://github.com/Zhao-Yian/UniGraCo" target="_blank" rel="noopener noreferrer">저자 공식 구현 <span>↗</span></a></article>
+    <article class="paper" data-paper-type="document"><div class="paper-meta"><span>EMNLP 2025</span><span>계층, 청킹</span></div><h4>MultiDocFusion</h4><p>긴 산업 문서를 계층으로 복원하고 구조를 보존하며 청킹합니다. 문서 파싱과 검색에 쓰는 단위를 연결합니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>문서의 구조와 후속 과업의 입력 단위를 함께 고려해야 한다는 근거입니다. 이번 PoC는 정책에 맞는 레이아웃을 모델이 직접 출력하는 능력에 집중합니다.</p><p class="citation">Shin, Joongmin, et al. “MultiDocFusion: Hierarchical and Multimodal Chunking Pipeline for Enhanced RAG on Long Industrial Documents.” <cite>Proceedings of EMNLP</cite>, 2025, pp. 20985–21004.</p></details><a href="https://aclanthology.org/2025.emnlp-main.1062/" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
+    <article class="paper our-position"><span class="small-label">OUR POSITION</span><h4>같은 문서에서<br>정책을 바꿔봅니다.</h4><p>정책마다 분할과 병합 기준을 정하고, 한 모델에 지시문만 바꿔 넣어 출력을 비교합니다.</p><p>사람이 검수한 정답과의 F1, 정책 규격의 필수 규칙 위반, 지시문을 바꿨을 때 박스가 얼마나 달라지는지를 함께 봅니다.</p><a href="#method">모델 구조 보기 <span>↓</span></a></article>
+  </div>
+</section>
+
+<section class="dp-section" id="method" aria-labelledby="method-title"><div class="wrap">
+  <div class="dp-head">
+    <p class="eyebrow">02 / HOW IT WORKS</p>
+    <h2 id="method-title">정책은 라벨 벡터로 읽고,<br>박스는 검출 디코더가 냅니다.</h2>
+    <div class="dp-lede">
+      <p>이전 모델(v3.5, v4)은 Qwen3-VL-8B-Instruct가 박스와 타입을 JSON 문자열로 한 토큰씩 생성했습니다. 박스가 많은 신문 쪽에서는 같은 요소를 최대 토큰까지 되풀이하다 JSON이 깨졌고(v3.5의 파싱 실패 9건 중 7건이 신문), 지연은 출력 토큰 수에 비례해 밀집한 쪽에서는 수십 초까지 걸렸습니다(v4 최대 35.9초).</p>
+      <p>구조 A(v4.1)는 같은 LLM을 정책을 이해하는 데만 씁니다. LLM은 라벨마다 벡터 하나를 만들고, 박스는 Grounding DINO 디코더가 쿼리 900개로 한 번에 냅니다. 생성 단계가 없어서 반복 루프가 생길 자리가 없습니다.</p>
+    </div>
+  </div>
+
+  <figure class="dp-flow" aria-labelledby="flow-caption">
+    <div class="dp-lane" aria-label="1단계: Qwen3-VL">
+      <p class="dp-lane-title"><b>1</b> Qwen3-VL, 순전파 한 번으로 라벨 벡터 만들기</p>
+      <ol class="dp-steps">
+        <li class="dp-node dp-inputs">
+          <span class="dp-node-label">입력 순서</span>
+          <span class="dp-chip">페이지 이미지 → ViT 이미지 토큰</span>
+          <span class="dp-chip">정책 지시문 (문장 S 또는 APS 블록)</span>
+          <span class="dp-chip dp-chip-vec">라벨 목록을 응답 자리에 미리 채움<small>라벨마다 [DET]와 학습 쿼리 Q1~Q4</small></span>
+        </li>
+        <li class="dp-node dp-core">
+          <strong>Qwen3-VL LLM</strong>
+          <p>토큰을 생성하지 않고 순전파만 합니다. 링크 쿼리가 입력 맨 뒤에 있어 causal attention으로도 이미지, 지시문, 라벨을 모두 참조합니다.</p>
+          <span class="dp-tag dp-frozen">ViT, LLM 본체 고정</span><span class="dp-tag dp-train">LoRA, 링크 임베딩 학습</span>
+        </li>
+        <li class="dp-node">
+          <strong>Q1~Q4 은닉 상태 → 평균 → MLP</strong>
+          <p>마지막 레이어에서 라벨마다 네 위치의 은닉 상태를 꺼내 평균하고 MLP(Linear, GELU, Linear, LayerNorm)를 거칩니다.</p>
+          <span class="dp-tag dp-train">MLP 학습</span>
+        </li>
+        <li class="dp-node dp-vectors">
+          <strong>라벨 벡터</strong>
+          <span class="dp-vec">v_text</span><span class="dp-vec">v_title</span><span class="dp-vec">v_table</span><span class="dp-vec dp-vec-more">라벨 수만큼</span>
+          <p>정책 정보는 이 벡터를 거쳐서만 검출기에 전달됩니다.</p>
+        </li>
+      </ol>
+    </div>
+    <p class="dp-bridge"><span>라벨 벡터가 Grounding DINO의 텍스트 특징 자리로 들어갑니다. 원래 쓰던 BERT 텍스트 인코더는 뺐습니다.</span></p>
+    <div class="dp-lane" aria-label="2단계: Grounding DINO">
+      <p class="dp-lane-title"><b>2</b> Grounding DINO, 박스와 라벨 유사도를 병렬로 출력</p>
+      <ol class="dp-steps">
+        <li class="dp-node">
+          <strong>페이지 이미지 (원본)</strong>
+          <p>LLM과 따로, 짧은 변 800, 긴 변 1,333 크기로 검출기에 들어갑니다.</p>
+        </li>
+        <li class="dp-node">
+          <strong>Swin-L 백본</strong>
+          <p>MM Grounding DINO의 Swin-L 가중치로 초기화했습니다. 여러 해상도의 이미지 특징을 냅니다.</p>
+          <span class="dp-tag dp-joint">결합 단계부터 학습</span>
+        </li>
+        <li class="dp-node dp-core">
+          <strong>인코더 (feature enhancer)</strong>
+          <p>이미지 특징과 <em class="dp-vec-inline">라벨 벡터</em>를 융합합니다.</p>
+          <span class="dp-tag dp-joint">결합 단계부터 학습</span>
+        </li>
+        <li class="dp-node">
+          <strong>쿼리 선택과 디코더</strong>
+          <p>쿼리 900개가 박스 좌표와 라벨별 유사도를 한 번에 계산합니다.</p>
+          <span class="dp-tag dp-joint">결합 단계부터 학습</span>
+        </li>
+        <li class="dp-node dp-out">
+          <strong>최종 출력</strong>
+          <p>박스마다 가장 유사한 라벨 벡터를 타입으로 붙이고, 고정 점수 임계값(0.35)을 넘는 박스만 남깁니다.</p>
+        </li>
+      </ol>
+    </div>
+    <figcaption id="flow-caption">구조 A의 흐름. 연구 노트의 도식을 이 페이지에 맞게 다시 그렸습니다. <button class="dp-linkbutton" type="button" data-dp-zoom="/work/demos/document-parsing/assets/struct-a-diagram.webp" data-dp-caption="구조 A 원본 도식 (연구 노트, 2026년 11월)">원본 도식 크게 보기</button></figcaption>
+  </figure>
+
+  <div class="dp-method-grid">
+    <section class="dp-block" aria-labelledby="train-title">
+      <h3 id="train-title">두 단계 학습</h3>
+      <p>먼저 Grounding DINO를 고정하고 LLM 쪽(LoRA, 링크 쿼리, MLP)만 학습해 라벨 벡터를 원래 BERT 특징이 있던 자리에 맞춥니다. DINO가 고정돼 있어도 검출 손실의 gradient는 DINO를 지나 라벨 벡터까지 전달됩니다. 그다음 결합 단계에서 DINO까지 풀어 함께 학습합니다.</p>
+      <div class="dp-table-scroll" tabindex="0" role="region" aria-label="단계별 학습 모듈 표">
+      <table class="dp-table dp-train-table">
+        <caption>모듈별 학습 여부와 학습률</caption>
+        <thead><tr><th scope="col">모듈</th><th scope="col">정렬 단계</th><th scope="col">결합 단계</th><th scope="col">학습률</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Qwen3-VL ViT, LLM 본체</th><td><span class="dp-state is-frozen">고정</span></td><td><span class="dp-state is-frozen">고정</span></td><td>없음</td></tr>
+          <tr><th scope="row">LoRA (q, k, v, o, gate, up, down)</th><td><span class="dp-state is-train">학습</span></td><td><span class="dp-state is-train">학습</span></td><td>1e-4</td></tr>
+          <tr><th scope="row">링크 임베딩 ([DET], Q1~Q4)</th><td><span class="dp-state is-train">학습</span></td><td><span class="dp-state is-train">학습</span></td><td>1e-4</td></tr>
+          <tr><th scope="row">MLP</th><td><span class="dp-state is-train">학습</span></td><td><span class="dp-state is-train">학습</span></td><td>1e-4</td></tr>
+          <tr><th scope="row">Grounding DINO Swin-L 백본</th><td><span class="dp-state is-frozen">고정</span></td><td><span class="dp-state is-train">학습</span></td><td>1e-5</td></tr>
+          <tr><th scope="row">Grounding DINO 나머지</th><td><span class="dp-state is-frozen">고정</span></td><td><span class="dp-state is-train">학습</span></td><td>5e-5</td></tr>
+          <tr><th scope="row">BERT 텍스트 인코더</th><td><span class="dp-state is-removed">제거</span></td><td><span class="dp-state is-removed">제거</span></td><td>없음</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">학습 파라미터</th><td>53.6M</td><td>287.1M</td><td></td></tr></tfoot>
+      </table>
+      </div>
+      <ul class="dp-notes">
+        <li>손실은 검출 손실만 씁니다. 헝가리안 매칭 위에 focal, L1, GIoU 손실을 걸고 보조 손실과 인코더 손실을 더합니다. LM 손실은 쓰지 않습니다.</li>
+        <li>디코더 출력은 라벨 순서와 상관이 없어서, 학습 때 라벨 목록 순서를 샘플과 에폭마다 섞습니다.</li>
+        <li>처음 v4.1을 학습할 때 정렬 단계(2 epoch)를 마친 모델은 박스 위치를 거의 맞추지 못했습니다(라벨을 무시한 위치 적중 45.1%). DINO를 푼 뒤 400 step 만에 96.4%가 됐습니다.</li>
+        <li>v4.4.1, v6, v7은 인코더 제안 head도 학습합니다(<code>--encoder-loss proposals</code>). v4.1과 v5는 이 수정 전 모델입니다.</li>
+      </ul>
+    </section>
+
+    <section class="dp-block" aria-labelledby="prompt-title">
+      <h3 id="prompt-title">정책 지시문</h3>
+      <p>정책은 모델에 지시문으로 함께 들어갑니다. 정형 문장 하나로 쓰는 문장 S와, 분해 수준과 병합 여부를 항목별 값으로 적는 APS 블록 두 형식이 있습니다. 지시문은 코드가 아니라 데이터셋 레코드(<code>detr/*.jsonl</code>의 instruction)에 들어 있고 모델에 그대로 입력됩니다. v6, v7은 문장 S로 학습하고 평가했습니다.</p>
+      <div class="dp-policy-tabs" role="tablist" aria-label="정책 선택">
+        <button role="tab" id="pt-base" aria-controls="pp-base" aria-selected="true">base_paddle</button>
+        <button role="tab" id="pt-lookup" aria-controls="pp-lookup" aria-selected="false" tabindex="-1">lookup</button>
+        <button role="tab" id="pt-retrieve" aria-controls="pp-retrieve" aria-selected="false" tabindex="-1">retrieve</button>
+      </div>
+      <div class="dp-policy-panel" role="tabpanel" id="pp-base" aria-labelledby="pt-base">
+        <p class="dp-policy-gist">문단과 제목만 개별 요소로, 그림, 표, 리스트는 통째로 둡니다. 기존 고정 DLA인 PP-StructureV3(PaddleOCR)의 분할 규격입니다.</p>
+        <p class="dp-prompt-label">문장 S</p>
+        <blockquote lang="en">Detect each paragraph and heading as its own text element, and treat every image, table, and list as a single whole element with no internal parts.</blockquote>
+        <p class="dp-prompt-label">APS 블록</p>
+        <pre lang="en">TEXT=UNIT
+VISUAL=WHOLE
+TABLE=WHOLE
+LIST=WHOLE
+MERGE_SEMANTIC_SECTION=NO
+MERGE_ADJACENT_VISUALS=NO
+MERGE_CAPTION_WITH_VISUAL=NO
+MERGE_HEADING_WITH_CONTENT=NO</pre>
+      </div>
+      <div class="dp-policy-panel" role="tabpanel" id="pp-lookup" aria-labelledby="pt-lookup" hidden>
+        <p class="dp-policy-gist">따로 질의할 수 있는 가장 작은 단위까지 나눕니다. 문단, 제목, 리스트 항목, 표의 행 묶음, 그림의 부품이 각각 요소가 되고 병합은 하지 않습니다.</p>
+        <p class="dp-prompt-label">문장 S</p>
+        <blockquote lang="en">Detect every element at the smallest independently queryable unit — each paragraph, heading, list entry, table row-group, and distinct visual sub-part gets its own element.</blockquote>
+        <p class="dp-prompt-label">APS 블록</p>
+        <pre lang="en">TEXT=UNIT
+VISUAL=PART
+TABLE=PART
+LIST=UNIT
+MERGE_SEMANTIC_SECTION=NO
+MERGE_ADJACENT_VISUALS=NO
+MERGE_CAPTION_WITH_VISUAL=NO
+MERGE_HEADING_WITH_CONTENT=NO</pre>
+      </div>
+      <div class="dp-policy-panel" role="tabpanel" id="pp-retrieve" aria-labelledby="pt-retrieve" hidden>
+        <p class="dp-policy-gist">질문 하나에 답할 수 있는 문맥 단위로 묶습니다. 표, 이미지, 리스트를 바로 옆의 캡션이나 제목과 합쳐 section 하나로 냅니다.</p>
+        <p class="dp-prompt-label">문장 S</p>
+        <blockquote lang="en">Detect elements merged into self-contained sections, each holding enough context to answer one question on its own, combining a table, image, or list with its immediately adjacent caption or introductory heading into a single element.</blockquote>
+        <p class="dp-prompt-label">APS 블록</p>
+        <pre lang="en">TEXT=MERGED
+VISUAL=WHOLE
+TABLE=WHOLE
+LIST=WHOLE
+MERGE_SEMANTIC_SECTION=YES
+MERGE_ADJACENT_VISUALS=YES
+MERGE_CAPTION_WITH_VISUAL=YES
+MERGE_HEADING_WITH_CONTENT=YES</pre>
+      </div>
+
+      <h4 class="dp-subhead">한 쪽을 여러 정책으로 돌릴 때</h4>
+      <p>이미지 앞부분의 KV 캐시와 검출기 백본 특징은 정책끼리 같이 씁니다. 정책마다 다시 계산하는 부분은 지시문과 prefill 이후의 LLM 계산, 그리고 feature enhancer 이후의 인코더와 디코더입니다. feature enhancer가 이미지 특징과 라벨 벡터를 함께 섞기 때문입니다.</p>
+    </section>
+  </div>
+</div></section>
+
+<section class="dp-section dp-wash" id="findings" aria-labelledby="findings-title"><div class="wrap">
+  <div class="dp-head">
+    <p class="eyebrow">03 / LATEST EXPERIMENTS</p>
+    <h2 id="findings-title">출력 구조를 바꾸고,<br>정책을 아홉 개까지 늘렸습니다.</h2>
+    <div class="dp-lede">
+      <p>2026년 11월에 출력 구조를 바꿨고(v4 → v4.1), 12월에는 프로젝트실에서 받은 사람 라벨 데이터를 프로젝트마다 별개 정책으로 반입해 학습 데이터를 늘렸습니다(v6, v7).</p>
+      <p>기존 정책의 점수는 gold52로 잽니다. 사람이 검수한 영어 10문서 52쪽을 세 정책으로 채점한 156건입니다. F1은 쪽마다 예측과 정답을 헝가리안 알고리즘으로 1:1 매칭해, 타입이 같고 IoU가 0.5 이상이면 맞은 것으로 센 값입니다. 차이의 구간은 문서 단위 부트스트랩(5,000회) 95% 구간입니다.</p>
+    </div>
+  </div>
+
+  <nav class="dp-jump" aria-label="최신 실험 안에서 이동">
+    <a href="#f-structure">구조 A의 효과</a><a href="#f-scale">정책 아홉 개</a><a href="#f-steer">지시문만 바꿨을 때</a><a href="#f-limits">남은 문제</a>
+  </nav>
+
+  <section class="dp-sub" id="f-structure" aria-labelledby="f-structure-title">
+    <h3 id="f-structure-title">구조 A로 바꾸자 파싱 실패가 사라지고 지연이 0.26초가 됐습니다</h3>
+    <p class="dp-sub-intro">v4와 v4.1은 학습 데이터(2,998쪽 × 정책 3개 = 8,994건), 베이스 LLM, 평가 156건, 채점 코드가 같고 출력 구조가 다릅니다. 다만 손실, 학습 길이, 추가 모듈도 함께 바뀌어서 차이를 구조만의 효과로 읽을 수는 없습니다.</p>
+    <dl class="dp-figures">
+      <div><dt>파싱 실패 (156건 중)</dt><dd><span class="dp-from">v4 1건</span><span class="dp-to">0건</span></dd><p>v3.5는 9건이었고 모두 반복 루프였습니다. 구조 A는 쿼리 900개를 한 번에 내므로 반복 루프와 길이 초과가 생기지 않습니다.</p></div>
+      <div><dt>요청당 지연 평균</dt><dd><span class="dp-from">6.16초</span><span class="dp-to">0.260초</span></dd><p>중앙값은 3.57초에서 0.257초로 줄었습니다. 156건 처리 시간은 282초에서 약 50초(전처리 포함)입니다.</p></div>
+      <div><dt>정책 평균 F1 (임계값 0.35)</dt><dd><span class="dp-from">0.479</span><span class="dp-to">0.582</span></dd><p>+0.103 [+0.019, +0.140]. 정책별로 구간이 0을 넘는 것은 retrieve(+0.194)뿐입니다.</p></div>
+      <div class="is-worse"><dt>필수 규칙 위반 (156건 합)</dt><dd><span class="dp-from">435건</span><span class="dp-to">1,642건</span></dd><p>대부분 같은 박스의 중복과 겹침입니다. 재학습 없이 클래스별 NMS만 더하면 위반이 v4 수준으로 내려가고 F1은 0.610이 됩니다(시뮬레이션).</p></div>
+    </dl>
+    <div class="dp-two">
+      <div>
+        <h4 class="dp-subhead">단계별 지연</h4>
+        <div class="dp-split" role="img" aria-label="v4.1 단계별 지연 평균: Qwen3-VL 0.108초(38%), Grounding DINO 0.176초(62%)">
+          <span class="dp-split-a" style="flex:38"><b>Qwen3-VL</b> 0.108초</span><span class="dp-split-b" style="flex:62"><b>Grounding DINO</b> 0.176초</span>
+        </div>
+        <p class="dp-small">배치 1, H200, bf16, 전처리 제외. Qwen3-VL은 입력이 평균 490토큰(라벨 27개)이고 생성을 하지 않아 8B인데도 0.1초 수준입니다. 병목은 Swin-L 백본, 인코더, 900 쿼리 디코더를 지나는 Grounding DINO입니다.</p>
+      </div>
+      <div>
+        <h4 class="dp-subhead">측정 조건의 차이</h4>
+        <p class="dp-small">v4는 vLLM 클라이언트가 잰 요청 지연이고 동시 요청 4개의 영향을 받았습니다. v4.1은 HF transformers로 모델 순전파만 순차로 쟀습니다. 같은 H200 기종이지만 다른 GPU에서 다른 시각에 측정했습니다. 학습 시간은 8.65시간으로 v4(4.44시간)의 약 두 배입니다. 임계값 0.35와 NMS 설정은 평가셋에서 골랐으므로 v4.1의 정확도는 낙관적으로 잡혀 있습니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dp-sub" id="f-scale" aria-labelledby="f-scale-title">
+    <h3 id="f-scale-title">정책 아홉 개로 학습해도 기존 정책은 내려가지 않았습니다</h3>
+    <p class="dp-sub-intro">v4.4.1부터 v7까지는 구조, 하이퍼파라미터, 시드가 같고 학습 데이터와 step이 다릅니다. v6.1은 v6과 데이터가 같고 결합 단계 step만 v7에 맞춘 대조 실험입니다. 그래서 v7 − v6.1은 데이터 효과, v6.1 − v6은 step 효과로 읽습니다.</p>
+    <div class="dp-table-scroll" tabindex="0" role="region" aria-label="버전별 학습 조건과 gold52 결과">
+    <table class="dp-table dp-results">
+      <caption>버전별 학습 조건과 gold52 F1 (임계값 0.35)</caption>
+      <thead><tr><th scope="col">버전</th><th scope="col">학습 데이터</th><th scope="col" class="num">결합 step</th><th scope="col" class="num">lookup</th><th scope="col" class="num">retrieve</th><th scope="col" class="num">base_paddle</th><th scope="col" class="num">평균</th><th scope="col" class="num">필수 규칙 위반</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">v4.1</th><td>2,998쪽, 정책 3개</td><td class="num">3,372</td><td class="num">0.609</td><td class="num">0.489</td><td class="num">0.647</td><td class="num">0.582</td><td class="num">1,642</td></tr>
+        <tr><th scope="row">v4.4.1</th><td>2,998쪽, 정책 3개</td><td class="num">3,372</td><td class="num">0.636</td><td class="num">0.493</td><td class="num">0.660</td><td class="num">0.596</td><td class="num">1,546</td></tr>
+        <tr><th scope="row">v5</th><td>9,260쪽, 정책 4개 (+SS_1)</td><td class="num">5,721</td><td class="num">0.602</td><td class="num">0.495</td><td class="num">0.649</td><td class="num">0.582</td><td class="num">1,701</td></tr>
+        <tr><th scope="row">v6</th><td>28,657쪽, 정책 7개</td><td class="num">12,993</td><td class="num">0.685</td><td class="num">0.507</td><td class="num">0.719</td><td class="num">0.637</td><td class="num">841</td></tr>
+        <tr><th scope="row">v6.1</th><td>v6과 같은 데이터</td><td class="num">18,243</td><td class="num">0.702</td><td class="num">0.487</td><td class="num">0.721</td><td class="num">0.637</td><td class="num">808</td></tr>
+        <tr class="is-latest"><th scope="row">v7</th><td>42,657쪽, 정책 9개</td><td class="num">18,243</td><td class="num">0.701</td><td class="num">0.502</td><td class="num">0.724</td><td class="num">0.642</td><td class="num">811</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="dp-small">v5는 인코더 제안 head를 학습하기 전 모델이라 v5와의 차이에는 그 수정의 효과도 섞여 있습니다.</p>
+
+    <div class="dp-delta">
+      <div><p class="dp-delta-label">v7 − v4.4.1 (기존 정책만 학습한 모델 대비)</p><p class="dp-delta-value">+0.046</p><p class="dp-small">[+0.029, +0.070]. 이 차이의 대부분은 v6에서 생겼습니다(v6 − v4.4.1 = +0.041).</p></div>
+      <div><p class="dp-delta-label">v7 − v6.1 (데이터 효과)</p><p class="dp-delta-value">+0.006</p><p class="dp-small">[−0.001, +0.011]. 0과 구분되지 않습니다. 새 정책 2개를 더해도 기존 정책이 내려가지 않았다는 데까지만 말할 수 있습니다.</p></div>
+      <div><p class="dp-delta-label">v6.1 − v6 (step 효과)</p><p class="dp-delta-value">−0.000</p><p class="dp-small">[−0.013, +0.017]. gold52 평균은 그대로였지만 25pj116-b와 25-pd-015-b는 같은 step 증가로 +0.010씩 올랐습니다.</p></div>
+    </div>
+
+    <h4 class="dp-subhead">새로 반입한 정책의 점수 (v7, val)</h4>
+    <p class="dp-small dp-table-intro">원본 라벨을 고치지 않고 소문자로만 바꿔 반입했고, 정책 이름은 프로젝트 id를 그대로 씁니다. 같은 이미지는 모든 정책에서 같은 분할(train 또는 val)에 두었습니다.</p>
+    <div class="dp-table-scroll" tabindex="0" role="region" aria-label="반입 정책별 F1">
+    <table class="dp-table dp-policies">
+      <thead><tr><th scope="col">정책</th><th scope="col">데이터</th><th scope="col" class="num">학습 쪽</th><th scope="col" class="num">val 쪽</th><th scope="col" class="num">F1</th><th scope="col">val 구성</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">26pj120-b</th><td>한국어 학술지 논문 1,955편</td><td class="num">7,000</td><td class="num">150</td><td class="num">0.956</td><td>학습에 없는 문서</td></tr>
+        <tr><th scope="row">26pj118-e</th><td>자격시험 교재 21권</td><td class="num">7,000</td><td class="num">283</td><td class="num">0.925</td><td>학습한 책 133쪽 0.958, 처음 보는 책 2권 150쪽 0.897</td></tr>
+        <tr><th scope="row">25pj116-b</th><td>프로젝트실 보관 데이터</td><td class="num">5,397</td><td class="num">90</td><td class="num">0.952</td><td>학습 문서의 다른 쪽</td></tr>
+        <tr><th scope="row">25-pd-015-b</th><td>프로젝트실 보관 데이터</td><td class="num">7,000</td><td class="num">278</td><td class="num">0.896</td><td>학습 문서의 다른 쪽</td></tr>
+        <tr><th scope="row">26pj077-a</th><td>프로젝트실 보관 데이터</td><td class="num">7,000</td><td class="num">210</td><td class="num">0.844</td><td>학습 문서의 다른 쪽과 학습에 없는 문서</td></tr>
+        <tr><th scope="row">SS_1</th><td>[260319]DLA일반유형 사람 라벨</td><td class="num">6,262</td><td class="num">139</td><td class="num">0.923</td><td>임계값 0.40. v5(0.825)보다 +0.098 [+0.077, +0.118]</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="dp-small">새 정책은 따로 학습한 대조 모델이나 다른 방법의 점수가 없어서 높고 낮음을 상대적으로 말할 수 없습니다. 25pj116-b와 25-pd-015-b의 val은 학습에 쓴 문서의 다른 쪽이라 처음 보는 문서에 대한 일반화를 재지 않습니다.</p>
+  </section>
+
+  <section class="dp-sub" id="f-steer" aria-labelledby="f-steer-title">
+    <h3 id="f-steer-title">같은 이미지에 지시문만 바꾸면 박스의 포함 관계가 따라 바뀝니다</h3>
+    <p class="dp-sub-intro">정책 쌍이 정반대로 정의한 지표를 골라, 같은 val 이미지에 상대 정책의 지시문을 넣고 v7로 예측했습니다(26pj118-e, 25-pd-015-b, 26pj120-b, SS_1의 val 850쪽). 비율은 (상대 지시 값 − 자기 지시 값) ÷ (상대 정답 값 − 자기 정답 값)이고, 1이면 상대 정책의 정답 값까지 움직였다는 뜻입니다.</p>
+    <div class="dp-table-scroll" tabindex="0" role="region" aria-label="지시문을 바꿔 넣었을 때의 지표">
+    <table class="dp-table dp-steer">
+      <thead><tr><th scope="col">이미지</th><th scope="col">지표</th><th scope="col" class="num">자기 지시</th><th scope="col" class="num">상대 지시</th><th scope="col" class="num">비율</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">26pj120-b</th><td>표 안에 있는 caption의 비율</td><td class="num">0.000</td><td class="num">0.500 <small>SS_1 지시</small></td><td class="num"><span class="dp-ratio" style="--r:1">1.35</span></td></tr>
+        <tr><th scope="row">26pj120-b</th><td>item 안에 있는 table의 비율</td><td class="num">0.949</td><td class="num">0.026 <small>SS_1 지시</small></td><td class="num"><span class="dp-ratio" style="--r:.94">0.94</span></td></tr>
+        <tr><th scope="row">SS_1</th><td>표 안에 있는 caption의 비율</td><td class="num">0.364</td><td class="num">0.000 <small>26pj120-b 지시</small></td><td class="num"><span class="dp-ratio" style="--r:.98">0.98</span></td></tr>
+        <tr><th scope="row">SS_1</th><td>item 안에 있는 table의 비율</td><td class="num">0.026</td><td class="num">0.764 <small>26pj120-b 지시</small></td><td class="num"><span class="dp-ratio" style="--r:.75">0.75</span></td></tr>
+        <tr><th scope="row">25-pd-015-b</th><td>text를 품은 footnote의 비율</td><td class="num">0.000</td><td class="num">0.824 <small>26pj118-e 지시</small></td><td class="num"><span class="dp-ratio" style="--r:.82">0.82</span></td></tr>
+        <tr><th scope="row">26pj118-e 학습한 책</th><td>text를 품은 footnote의 비율</td><td class="num">1.000</td><td class="num">0.500 <small>25-pd-015-b 지시, 박스 8개</small></td><td class="num"><span class="dp-ratio" style="--r:.5">0.50</span></td></tr>
+        <tr class="is-flat"><th scope="row">26pj118-e 정답 띠가 있는 쪽</th><td>prob_answer 넓이 중앙값</td><td class="num">0.009</td><td class="num">0.009</td><td class="num"><span class="dp-ratio" style="--r:0">0.00</span></td></tr>
+        <tr class="is-flat"><th scope="row">26pj118-e 정답 띠가 없는 쪽</th><td>prob_answer 넓이 중앙값</td><td class="num">0.187</td><td class="num">0.193</td><td class="num"><span class="dp-ratio" style="--r:0">−0.06</span></td></tr>
+        <tr class="is-flat"><th scope="row">25-pd-015-b</th><td>prob_answer 넓이 중앙값</td><td class="num">0.006 <small>박스 6개</small></td><td class="num">0.009 <small>박스 18개</small></td><td class="num"><span class="dp-ratio" style="--r:.31">0.31</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="dp-small">포함 관계 지표는 지시문을 따릅니다. 박스 8개로 잰 한 줄을 빼면 비율이 0.75~1.35이고 구간이 0을 덮지 않습니다. 반면 prob_answer 넓이는 지시문을 바꿔도 거의 움직이지 않아, 박스 크기는 이미지 내용이 정하는 것으로 보입니다. 지시문을 바꾸면 타입을 무시한 박스 F1(자기 정답 기준)도 내려갑니다. 26pj120-b는 0.965에서 0.833이 됩니다.</p>
+  </section>
+
+  <section class="dp-sub" id="f-limits" aria-labelledby="f-limits-title">
+    <h3 id="f-limits-title">남은 문제</h3>
+    <ul class="dp-limits">
+      <li><strong>문제집용 틀 타입.</strong> 25-pd-015-b의 prob_* 타입은 v6에서 F1이 prob_question 0.512, prob_options 0.478, prob_explanation 0.308, prob_answer 0.107, 부수정보 0.050이었습니다. 학습 박스가 1,000개 넘게 있었는데도 낮고, 원인은 아직 확인하지 않았습니다. v6.1에서 step을 늘리자 prob_options +0.203, prob_answer +0.232, prob_explanation +0.184로 올랐습니다.</li>
+      <li><strong>처음 보는 책.</strong> 26pj118-e의 처음 보는 책 2권은 0.897 [0.790, 0.979]이고, 학습한 책과의 차이는 구간이 0을 덮습니다. 책이 2권뿐이라 일반화는 판단하지 못했습니다.</li>
+      <li><strong>시드 하나.</strong> 이전 기록에서 같은 설정끼리 정책 평균 F1이 0.04까지 흔들렸습니다. ±0.01 안쪽 차이는 시드 흔들림과 구분되지 않습니다. v4.4.1, v5 대비 차이(+0.046, +0.060)는 그보다 큽니다.</li>
+      <li><strong>gold52는 영어 10문서.</strong> 매뉴얼 7문서와 신문 3문서라, 기존 세 정책의 중국어 일반화는 재지 못했습니다.</li>
+    </ul>
+    <h4 class="dp-subhead">다음 실험</h4>
+    <ol class="dp-next">
+      <li>시드를 반복해 ±0.01 안쪽의 데이터 효과와 25-pd-015-b 문제 틀 타입의 하락 경향이 흔들림보다 큰지 봅니다.</li>
+      <li>기존 정책 데이터만으로 v7과 같은 step을 학습해, v4.4.1 대비 향상이 다른 정책 데이터 덕인지 step 덕인지 가릅니다.</li>
+      <li>처음 보는 책을 늘려 26pj118-e의 일반화를 다시 잽니다.</li>
+    </ol>
+  </section>
+</div></section>
+
+<section class="dp-section" id="live-demo" aria-labelledby="live-demo-title"><div class="wrap">
+  <div class="dp-demo" data-live-demo-url="">
+    <div class="dp-demo-copy">
+      <p class="eyebrow">04 / LIVE DEMO</p>
+      <h2 id="live-demo-title">라이브 데모</h2>
+      <p class="dp-demo-lede">문서 페이지 이미지를 올리고 정책을 고르면, 구조 A 모델이 그 정책의 분할 규격대로 영역 박스와 라벨을 그립니다. 같은 페이지에서 정책만 바꿔 결과를 나란히 볼 수 있습니다.</p>
+      <ol class="dp-demo-steps">
+        <li><strong>페이지 올리기</strong><span>매뉴얼, 신문, 교재처럼 직접 가진 문서 한 쪽을 이미지로 올립니다.</span></li>
+        <li><strong>정책 고르기</strong><span>base_paddle, lookup, retrieve 가운데 하나를 고르면 그 정책의 지시문이 모델에 들어갑니다.</span></li>
+        <li><strong>결과 비교하기</strong><span>박스마다 라벨이 붙고, 라벨 유사도가 임계값 0.35를 넘은 박스만 남습니다.</span></li>
+      </ol>
+      <div class="dp-demo-actions"><a class="button primary dp-demo-open" aria-disabled="true" role="link">링크 준비 중</a><span class="dp-demo-status"></span></div>
+    </div>
+    <figure class="dp-demo-app">
+      <div class="dp-app-bar" aria-hidden="true"><i></i><i></i><i></i><span>Policy-Adaptive DLA</span></div>
+      <div class="dp-app-body">
+        <div class="dp-app-side">
+          <p class="dp-app-label" id="dp-app-policy-label">정책</p>
+          <div class="dp-app-policies" role="radiogroup" aria-labelledby="dp-app-policy-label">
+            <button type="button" role="radio" aria-checked="true" data-demo-policy="base_paddle">base_paddle</button>
+            <button type="button" role="radio" aria-checked="false" data-demo-policy="lookup" tabindex="-1">lookup</button>
+            <button type="button" role="radio" aria-checked="false" data-demo-policy="retrieve" tabindex="-1">retrieve</button>
+          </div>
+          <dl class="dp-app-meta"><div><dt>박스</dt><dd id="dp-app-count">10개</dd></div><div><dt>임계값</dt><dd>0.35</dd></div></dl>
+          <p class="dp-app-note" id="dp-app-note">문단과 제목은 하나씩, 그림, 표, 리스트는 통째로 잡습니다.</p>
+        </div>
+        <div class="dp-app-canvas">
+          <div class="dp-app-page" id="dp-app-page" aria-hidden="true">
+            <b class="sk" style="--x:8%;--y:5%;--w:40%;--h:5%"></b>
+            <b class="sk sk-text" style="--x:8%;--y:14%;--w:40%;--h:13%"></b>
+            <b class="sk sk-text" style="--x:8%;--y:30%;--w:40%;--h:13%"></b>
+            <b class="sk sk-img" style="--x:52%;--y:14%;--w:19%;--h:22%"></b>
+            <b class="sk sk-img" style="--x:73%;--y:14%;--w:19%;--h:22%"></b>
+            <b class="sk sk-line" style="--x:52%;--y:38.5%;--w:40%;--h:3%"></b>
+            <b class="sk sk-line" style="--x:8%;--y:48%;--w:30%;--h:3%"></b>
+            <b class="sk sk-table" style="--x:8%;--y:53%;--w:84%;--h:17%"></b>
+            <b class="sk" style="--x:8%;--y:75%;--w:26%;--h:3.5%"></b>
+            <b class="sk sk-list" style="--x:8%;--y:80.5%;--w:40%;--h:13%"></b>
+            <b class="sk sk-text" style="--x:52%;--y:75%;--w:40%;--h:18.5%"></b>
+          </div>
+        </div>
+      </div>
+      <figcaption>데모 화면 구성을 보여 주는 그림입니다. 박스 위치는 정책 규격을 설명하려고 그린 것이며 모델 출력이 아닙니다.</figcaption>
+    </figure>
+  </div>
+</div></section>
+
+<section class="dp-section dp-archive" id="archive" aria-labelledby="archive-title"><div class="wrap">
+  <div class="dp-archive-head">
+    <div>
+      <p class="eyebrow">ARCHIVE</p>
+      <h2 id="archive-title">이전 실험 기록</h2>
+      <p>Qwen3-VL-8B-Instruct에 LoRA SFT를 해서 박스와 타입을 JSON으로 생성하던 시기의 설계, 실험, 출력 예시와 당시의 후속 과제입니다(2026년 10월~11월 초). 그때의 대표 지표인 위치 재현율과 분류 정확도는 위의 F1과 정의가 달라 직접 비교하지 않습니다.</p>
+    </div>
+  </div>
+</div>
+<details class="archive-toggle" id="archive-details">
+  <summary><span class="wrap"><span class="dp-archive-summary">이전 기록 펼치기</span></span></summary>
+  <div class="archive-body">
+<section class="section wash" id="approach" aria-labelledby="approach-title"><div class="wrap">
+  <div class="section-heading"><div><p class="eyebrow">OUR APPROACH</p><h2 id="approach-title">분할 기준을<br>모델의 입력으로 만듭니다.</h2></div><p class="section-intro">정책은 요소별 분해 수준과 병합 규칙의 조합입니다.<br>하나의 모델에 문서 이미지와 정책을 함께 주고,<br>그 기준에 맞는 bbox와 type을 직접 생성하게 합니다.</p></div>
+  <div class="method-heading"><p class="eyebrow">FROM THE IDEA TO THE IMPLEMENTATION</p><h3>실험에서는 세 정책으로 구체화했습니다.</h3><p>문제 섹션의 Coarse, Medium, Fine은 설계 관점을 설명하는 예시입니다. 실제 PoC에서는 아래의 요소별 분할·병합 규격을 사용합니다.</p></div>
   <div class="policy-table-scroll"><table class="policy-table"><caption class="sr-only">세 정책의 요소별 분할과 병합 규칙</caption><thead><tr><th scope="col">분할 기준</th><th scope="col"><span>FINE-GRAINED</span>세밀한 요소 추출</th><th scope="col"><span>STANDARD LAYOUT</span>기본 레이아웃 유지</th><th scope="col"><span>CONTEXT GROUPING</span>문맥 단위 병합</th></tr></thead><tbody><tr><th scope="row">텍스트</th><td>문단·제목 단위</td><td>문단·제목 단위</td><td>관련 텍스트 병합</td></tr><tr><th scope="row">그림 / 표</th><td>부품 / 행 묶음까지 분해</td><td>전체 영역 유지</td><td>전체 영역 유지</td></tr><tr><th scope="row">리스트</th><td>항목별 분리</td><td>리스트 전체</td><td>리스트 전체</td></tr><tr><th scope="row">요소 간 병합</th><td>병합하지 않음</td><td>병합하지 않음</td><td>그림·캡션, 제목·내용 등 병합</td></tr></tbody></table></div>
   <p class="source-note">세 열은 같은 모델이 따르는 서로 다른 분할 정책입니다. 기본 레이아웃 열도 정책을 지정해 생성한 출력이며, 별도 문서 파서의 성능을 뜻하지 않습니다.</p>
   <div class="pipeline"><article><span>01 / PREPARE</span><h4>계층 정답과 정책별 타깃</h4><p>페이지의 계층 구조를 검수하고, 정책을 적용해 정답을 만듭니다. 자동으로 만든 학습용 정답과 사람이 검수한 평가용 정답을 문서 단위로 구분합니다.</p></article><article><span>02 / CONDITION</span><h4>이미지와 정책을 함께 입력</h4><p>자연어 설명과 구조화된 설정값으로 정책을 전달합니다. 텍스트·그림·표·리스트의 분해 수준과 병합 여부를 전달합니다.</p></article><article><span>03 / GENERATE</span><h4>Qwen3-VL + LoRA SFT</h4><p>정책별 정답 출력으로 추가 학습합니다. 현재 실험은 bbox·type만 생성하는 simple 형식을 사용합니다.</p></article><article><span>04 / EVALUATE</span><h4>위치와 타입을 분리해 측정</h4><p>위치 재현율과 매칭된 박스의 분류 정확도를 구분합니다. 출력 형식과 정책 규칙도 함께 점검합니다.</p></article></div>
@@ -179,11 +715,11 @@ VISUAL=PART
 TABLE=PART
 LIST=UNIT
 MERGE_*=NO</pre><small>세밀한 추출 정책의 주요 설정입니다.</small></div><div><h4>계층은 정답을 만드는 기반입니다.</h4><p>검수한 계층 H와 정책을 적용해 출력 타깃을 만듭니다. 현재 학습 모델은 평면적인 bbox·type 목록을 출력하며, 계층 트리 자체를 동시에 생성하는 모델은 후속 검증 대상입니다.</p><p>학습 데이터는 1,383페이지, 별도 평가셋은 52페이지입니다. 학습 정답의 박스를 읽기 순서로 정렬해, 모델이 위치와 타입을 일정한 순서로 생성하도록 했습니다.</p><p>이 모델의 성능을 확인한 뒤에는 정답의 분할 기준을 사람이 수정해 재학습하는 추가 실험을 진행했습니다. 아래에서 데이터 확대 실험과 재학습 실험을 순서대로 소개합니다.</p></div></div></details>
-  <section class="live-demo-card" id="live-demo" aria-labelledby="live-demo-title"><div><p class="eyebrow">LIVE INFERENCE DEMO</p><h3 id="live-demo-title">모델의 분할 결과를 직접 살펴보세요.</h3><p>라이브 추론 데모에서 실제 문서의 영역과 분할 결과를 확인할 수 있습니다.</p></div><div class="live-demo-action"><a class="button primary" href="http://175.115.52.16:20001/demo" target="_blank" rel="noopener noreferrer" aria-label="라이브 데모 열기 (새 탭에서 열기)">라이브 데모 열기 <span aria-hidden="true">↗</span></a><span>새 탭에서 열립니다.</span></div></section>
+  <section class="live-demo-card" id="legacy-live-demo" aria-labelledby="legacy-live-demo-title"><div><p class="eyebrow">LIVE INFERENCE DEMO</p><h3 id="legacy-live-demo-title">모델의 분할 결과를 직접 살펴보세요.</h3><p>라이브 추론 데모에서 실제 문서의 영역과 분할 결과를 확인할 수 있습니다.</p></div><div class="live-demo-action"><a class="button primary" href="http://175.115.52.16:20001/demo" target="_blank" rel="noopener noreferrer" aria-label="라이브 데모 열기 (새 탭에서 열기)">라이브 데모 열기 <span aria-hidden="true">↗</span></a><span>새 탭에서 열립니다.</span></div></section>
 </div></section>
 
 <section class="section wrap" id="results" aria-labelledby="results-title">
-  <div class="section-heading"><div><p class="eyebrow">03 / EXPERIMENTS & FINDINGS</p><h2 id="results-title">어디를 찾았는지와<br>무엇으로 분류했는지를 나눠 봅니다.</h2></div><p class="section-intro">학습 데이터 양과 분할 정책을 바꾸며,<br>필요한 영역을 얼마나 찾는지와<br>타입을 얼마나 정확히 구분하는지 확인했습니다.</p></div>
+  <div class="section-heading"><div><p class="eyebrow">EXPERIMENTS & FINDINGS</p><h2 id="results-title">어디를 찾았는지와<br>무엇으로 분류했는지를 나눠 봅니다.</h2></div><p class="section-intro">학습 데이터 양과 분할 정책을 바꾸며,<br>필요한 영역을 얼마나 찾는지와<br>타입을 얼마나 정확히 구분하는지 확인했습니다.</p></div>
   <nav class="results-path" aria-label="실험 결과 살펴보기"><a href="#latest-findings"><span>01</span>모델과 평가 지표</a><a href="#follow-up-study"><span>02</span>검수 후 재학습</a><a href="#data-expansion"><span>03</span>데이터 확대와 고도화</a><a href="#qualitative"><span>04</span>실제 분할 예시</a></nav>
   <section id="baseline-study" aria-labelledby="baseline-study-title">
   <div class="baseline-intro" id="latest-findings"><p class="eyebrow">LEARNING TO FOLLOW A LAYOUT POLICY</p><h3 id="baseline-study-title">같은 문서에서 다른 분할 단위를<br>출력하도록 학습했습니다.</h3><p>세밀한 요소 추출, 기본 레이아웃 유지, 문맥 중심 병합의 세 정책을 하나의 모델에 학습했습니다. 이후 데이터 양에 따른 변화를 확인하고, 영역 자체를 놓친 경우와 타입이 달라진 경우를 나누어 평가했습니다.</p></div>
@@ -245,7 +781,7 @@ MERGE_*=NO</pre><small>세밀한 추출 정책의 주요 설정입니다.</small
 </section>
 
 <section class="section future" id="future" aria-labelledby="future-title"><div class="wrap">
-  <div class="section-heading"><div><p class="eyebrow">04 / FUTURE WORK</p><h2 id="future-title">정확한 정책 실행에서<br>목적을 이해하는 파싱으로.</h2></div><div class="future-mascot"><img src="/work/demos/document-parsing/assets/1acddac774a286dfa0bf3f9f.webp" alt="셀동이 마스코트" loading="lazy"><span>WHAT COMES NEXT</span></div></div>
+  <div class="section-heading"><div><p class="eyebrow">FUTURE WORK</p><h2 id="future-title">정확한 정책 실행에서<br>목적을 이해하는 파싱으로.</h2></div><div class="future-mascot"><img src="/work/demos/document-parsing/assets/1acddac774a286dfa0bf3f9f.webp" alt="셀동이 마스코트" loading="lazy"><span>WHAT COMES NEXT</span></div></div>
   <!-- Future Work 전체는 논의용 초안. 확정된 계획에 따라 자유롭게 교체합니다. -->
   <section class="research-roadmap direction-roadmap" aria-labelledby="roadmap-title"><div class="roadmap-heading"><div><p class="eyebrow">RESEARCH DIRECTION</p><h3 id="roadmap-title">연구 진행 방향</h3><p>가능성을 검증한 뒤, 영역 탐지에서 정책 제어까지 단계적으로 확장합니다.</p></div><span class="roadmap-heading-status">단계별 연구 확장</span></div>
     <div class="verification-phase"><div class="verification-copy"><span class="verification-label">현재 단계 · 가능성 검증 (Verification)</span><h4>데이터를 늘려, 어디까지 가능한지 확인합니다.</h4><p>학습 데이터 확대에 따른 지표와 출력의 변화를 확인하고, 다음 연구에서 집중할 병목을 정리합니다.</p><span class="verification-window">12월 중 1차 검증 정리 목표</span></div><ul class="verification-outputs"><li><strong>학습량에 따른 변화</strong><p>데이터가 늘어날 때 위치 탐지와 타입 분류가 어떻게 달라지는지 확인</p></li><li><strong>정책 제어의 가능성</strong><p>정책을 바꿨을 때 분할·병합 단위가 달라지는지 확인</p></li><li><strong>남은 병목과 우선순위</strong><p>누락, 타입 불일치와 출력 실패를 정리해 후속 연구의 초점 결정</p></li></ul></div><div class="verification-goal"><span>이번 단계의 정리 목표</span><p>데이터 확대 실험의 결과와 남은 과제를 정리해, 다음 단계로 확장할 근거를 확보합니다.</p></div>
@@ -273,10 +809,14 @@ MERGE_*=NO</pre><small>세밀한 추출 정책의 주요 설정입니다.</small
     </article>
   </div>
 </div></section>
-<section class="closing" id="closing"><div class="wrap"><div class="closing-copy"><p class="eyebrow">DOCUMENT INTELLIGENCE, WITH PURPOSE.</p><h2>문서의 구조를 읽고,<br>목적에 맞는 단위를 만듭니다.</h2><a class="button" href="#explorer">분할 예시 다시 보기 <span>↗</span></a></div><img class="closing-mascot" src="/work/demos/document-parsing/assets/7f3e3444b6c18cd034e0703a.webp" alt="셀동이 로고" loading="lazy"></div></section>
-<section class="notes wrap"><details><summary>자료 출처와 비교 범위 <span>＋</span></summary><div class="two-col"><div><h4>연구 자료</h4><p>Selectstar AI연구1팀의 연구 설계, 학습 데이터 구성 기록과 모델 평가 결과를 바탕으로 정리했습니다. 데이터 규모 실험은 2026년 10월 평가 기록을, 정답 검수 후 재학습과 출력 예시는 2026년 11월 추가 기록을 사용했습니다.</p><p>관련 연구의 설명과 서지 정보는 각 카드에 연결된 저자 프로젝트, 공식 구현과 논문에서 확인할 수 있습니다.</p></div><div><h4>예시와 수치를 읽는 방법</h4><p>앞부분의 리플릿 분할은 연구 아이디어를 설명하기 위한 수작업 예시입니다. 실험 결과의 매뉴얼·신문 이미지는 실제 저장된 모델 출력입니다. 서로 다른 문서의 예시만으로 모델의 우열을 비교하지 않습니다.</p><p>현재 대표 지표는 위치 재현율과 위치 매칭된 박스의 분류 정확도입니다. 타입 체계 미통일과 동일 confidence 때문에 AP·mAP는 참고 기록으로 구분합니다. 독립 평가, 그 부분집합과 학습 표본의 진단은 섞어 해석하지 않습니다. 후속 과제와 일정은 논의용 초안입니다.</p></div></div></details></section>
+
+  </div>
+</details>
+</section>
+<section class="closing" id="closing"><div class="wrap"><div class="closing-copy"><p class="eyebrow">DOCUMENT INTELLIGENCE, WITH PURPOSE.</p><h2>문서의 구조를 읽고,<br>목적에 맞는 단위를 만듭니다.</h2><a class="button" href="#method">모델 구조 다시 보기 <span>↑</span></a></div><img class="closing-mascot" src="/work/demos/document-parsing/assets/7f3e3444b6c18cd034e0703a.webp" alt="셀동이 로고" loading="lazy"></div></section>
+<section class="notes wrap"><details><summary>자료 출처와 비교 범위 <span>＋</span></summary><div class="two-col"><div><h4>연구 자료</h4><p>Selectstar AI연구1팀의 연구 기록을 바탕으로 정리했습니다. 모델 구조와 v4, v4.1 비교는 2026년 11월 13일부터 20일까지의 구조 A 기록을, 정책 반입과 v6, v6.1, v7 결과는 2026년 12월 3일부터 14일까지의 실험 기록을 사용했습니다. 이전 실험 기록은 2026년 10월과 11월 초의 평가 기록입니다.</p><p>관련 연구의 설명과 서지 정보는 각 카드에 연결된 저자 프로젝트, 공식 구현과 논문에서 확인할 수 있습니다.</p></div><div><h4>예시와 수치를 읽는 방법</h4><p>최신 실험의 대표 지표는 타입과 IoU 0.5 기준의 F1입니다. 이전 실험 기록의 위치 재현율과 분류 정확도는 정의가 달라 섞어 읽지 않습니다. 모든 버전이 시드 하나로 한 번씩 학습한 결과라, ±0.01 안쪽 차이는 실행 간 흔들림과 구분하지 않습니다.</p><p>이전 실험 기록 안의 리플릿 분할은 연구 아이디어를 설명하려고 손으로 만든 예시이고, 매뉴얼과 신문 이미지는 당시 모델이 실제로 낸 출력입니다.</p></div></div></details></section>
 </main>
-<footer class="footer wrap"><div><img src="/work/demos/document-parsing/assets/98c0b615c788ae667a915b06.webp" alt="Selectstar"><span>SELECTSTAR<small class="footer-affiliation">기술본부 · AI실 · AI연구1팀</small></span></div><span>연구 소개 초안 · 2026.11.05 업데이트</span><a href="#top">맨 위로 ↑</a></footer>
+<footer class="footer wrap"><div><img src="/work/demos/document-parsing/assets/98c0b615c788ae667a915b06.webp" alt="Selectstar"><span>SELECTSTAR<small class="footer-affiliation">기술본부 AI실 AI연구1팀</small></span></div><span>2026년 12월 15일 업데이트</span><a href="#top">맨 위로 ↑</a></footer>
 <dialog id="image-dialog" aria-labelledby="dialog-title"><div class="dialog-toolbar"><h2 id="dialog-title">분할 예시</h2><button id="dialog-close" aria-label="확대 이미지 닫기">닫기 ×</button></div><div class="dialog-image"><img id="dialog-image" alt=""></div><p id="dialog-caption"></p></dialog>
 <script type="application/json" id="research-evaluation">{"quarter_pages": [346, 692, 1037, 1383], "cohorts": [{"id": "heldout", "label": "매뉴얼·신문 52p", "pages": 52, "role": "독립 평가 · 매뉴얼 28p + 신문 24p", "all": {"lookup": {"localization_recall": [0.546, 0.324, 0.483, 0.619], "classification_accuracy": [0.697, 0.754, 0.705, 0.824]}, "retrieve": {"localization_recall": [0.347, 0.275, 0.245, 0.339], "classification_accuracy": [0.609, 0.625, 0.733, 0.749]}, "base_paddle": {"localization_recall": [0.548, 0.379, 0.527, 0.633], "classification_accuracy": [0.785, 0.721, 0.74, 0.859]}, "average": {"localization_recall": [0.48, 0.326, 0.419, 0.53], "classification_accuracy": [0.697, 0.7, 0.726, 0.811]}}, "parsed": {"lookup": {"localization_recall": [0.563, 0.524, 0.519, 0.693], "classification_accuracy": [0.697, 0.754, 0.705, 0.824]}, "retrieve": {"localization_recall": [0.347, 0.294, 0.245, 0.339], "classification_accuracy": [0.609, 0.625, 0.733, 0.749]}, "base_paddle": {"localization_recall": [0.624, 0.565, 0.611, 0.701], "classification_accuracy": [0.785, 0.721, 0.74, 0.859]}, "average": {"localization_recall": [0.511, 0.461, 0.458, 0.578], "classification_accuracy": [0.697, 0.7, 0.726, 0.811]}}, "parsed_pages": {"lookup": [51, 38, 50, 48], "retrieve": [52, 50, 52, 52], "base_paddle": [49, 42, 47, 49]}}, {"id": "manual", "label": "매뉴얼만 28p", "pages": 28, "role": "독립 평가의 부분집합 · 52p 중 신문 제외", "all": {"lookup": {"localization_recall": [0.598, 0.49, 0.456, 0.663], "classification_accuracy": [0.623, 0.724, 0.652, 0.786]}, "retrieve": {"localization_recall": [0.543, 0.31, 0.457, 0.497], "classification_accuracy": [0.617, 0.656, 0.711, 0.775]}, "base_paddle": {"localization_recall": [0.681, 0.599, 0.717, 0.681], "classification_accuracy": [0.73, 0.77, 0.713, 0.768]}, "average": {"localization_recall": [0.607, 0.466, 0.543, 0.614], "classification_accuracy": [0.657, 0.716, 0.692, 0.777]}}, "parsed": {"lookup": {"localization_recall": [0.598, 0.553, 0.456, 0.713], "classification_accuracy": [0.623, 0.724, 0.652, 0.786]}, "retrieve": {"localization_recall": [0.543, 0.31, 0.457, 0.497], "classification_accuracy": [0.617, 0.656, 0.711, 0.775]}, "base_paddle": {"localization_recall": [0.681, 0.599, 0.717, 0.681], "classification_accuracy": [0.73, 0.77, 0.713, 0.768]}, "average": {"localization_recall": [0.607, 0.487, 0.543, 0.63], "classification_accuracy": [0.657, 0.716, 0.692, 0.777]}}, "parsed_pages": {"lookup": [28, 26, 28, 27], "retrieve": [28, 28, 28, 28], "base_paddle": [28, 28, 28, 28]}}, {"id": "training", "label": "학습 문서 추출 104p", "pages": 104, "role": "학습 데이터에서 선별한 진단용 표본 · 일반화 성능과 구분", "all": {"lookup": {"localization_recall": [0.641, 0.615, 0.602, 0.697], "classification_accuracy": [0.706, 0.69, 0.717, 0.793]}, "retrieve": {"localization_recall": [0.557, 0.401, 0.391, 0.515], "classification_accuracy": [0.679, 0.733, 0.797, 0.741]}, "base_paddle": {"localization_recall": [0.67, 0.614, 0.681, 0.685], "classification_accuracy": [0.793, 0.759, 0.754, 0.813]}, "average": {"localization_recall": [0.623, 0.543, 0.558, 0.632], "classification_accuracy": [0.726, 0.728, 0.756, 0.782]}}, "parsed": {"lookup": {"localization_recall": [0.641, 0.62, 0.637, 0.722], "classification_accuracy": [0.706, 0.69, 0.717, 0.793]}, "retrieve": {"localization_recall": [0.557, 0.401, 0.391, 0.515], "classification_accuracy": [0.679, 0.733, 0.797, 0.741]}, "base_paddle": {"localization_recall": [0.67, 0.677, 0.71, 0.685], "classification_accuracy": [0.793, 0.759, 0.754, 0.813]}, "average": {"localization_recall": [0.623, 0.566, 0.579, 0.641], "classification_accuracy": [0.726, 0.728, 0.756, 0.782]}}, "parsed_pages": {"lookup": [104, 103, 102, 103], "retrieve": [104, 104, 104, 104], "base_paddle": [104, 102, 103, 104]}}], "retraining": {"series": [{"id": "two-short-best", "source_label": "lr3b", "label": "두 정책 · 3에폭 · 학습 중 최고 성능", "epochs": 3, "training_policies": 2, "checkpoint": "best", "policies": {"lookup": {"localization_recall": [0.606, 0.559, 0.585, 0.611], "classification_accuracy": [0.712, 0.742, 0.638, 0.798]}, "retrieve": {"localization_recall": [0.375, 0.39, 0.428, 0.403], "classification_accuracy": [0.681, 0.689, 0.48, 0.74]}, "base_paddle": {"localization_recall": [0.569, 0.578, 0.592, 0.643], "classification_accuracy": [0.75, 0.813, 0.788, 0.838]}, "average": {"localization_recall": [0.517, 0.509, 0.535, 0.552], "classification_accuracy": [0.714, 0.748, 0.635, 0.792]}}}, {"id": "two-short-final", "source_label": "lr3f", "label": "두 정책 · 3에폭 · 마지막 학습 시점", "epochs": 3, "training_policies": 2, "checkpoint": "final", "policies": {"lookup": {"localization_recall": [0.606, 0.604, 0.589, 0.619], "classification_accuracy": [0.677, 0.751, 0.797, 0.78]}, "retrieve": {"localization_recall": [0.405, 0.385, 0.416, 0.435], "classification_accuracy": [0.64, 0.685, 0.752, 0.767]}, "base_paddle": {"localization_recall": [0.56, 0.62, 0.609, 0.621], "classification_accuracy": [0.755, 0.804, 0.817, 0.825]}, "average": {"localization_recall": [0.524, 0.536, 0.538, 0.558], "classification_accuracy": [0.691, 0.747, 0.789, 0.791]}}}, {"id": "two-long-best", "source_label": "lr6b", "label": "두 정책 · 6에폭 · 학습 중 최고 성능", "epochs": 6, "training_policies": 2, "checkpoint": "best", "policies": {"lookup": {"localization_recall": [0.609, 0.602, 0.386, 0.578], "classification_accuracy": [0.641, 0.762, 0.639, 0.691]}, "retrieve": {"localization_recall": [0.391, 0.433, 0.385, 0.422], "classification_accuracy": [0.669, 0.673, 0.723, 0.735]}, "base_paddle": {"localization_recall": [0.606, 0.631, 0.54, 0.592], "classification_accuracy": [0.778, 0.856, 0.765, 0.8]}, "average": {"localization_recall": [0.535, 0.555, 0.437, 0.531], "classification_accuracy": [0.696, 0.764, 0.709, 0.742]}}}, {"id": "two-long-final", "source_label": "lr6f", "label": "두 정책 · 6에폭 · 마지막 학습 시점", "epochs": 6, "training_policies": 2, "checkpoint": "final", "policies": {"lookup": {"localization_recall": [0.622, 0.659, 0.619, 0.677], "classification_accuracy": [0.788, 0.772, 0.789, 0.767]}, "retrieve": {"localization_recall": [0.416, 0.512, 0.465, 0.497], "classification_accuracy": [0.74, 0.778, 0.757, 0.773]}, "base_paddle": {"localization_recall": [0.655, 0.694, 0.634, 0.706], "classification_accuracy": [0.873, 0.838, 0.852, 0.846]}, "average": {"localization_recall": [0.564, 0.622, 0.573, 0.627], "classification_accuracy": [0.8, 0.796, 0.799, 0.795]}}}, {"id": "three-long-best", "source_label": "lrbs6b", "label": "세 정책 · 6에폭 · 학습 중 최고 성능", "epochs": 6, "training_policies": 3, "checkpoint": "best", "policies": {"lookup": {"localization_recall": [0.589, 0.587, 0.623, 0.66], "classification_accuracy": [0.751, 0.765, 0.773, 0.807]}, "retrieve": {"localization_recall": [0.333, 0.442, 0.455, 0.267], "classification_accuracy": [0.679, 0.726, 0.723, 0.736]}, "base_paddle": {"localization_recall": [0.608, 0.638, 0.593, 0.633], "classification_accuracy": [0.813, 0.857, 0.861, 0.872]}, "average": {"localization_recall": [0.51, 0.556, 0.557, 0.52], "classification_accuracy": [0.748, 0.783, 0.786, 0.805]}}}, {"id": "three-long-final", "source_label": "lrbs6f", "label": "세 정책 · 6에폭 · 마지막 학습 시점", "epochs": 6, "training_policies": 3, "checkpoint": "final", "policies": {"lookup": {"localization_recall": [0.648, 0.71, 0.637, 0.698], "classification_accuracy": [0.777, 0.804, 0.837, 0.833]}, "retrieve": {"localization_recall": [0.357, 0.423, 0.503, 0.489], "classification_accuracy": [0.729, 0.761, 0.759, 0.747]}, "base_paddle": {"localization_recall": [0.649, 0.705, 0.687, 0.724], "classification_accuracy": [0.856, 0.838, 0.861, 0.836]}, "average": {"localization_recall": [0.551, 0.613, 0.609, 0.637], "classification_accuracy": [0.787, 0.801, 0.819, 0.805]}}}]}, "models": {"base_model": "Qwen3-VL-8B-Instruct", "adaptation": "LoRA SFT", "display_name": "Qwen3-VL-8B-Instruct + LoRA", "baseline": {"label": "정책 학습 모델", "training_policies": 3, "epochs": 3}, "retrained_label": "정답 보완 모델"}, "references": {"baseline": "v10", "cohort_prefixes": {"heldout": "v10", "manual": "v10orig", "training": "v10"}, "legacy_runs": ["v10_1/4", "v10_2/4", "v10_3/4", "v10_4/4"]}}</script>
 <script type="application/json" id="research-update">{"gallery": {"overview": {"label": "정책별 분할 비교", "cases": [{"title": "제품 리플릿 · 기능 설명", "page": 3, "asset": "policy-brother", "description": "사진·설명·기능 블록의 경계를 비교해 보세요. 세 정책이 같은 지면에서 서로 다른 묶음을 출력합니다."}, {"title": "제품 매뉴얼 · 다단 기능 안내", "page": 2, "asset": "policy-garmin", "description": "세밀한 추출의 개별 항목과 문맥 중심 병합의 큰 문맥 단위를 비교할 수 있습니다. 큰 박스가 목적에 맞는 병합인지도 함께 살펴보세요."}, {"title": "신문 · 판결과 인물 도표", "page": 10, "asset": "policy-court", "description": "반복되는 인물 도표와 기사 텍스트가 있는 조밀한 지면입니다. 정책별 분할의 경계와 누락을 함께 확인할 수 있습니다."}, {"title": "신문 · 기사와 대형 사진", "page": 5, "asset": "policy-election", "description": "기사와 사진이 이어지는 지면입니다. 개별 요소를 찾는 분할과 기사 문맥을 묶는 분할을 비교해 보세요."}]}, "gold": {"label": "예측과 정답 비교", "cases": [{"title": "제품 매뉴얼 · 표지", "page": 1, "assets": {"lookup": "reference-cover-lookup", "retrieve": "reference-cover-retrieve", "base_paddle": "reference-cover-base_paddle"}, "description": "왼쪽은 모델의 예측, 오른쪽은 같은 정책을 적용해 사람이 검수한 정답입니다. 위치·타입과 분할·병합 경계가 얼마나 일치하는지 비교해 보세요."}, {"title": "제품 매뉴얼 · 도면과 표", "page": 5, "assets": {"lookup": "reference-diagrams-lookup", "retrieve": "reference-diagrams-retrieve", "base_paddle": "reference-diagrams-base_paddle"}, "description": "왼쪽은 모델의 예측, 오른쪽은 같은 정책을 적용해 사람이 검수한 정답입니다. 위치·타입과 분할·병합 경계가 얼마나 일치하는지 비교해 보세요."}, {"title": "제품 매뉴얼 · 다단 사용 안내", "page": 2, "assets": {"lookup": "reference-instructions-lookup", "retrieve": "reference-instructions-retrieve", "base_paddle": "reference-instructions-base_paddle"}, "description": "왼쪽은 모델의 예측, 오른쪽은 같은 정책을 적용해 사람이 검수한 정답입니다. 위치·타입과 분할·병합 경계가 얼마나 일치하는지 비교해 보세요."}, {"title": "신문 · 기사와 대형 사진", "page": 5, "assets": {"lookup": "reference-election-lookup", "retrieve": "reference-election-retrieve", "base_paddle": "reference-election-base_paddle"}, "description": "왼쪽은 모델의 예측, 오른쪽은 같은 정책을 적용해 사람이 검수한 정답입니다. 위치·타입과 분할·병합 경계가 얼마나 일치하는지 비교해 보세요."}, {"title": "신문 · 스포츠 지면", "page": 7, "assets": {"lookup": "reference-sports-lookup", "retrieve": "reference-sports-retrieve", "base_paddle": "reference-sports-base_paddle"}, "description": "왼쪽은 모델의 예측, 오른쪽은 같은 정책을 적용해 사람이 검수한 정답입니다. 위치·타입과 분할·병합 경계가 얼마나 일치하는지 비교해 보세요."}]}, "refined": {"label": "정답 검수 후 재학습", "cases": [{"title": "제품 매뉴얼 · 다단 텍스트와 표", "page": 7, "asset": "reviewed-manual", "description": "사람이 정답을 수정한 뒤 재학습한 모델의 출력입니다. 6에폭 학습을 마친 시점의 예시이며, 앞선 모델과 문서가 달라 이 화면만으로 성능 개선을 판단하지 않습니다."}]}}}</script>
@@ -515,5 +1055,82 @@ MERGE_*=NO</pre><small>세밀한 추출 정책의 주요 설정입니다.</small
 })();
 </script>
 <noscript><p class="noscript">정책별 예시 전환과 성능 차트에는 JavaScript가 필요합니다. 본문의 설명과 기본 예시는 그대로 읽을 수 있습니다.</p></noscript>
+<script>(() => {
+  'use strict';
+  const tabs = Array.from(document.querySelectorAll('.dp-policy-tabs [role=tab]'));
+  const select = tab => tabs.forEach(t => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', String(on));
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+  });
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', e => {
+      const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      select(next); next.focus(); e.preventDefault();
+    });
+  });
+  const dialog = document.getElementById('image-dialog');
+  document.querySelectorAll('[data-dp-zoom]').forEach(button => button.addEventListener('click', () => {
+    document.getElementById('dialog-image').src = button.dataset.dpZoom;
+    document.getElementById('dialog-image').alt = button.dataset.dpCaption;
+    document.getElementById('dialog-title').textContent = '구조 A 도식';
+    document.getElementById('dialog-caption').textContent = button.dataset.dpCaption;
+    dialog.showModal();
+  }));
+  // Fill data-live-demo-url once the demo address is decided; the slot then opens it in a new tab.
+  const demo = document.querySelector('.dp-demo');
+  const url = demo && demo.dataset.liveDemoUrl;
+  if (url) {
+    const link = demo.querySelector('.dp-demo-open');
+    link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    link.removeAttribute('aria-disabled'); link.removeAttribute('role');
+    link.textContent = '라이브 데모 열기 ↗';
+    demo.querySelector('.dp-demo-status').textContent = '새 탭에서 열립니다.';
+    demo.classList.add('is-ready');
+  }
+  // Demo illustration: box sets that follow each policy's split rules on a drawn page.
+  const dpDemoBoxes = {
+    base_paddle: {note:'문단과 제목은 하나씩, 그림, 표, 리스트는 통째로 잡습니다.', boxes:[
+      ['title',8,5,40,5],['text',8,14,40,13],['text',8,30,40,13],['figure',52,14,40,22],['caption',52,38.5,40,3],
+      ['caption',8,48,30,3],['table',8,53,84,17],['title',8,75,26,3.5],['list',8,80.5,40,13],['text',52,75,40,18.5]]},
+    lookup: {note:'따로 질의할 수 있는 가장 작은 단위까지 나눕니다. 그림은 부품으로, 표는 행 묶음으로, 리스트는 항목으로 갈라집니다.', boxes:[
+      ['title',8,5,40,5],['text',8,14,40,13],['text',8,30,40,13],['figure',52,14,19,22],['figure',73,14,19,22],['caption',52,38.5,40,3],
+      ['caption',8,48,30,3],['table',8,53,84,5],['table',8,59,84,5],['table',8,65,84,5],['title',8,75,26,3.5],
+      ['list',8,80.5,40,3],['list',8,85,40,3],['list',8,89.5,40,3],['text',52,75,40,18.5]]},
+    retrieve: {note:'질문 하나에 답할 수 있는 문맥으로 묶습니다. 그림과 캡션, 표와 제목, 리스트와 제목이 한 section이 됩니다.', boxes:[
+      ['section',8,5,40,38],['section',52,14,40,27.5],['section',8,48,84,22],['section',8,75,40,18.5],['text',52,75,40,18.5]]}
+  };
+  const dpColor = {title:'#2f5fb3',text:'#3b7dd8',figure:'#1c8a6d',caption:'#b0651c',table:'#7a4fc2',list:'#c0457a',section:'#1f6fb8'};
+  const dpPage = document.getElementById('dp-app-page');
+  const dpRadios = [...document.querySelectorAll('[data-demo-policy]')];
+  const dpShow = key => {
+    const set = dpDemoBoxes[key];
+    dpPage.querySelectorAll('.bx').forEach(n => n.remove());
+    set.boxes.forEach(([t,x,y,w,h]) => {
+      const n = document.createElement('i'); n.className = 'bx';
+      n.style.cssText = `--x:${x}%;--y:${y}%;--w:${w}%;--h:${h}%;--c:${dpColor[t]}`;
+      n.innerHTML = `<span>${t}</span>`; dpPage.appendChild(n);
+    });
+    document.getElementById('dp-app-count').textContent = `${set.boxes.length}개`;
+    document.getElementById('dp-app-note').textContent = set.note;
+    dpRadios.forEach(r => { const on = r.dataset.demoPolicy === key; r.setAttribute('aria-checked', on); r.tabIndex = on ? 0 : -1; });
+  };
+  if (dpPage) {
+    dpRadios.forEach((r, i) => {
+      r.addEventListener('click', () => dpShow(r.dataset.demoPolicy));
+      r.addEventListener('keydown', e => {
+        const step = {ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key]; if (!step) return;
+        e.preventDefault(); const next = dpRadios[(i + step + dpRadios.length) % dpRadios.length];
+        dpShow(next.dataset.demoPolicy); next.focus();
+      });
+    });
+    dpShow('base_paddle');
+  }
+})();</script>
+
 </body>
 </html>
