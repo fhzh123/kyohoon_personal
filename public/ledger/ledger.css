@@ -911,6 +911,17 @@ html[data-theme='dark'] .lg-danger-fill {
     display: block;
   }
 }
+/* Each row is name, amount, share. The share column has a fixed width so amounts end on one line
+   down the list, and a long name stays on one line and gives way with an ellipsis. */
+.lg-sankey-legend li {
+  grid-template-columns: auto minmax(0, 1fr) auto 3em;
+}
+.lg-sankey-legend li > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .lg-sankey-legend li.is-source + li:not(.is-source) {
   margin-top: 6px;
   padding-top: 8px;
@@ -944,11 +955,17 @@ html[data-theme='dark'] .lg-danger-fill {
   outline: none;
 }
 .lg-sankey-legend-btn {
+  /* The button fills the whole row and repeats the row's columns, so clickable rows line up with
+     the plain ones (저축·남은 돈). The padding and the negative margin cancel out: only the hover
+     background reaches past the row. */
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto 3em;
   align-items: center;
   gap: 8px;
-  width: 100%;
+  box-sizing: border-box;
+  width: calc(100% + 12px);
+  min-width: 0;
   padding: 4px 6px;
   margin: -4px -6px;
   border: 0;
@@ -958,6 +975,12 @@ html[data-theme='dark'] .lg-danger-fill {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.lg-sankey-legend-btn > span:first-of-type {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .lg-sankey-legend-btn:hover {
   background: color-mix(in srgb, var(--k-cobalt) 8%, transparent);

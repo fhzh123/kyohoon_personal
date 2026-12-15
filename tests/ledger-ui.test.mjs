@@ -738,6 +738,22 @@ test('review 5: one shrinkable column and grids that fit 320px', () => {
   for (const m of css.matchAll(/minmax\((\d+)px/g)) assert.ok(Number(m[1]) <= 160, m[0]);
 });
 
+test('narrow money-flow list: clickable rows span the row and names stay on one line', () => {
+  const css = readFileSync(new URL('../public/ledger/ledger.css', import.meta.url), 'utf8');
+  const rule = sel => css.slice(css.indexOf(sel + ' {'), css.indexOf('}', css.indexOf(sel + ' {')));
+  // The button sits inside a grid row: without spanning it, it got the narrow first column and
+  // names broke a letter or two per line on phones.
+  assert.match(rule('.lg-sankey-legend-btn'), /grid-column: 1 \/ -1/);
+  // Button rows and plain rows (저축·남은 돈) share one column layout, so amounts line up.
+  const cols = /grid-template-columns: ([^;]+);/;
+  assert.equal(
+    rule('.lg-sankey-legend-btn').match(cols)[1],
+    rule('.lg-sankey-legend li').match(cols)[1],
+  );
+  assert.match(rule('.lg-sankey-legend-btn > span:first-of-type'), /white-space: nowrap/);
+  assert.match(rule('.lg-sankey-legend li > span:first-of-type'), /white-space: nowrap/);
+});
+
 test('review 6: only http(s) addresses become links', async () => {
   assert.equal(safeUrl('javascript:alert(1)'), '');
   assert.equal(safeUrl(' JAVASCRIPT:alert(1)'), '');
