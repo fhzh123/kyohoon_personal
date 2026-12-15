@@ -293,6 +293,14 @@ export function mountLedger(
     run(el.dataset.act, el, event);
   });
   root.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      const btn = event.target.closest?.('[data-act][role="button"]');
+      if (btn && root.contains(btn) && !btn.disabled && !untrusted(btn)) {
+        event.preventDefault();
+        run(btn.dataset.act, btn, event);
+        return;
+      }
+    }
     if (event.key !== 'Escape') return;
     closeSuggest();
     const menu = event.target.closest?.('details.lg-menu[open]');

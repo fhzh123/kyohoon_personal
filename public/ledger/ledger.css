@@ -920,12 +920,47 @@ html[data-theme='dark'] .lg-danger-fill {
   fill: none;
   stroke: var(--c);
   stroke-opacity: 0.3;
+  transition: stroke-opacity 120ms ease;
+}
+.lg-sankey-link.is-clickable {
+  cursor: pointer;
 }
 .lg-sankey-link:hover {
-  stroke-opacity: 0.55;
+  stroke-opacity: 0.58;
 }
 .lg-sankey-node {
   fill: var(--c, var(--k-ink));
+}
+.lg-sankey-item.is-clickable {
+  cursor: pointer;
+}
+.lg-sankey-item.is-clickable:hover .lg-sankey-label,
+.lg-sankey-item.is-clickable:focus-visible .lg-sankey-label {
+  fill: var(--k-cobalt-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.lg-sankey-item.is-clickable:focus-visible {
+  outline: none;
+}
+.lg-sankey-legend-btn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lg-sankey-legend-btn:hover {
+  background: color-mix(in srgb, var(--k-cobalt) 8%, transparent);
 }
 .lg-sankey-label {
   fill: var(--k-ink);
@@ -1512,6 +1547,12 @@ html[data-theme='dark'] .lg-inst.is-brand {
   width: 22px;
   height: 22px;
   object-fit: contain;
+}
+.lg-inst.is-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 /* Row menu: a native <details>; app.js closes it on outside clicks and Esc. */
@@ -2646,4 +2687,77 @@ html[data-theme='dark'] .lg-toast.is-error {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
+}
+.lg-card-tiers {
+  display: grid;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--k-ink) 3.5%, transparent);
+  border: 1px solid var(--lg-hair);
+}
+.lg-card-tiers-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  color: var(--k-graphite);
+}
+.lg-tier-status {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--k-graphite);
+  font-variant-numeric: tabular-nums;
+}
+.lg-tier-status.is-active {
+  color: var(--k-cobalt-text);
+}
+.lg-tier-status.is-done {
+  color: var(--lg-in);
+}
+.lg-tier-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--k-sunk);
+  overflow: hidden;
+}
+.lg-tier-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--k-cobalt);
+  transition: width 220ms ease;
+}
+.lg-tier-fill.is-done {
+  background: var(--lg-in);
+}
+.lg-tier-tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--k-sheet);
+  opacity: 0.85;
+}
+.lg-tier-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.lg-tier-mark {
+  color: var(--k-graphite);
+}
+.lg-tier-mark.is-hit {
+  color: var(--lg-in);
+  font-weight: 650;
+}
+.lg-field-tiers {
+  margin-top: 10px;
 }
