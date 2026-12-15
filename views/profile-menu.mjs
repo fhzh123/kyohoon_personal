@@ -1,6 +1,6 @@
 // 상단바의 내 정보 버튼과 카드. 로그인한 화면에서 설정과 로그아웃 사이에 놓입니다.
 // 카드에는 프로필 사진, 닉네임, 로그인한 이메일, 회원 등급(Owner, Editor, Reader, Selectstar)이 나옵니다.
-// 주인은 Resume 사진을 쓰고, 다른 계정은 사람 실루엣을 씁니다.
+// 사진이 따로 정해진 계정은 그 사진을, 그 밖의 Owner는 Resume 사진을, 나머지는 사람 실루엣을 씁니다.
 import {memberGrade} from '../server/policy.mjs';
 
 const OWNER_PHOTO = '/profile/owner.webp';
@@ -40,9 +40,12 @@ export function profileOf(access) {
   if (!grade) return null;
   const email = access.mode === 'local' ? 'localhost' : String(access.email || '');
   const normalizedEmail = email.trim().toLowerCase();
+  // 계정별 사진과 이름이 먼저입니다. Owner 등급이 주인 한 사람만은 아니어서(가족 계정도 Owner일 수 있음),
+  // 등급만 보고 주인 사진과 이름을 붙이면 다른 사람 화면에 주인 프로필이 뜹니다.
   const fallback =
-    grade === 'owner' ? OWNER_NAME : MEMBER_NAMES[normalizedEmail] || email.split('@')[0] || '회원';
-  const photo = grade === 'owner' ? OWNER_PHOTO : MEMBER_PHOTOS[normalizedEmail] || '';
+    MEMBER_NAMES[normalizedEmail] ||
+    (grade === 'owner' ? OWNER_NAME : email.split('@')[0] || '회원');
+  const photo = MEMBER_PHOTOS[normalizedEmail] || (grade === 'owner' ? OWNER_PHOTO : '');
   return {
     grade,
     email,
