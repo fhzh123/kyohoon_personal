@@ -97,6 +97,29 @@ test('other members get a silhouette, their nickname or email name, and their gr
   );
 });
 
+test('an Owner account with its own profile shows that profile, not the site owner photo and name', () => {
+  const wife = {
+    mode: 'supabase',
+    role: 'editor',
+    isOwner: true,
+    email: 'ehfrhfo75@naver.com',
+    nickname: '',
+  };
+  const d = card(profileMenu(wife));
+  assert.equal(
+    d.querySelector('.profile-trigger img').getAttribute('src'),
+    '/profile/ehfrhfo75.webp',
+  );
+  assert.equal(
+    d.querySelector('.profile-card-avatar img').getAttribute('src'),
+    '/profile/ehfrhfo75.webp',
+  );
+  assert.equal(d.querySelector('.profile-card-name').textContent, '뚀닝❤️');
+  assert.equal(d.querySelector('.profile-card-email').textContent, 'ehfrhfo75@naver.com');
+  assert.equal(d.querySelector('.profile-grade-badge').textContent, 'Owner');
+  assert.equal(profileOf({...wife, nickname: '직접 정한 이름'}).nickname, '직접 정한 이름');
+});
+
 test('ehfrhfo75@naver.com gets its dedicated face portrait avatar, nickname and home mascot', () => {
   const member = {mode: 'supabase', role: 'reader', email: 'ehfrhfo75@naver.com'};
   const d = card(profileMenu(member));
