@@ -1,0 +1,266 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  apiUsageBoard,
+  apiUsageRoutes,
+  emptyApiUsageBoard,
+  TEAM,
+} from '../server/work/api-usage.mjs';
+import {buildIncoming, buildSql} from '../scripts/api-usage-sync.mjs';
+import {createHandler} from '../server/app.mjs';
+
+const NOW = Date.parse('2026-12-16T07:00:00Z');
+const memberKey = {
+  provider: 'openai',
+  id: 'key_fake1',
+  last4: 'abcd',
+  label: '예시',
+  team: TEAM,
+  active: true,
+};
+const inactiveKey = {...memberKey, id: 'key_fake2', active: false};
+const foreignKey = {...memberKey, id: 'key_fake3', team: '다른 팀'};
+const day = (key_id, cost_usd, extra) => ({
+  provider: 'openai',
+  day: '2026-12-08',
+  key_id,
+  cost_usd,
+  requests: 0,
+  input_tokens: null,
+  output_tokens: null,
+  ...extra,
+});
+const data = {
+  keys: [memberKey, inactiveKey, foreignKey],
+  daily: [
+    day(memberKey.id, 0),
+    day(memberKey.id, null, {day: '2026-12-09', input_tokens: 23}),
+    day(inactiveKey.id, 2),
+    day(foreignKey.id, 98),
+    day(memberKey.id, 11, {day: '2026-12-16'}),
+    day(memberKey.id, 4, {day: '2026-10-01'}),
+    day(memberKey.id, 99, {day: '2026-09-30'}),
+    day(null, 13, {provider: 'gemini'}),
+  ],
+  coverage: [{provider: 'openai', day: '2026-12-08'}],
+  syncs: [
+    {
+      provider: 'openai',
+      synced_at: '2026-12-15T00:00:00Z',
+      through: '2026-12-13',
+      status: 'partial',
+      note: '',
+    },
+  ],
+};
+
+test('board clips the quarter, selects an ended UTC week and retains confirmed zeros and unknowns', () => {
+  const board = apiUsageBoard(data, NOW, 'invalid');
+  assert.equal(board.selectedWeek, '2026-12-07');
+  assert.equal(board.weeks[0].start, '2026-09-28');
+  assert.equal(board.weeks[0].end, '2026-10-04');
+  assert.equal(board.weeks[0].total.costUsd, 4);
+  assert.equal(board.weeks.at(-1).complete, false);
+  const selected = board.weeks.find(week => week.start === board.selectedWeek);
+  assert.deepEqual(selected.total, {
+    costUsd: 2,
+    costPartial: true,
+    requests: 0,
+    inputTokens: 23,
+    outputTokens: null,
+  });
+  assert.equal(selected.totals.gemini.costUsd, null);
+  assert.deepEqual(
+    board.keys.map(key => key.id),
+    [memberKey.id],
+  );
+  const key = board.keys[0].weeks[board.selectedWeek];
+  assert.equal(key.costUsd, 0);
+  assert.equal(key.costPartial, true);
+  assert.equal(board.unattributed[0].weeks[board.selectedWeek].costUsd, 13);
+  assert.deepEqual(board.syncs[0], {
+    provider: 'openai',
+    syncedAt: Date.parse(data.syncs[0].synced_at),
+    through: '2026-12-13',
+    status: 'partial',
+    note: '',
+  });
+});
+
+test('requested week controls key order and the last calendar week excludes January facts', () => {
+  const second = {...memberKey, id: 'key_fake4'};
+  const board = apiUsageBoard(
+    {
+      ...data,
+      keys: [...data.keys, second],
+      daily: [
+        ...data.daily,
+        day(second.id, 6),
+        day(second.id, 1, {day: '2026-12-16'}),
+        day(memberKey.id, 1, {day: '2026-12-31'}),
+        day(memberKey.id, 99, {day: '2027-01-01'}),
+      ],
+    },
+    Date.parse('2027-01-05T00:00:00Z'),
+    '2026-12-14',
+  );
+  assert.equal(board.selectedWeek, '2026-12-14');
+  assert.deepEqual(
+    board.keys.map(key => key.id),
+    [memberKey.id, second.id],
+  );
+  assert.equal(board.weeks.at(-1).end, '2027-01-03');
+  assert.equal(board.weeks.at(-1).total.costUsd, 1);
+  assert.equal(
+    apiUsageBoard({keys: [], daily: [], coverage: [], syncs: []}, NOW).selectedWeek,
+    null,
+  );
+});
+
+function routeHarness({access, data: result, failure = false}) {
+  const calls = [];
+  const route = apiUsageRoutes({
+    authorize: async () => access,
+    authFetch: async (url, options) => {
+      calls.push(['upstream', url, options]);
+      if (failure) throw new Error('fake temporary outage');
+      return {ok: true, json: async () => result};
+    },
+    bearer: token => ({Authorization: 'Bearer ' + token}),
+    render: input => {
+      calls.push(['render', input]);
+      return 'rendered';
+    },
+    send: (_res, status, body) => calls.push(['send', status, body]),
+    redirect: (_res, url) => calls.push(['redirect', url]),
+    clock: () => NOW,
+  });
+  const run = (method = 'GET', routePath = '/work/api-usage?week=2026-12-14') =>
+    route({method}, {}, new URL(routePath, 'http://example.test'));
+  return {calls, run};
+}
+
+const access = {mode: 'supabase', role: 'reader', token: 'fake-session-token'};
+
+test('route requires a session and does not fetch data for unsupported methods', async () => {
+  const {calls, run} = routeHarness({access: null});
+  assert.equal(await run('GET', '/other'), false);
+  assert.equal(await run('GET'), true);
+  assert.deepEqual(calls, [['redirect', '/login?next=%2Fwork%2Fapi-usage']]);
+  await run('POST');
+  assert.equal(calls.at(-1)[1], 405);
+});
+
+test('allow-list denial applies even to an owner and sends no board', async () => {
+  const {calls, run} = routeHarness({
+    access: {...access, role: 'editor', isOwner: true},
+    data: null,
+  });
+  await run();
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1][1], 403);
+  assert.match(calls[1][2], /접근 권한 없음/);
+});
+
+test('allowed session uses only its JWT, HEAD omits the HTML and an upstream failure renders unavailable', async () => {
+  const {calls, run} = routeHarness({access, data});
+  await run();
+  assert.deepEqual(calls[0], [
+    'upstream',
+    '/rest/v1/rpc/read_api_usage?p_start=2026-10-01&p_end=2026-12-31',
+    {headers: {Authorization: 'Bearer fake-session-token'}},
+  ]);
+  assert.equal(calls[1][1].board.selectedWeek, '2026-12-14');
+  assert.equal(calls[1][1].unavailable, false);
+  await run('HEAD');
+  assert.deepEqual(calls.at(-1), ['send', 200, '']);
+  const failed = routeHarness({access, failure: true});
+  await failed.run();
+  assert.equal(failed.calls[1][1].unavailable, true);
+  assert.deepEqual(failed.calls[1][1].board, emptyApiUsageBoard());
+});
+
+test('local preview skips remote authorization and data reads', async () => {
+  const local = routeHarness({access: {mode: 'local'}});
+  await local.run();
+  assert.deepEqual(
+    local.calls.map(call => call[0]),
+    ['render', 'send'],
+  );
+  assert.equal(local.calls[0][1].unavailable, false);
+});
+
+test('app handler registers the unauthenticated route', async () => {
+  const headers = new Map();
+  const response = {
+    setHeader: (key, value) => headers.set(key, value),
+    writeHead(status, values) {
+      this.status = status;
+      for (const [key, value] of Object.entries(values)) headers.set(key, value);
+    },
+    end() {},
+  };
+  await createHandler({environment: {}})(
+    {
+      method: 'GET',
+      url: '/work/api-usage',
+      headers: {},
+    },
+    response,
+  );
+  assert.equal(response.status, 303);
+  assert.equal(headers.get('Location'), '/login?next=%2Fwork%2Fapi-usage');
+});
+
+const batch = {
+  provider: 'openai',
+  start: '2026-10-01',
+  end: '2026-10-01',
+  syncedAt: '2026-10-02T06:00:00Z',
+  status: 'partial',
+  note: '$api_usage$',
+  keys: [
+    {
+      keyId: 'fake-console-id',
+      keyName: 'fake-console-name',
+      last4: 'abcd',
+      team: TEAM,
+      active: true,
+    },
+  ],
+  daily: [{keyId: 'fake-console-id', day: '2026-10-01', requests: 0}],
+};
+
+test('SQL generation hashes keys, preserves zeros and nulls, and keeps preview read-only', () => {
+  const incoming = buildIncoming(batch);
+  const [row] = incoming.daily;
+  assert.equal(row.key_id, incoming.keys[0].id);
+  assert.equal(row.requests, 0);
+  assert.equal(row.cost_usd, null);
+  assert.match(buildSql(batch), /select public\.replace_api_usage/);
+  assert.match(buildSql(batch), /\$api_usage_\$/);
+  assert.doesNotMatch(buildSql(batch), /fake-console-id|fake-console-name/);
+  assert.doesNotMatch(buildSql(batch, {dryRun: true}), /replace_api_usage/);
+  const fallback = {keyName: 'fake-name'};
+  assert.equal(
+    buildIncoming({...batch, keys: [fallback], daily: [{...fallback, day: '2026-10-01'}]}).keys[0]
+      .id.length,
+    64,
+  );
+});
+
+test('SQL generation rejects duplicate, out-of-range, unverified and inconsistent rows', () => {
+  assert.throws(() => buildIncoming({...batch, daily: [...batch.daily, ...batch.daily]}), /중복/);
+  assert.throws(
+    () => buildIncoming({...batch, daily: [{...batch.daily[0], day: '2026-10-02'}]}),
+    /기간/,
+  );
+  assert.throws(() => buildIncoming({...batch, daily: [{day: '2026-10-01'}]}), /식별자/);
+  assert.throws(() => buildIncoming({...batch, start: '2026-09-31'}), /날짜/);
+  assert.throws(() => buildIncoming({...batch, status: 'ready'}), /partial/);
+  assert.throws(() => buildIncoming({...batch, status: 'unavailable'}), /상태/);
+  assert.throws(
+    () => buildIncoming({...batch, keys: [{...batch.keys[0], secret: 'fake'}]}),
+    /필드/,
+  );
+});
