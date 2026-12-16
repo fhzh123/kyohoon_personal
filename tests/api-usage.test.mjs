@@ -87,7 +87,7 @@ test('board clips the quarter, selects an ended UTC week and retains confirmed z
   });
 });
 
-test('requested week controls key order and the last calendar week excludes January facts', () => {
+test('requested week controls key order and January facts stay visible', () => {
   const second = {...memberKey, id: 'key_fake4'};
   const board = apiUsageBoard(
     {
@@ -109,8 +109,8 @@ test('requested week controls key order and the last calendar week excludes Janu
     board.keys.map(key => key.id),
     [memberKey.id, second.id],
   );
-  assert.equal(board.periods.at(-1).end, '2027-01-03');
-  assert.equal(board.periods.at(-1).total.costUsd, 1);
+  assert.equal(board.periods.at(-1).end, '2027-01-10');
+  assert.equal(board.periods.at(-2).total.costUsd, 100, 'Dec 31 and Jan 1 share a week');
   assert.equal(apiUsageBoard({keys: [], daily: [], coverage: [], syncs: []}, NOW).selected, null);
 });
 
@@ -164,7 +164,7 @@ test('allowed session uses only its JWT, HEAD omits the HTML and an upstream fai
   await run();
   assert.deepEqual(calls[0], [
     'upstream',
-    '/rest/v1/rpc/read_api_usage?p_start=2026-10-01&p_end=2026-12-31',
+    '/rest/v1/rpc/read_api_usage?p_start=2026-10-01&p_end=2026-12-16',
     {headers: {Authorization: 'Bearer fake-session-token'}},
   ]);
   assert.equal(calls[1][1].board.selected, '2026-12-14');
@@ -236,6 +236,14 @@ test('month view adds up calendar days and lists paid keys with no team apart', 
     '2026-12-01',
     'month',
   );
+  const later = apiUsageBoard(
+    {...data, daily: data.daily.filter(r => r.day >= '2026-12-01'), coverage: data.coverage},
+    NOW,
+    null,
+    'month',
+  );
+  assert.equal(later.periods[0].start, '2026-12-01', 'no empty months before collection began');
+  assert.equal(later.selected, '2026-12-01');
   assert.deepEqual(
     board.periods.map(p => [p.start, p.end, p.complete]),
     [

@@ -7,7 +7,6 @@ const KEY_PAGE = PAGE + '/key';
 export const PROVIDERS = ['openai', 'claude', 'gemini'];
 export const TEAM = 'AI연구1팀';
 export const FIRST_DAY = '2026-10-01';
-export const LAST_DAY = '2026-12-31';
 const DAY_MS = 86_400_000;
 const fields = {
   costUsd: 'cost_usd',
@@ -60,7 +59,9 @@ function periodEnd(unit, start) {
 export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, unit = 'week') {
   const today = dateAt(now);
   const current = periodStart(unit, today);
-  const lastVisibleDay = today < LAST_DAY ? today : LAST_DAY;
+  // 수집을 시작한 날부터 보여 줍니다. 앞의 빈 기간은 만들지 않습니다.
+  const collectedDays = [...coverage, ...daily].map(row => row.day).filter(d => d >= FIRST_DAY);
+  const firstDay = collectedDays.sort()[0];
   const known = keys.filter(key => PROVIDERS.includes(key.provider));
   const mine = new Set(known.filter(k => k.team === TEAM).map(k => keyRef(k.provider, k.id)));
   const visible = new Set(known.map(k => keyRef(k.provider, k.id)));
@@ -70,8 +71,7 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
   const blankTotals = () => Object.fromEntries(PROVIDERS.map(provider => [provider, metric()]));
 
   for (const row of daily) {
-    if (row.day < FIRST_DAY || row.day > lastVisibleDay || !PROVIDERS.includes(row.provider))
-      continue;
+    if (row.day < FIRST_DAY || row.day > today || !PROVIDERS.includes(row.provider)) continue;
     const period = periodStart(unit, row.day);
     if (!row.key_id) {
       addDaily(periodMetrics(unattributed, row.provider, period), row);
@@ -88,13 +88,9 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
 
   const periods = [];
   const coveredDays = new Set(coverage.map(row => keyRef(row.provider, row.day)));
-  if (
-    coverage.some(row => row.day >= FIRST_DAY && row.day <= lastVisibleDay) ||
-    byKey.size ||
-    unattributed.size
-  ) {
-    let start = periodStart(unit, FIRST_DAY);
-    for (; start <= lastVisibleDay; start = dateAt(midnight(periodEnd(unit, start)) + DAY_MS)) {
+  if (firstDay && firstDay <= today) {
+    let start = periodStart(unit, firstDay);
+    for (; start <= today; start = dateAt(midnight(periodEnd(unit, start)) + DAY_MS)) {
       const end = periodEnd(unit, start);
       const totals = totalsByPeriod.get(start) ?? blankTotals();
       const total = metric();
@@ -103,7 +99,7 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
       let collected = 0;
       for (let ms = midnight(start); ms <= midnight(end); ms += DAY_MS) {
         const day = dateAt(ms);
-        if (day < FIRST_DAY || day > LAST_DAY || day >= today) continue;
+        if (day < FIRST_DAY || day >= today) continue;
         days++;
         const missing = PROVIDERS.filter(p => !coveredDays.has(keyRef(p, day)));
         if (missing.length < PROVIDERS.length) collected++;
@@ -120,9 +116,10 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
     }
   }
   // 고른 기간이 없으면 끝난 기간 가운데 수집한 가장 최근 것을 엽니다.
+  // 달은 수집을 시작한 지 얼마 안 되면 지난달에 며칠뿐이라, 진행 중인 달도 엽니다.
   const selected =
     periods.find(p => p.start === requested)?.start ??
-    periods.findLast(p => p.complete && p.collected)?.start ??
+    (unit === 'week' ? periods.findLast(p => p.complete && p.collected)?.start : undefined) ??
     periods.findLast(p => p.collected)?.start ??
     periods.at(-1)?.start ??
     null;
@@ -248,7 +245,7 @@ export function apiUsageRoutes({
     if (access.mode !== 'local') {
       try {
         const response = await authFetch(
-          '/rest/v1/rpc/read_api_usage?p_start=' + FIRST_DAY + '&p_end=' + LAST_DAY,
+          `/rest/v1/rpc/read_api_usage?p_start=${FIRST_DAY}&p_end=${dateAt(now)}`,
           {headers: bearer(access.token)},
         );
         if (!response.ok) throw new Error('Could not load API usage');

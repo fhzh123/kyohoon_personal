@@ -5,7 +5,8 @@ import {workSidebar, workTopbar, WORK_SHELL_ASSETS} from './work-shell.mjs';
 import {workSiteBar} from './pages.mjs';
 
 const PAGE = '/work/api-usage';
-const RANGE = {start: '2026-10-01', end: '2026-12-31'};
+const FIRST_DAY = '2026-10-01';
+const CHART_SIZE = 13;
 // 색은 제공자를 따라갑니다. 순서를 바꾸면 api-usage.css의 색 검증도 다시 해야 합니다.
 const PROVIDERS = [
   {key: 'claude', name: 'Claude'},
@@ -25,8 +26,8 @@ const none = (text = '확인 안 됨') => `<span class="ku-none">${text}</span>`
 
 const md = date => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 const clip = week => ({
-  start: week.start < RANGE.start ? RANGE.start : week.start,
-  end: week.end > RANGE.end ? RANGE.end : week.end,
+  start: week.start < FIRST_DAY ? FIRST_DAY : week.start,
+  end: week.end,
 });
 const rangeText = week => `${md(clip(week).start)} ~ ${md(clip(week).end)}`;
 const stamp = ms => {
@@ -304,7 +305,7 @@ function content(board) {
     ${periodHead(unit, periods, index)}
     <section class="ku-trend" aria-labelledby="ku-trend-title">
       <h2 id="ku-trend-title">${WORDS[unit].total} 금액 (USD)</h2>
-      ${chart(unit, periods, period.start)}
+      ${chart(unit, periods.slice(Math.max(0, Math.min(index - 6, periods.length - CHART_SIZE))).slice(0, CHART_SIZE), period.start)}
       ${periodTable(unit, periods)}
     </section>
   </div>
