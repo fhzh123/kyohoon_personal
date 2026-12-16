@@ -27,7 +27,7 @@ export const WORK_SECTIONS = [
   {key: 'home', label: 'Selectstar 홈', href: '/work', icon: 'grid'},
   {
     key: 'research',
-    label: '연구일지',
+    label: '연구 로드맵',
     href: '/work/app/index.html',
     icon: 'book',
     hook: 'view',

@@ -112,7 +112,7 @@
         place: '회의실 A',
         note: '지난주 과업 진행 상황과 이번 주 배정',
       });
-    if (w === 3) push('work', '연구일지 리뷰', at(d, 14), at(d, 15), {place: '회의실 B'});
+    if (w === 3) push('work', '연구 로드맵 리뷰', at(d, 14), at(d, 15), {place: '회의실 B'});
     if (w === 2 || w === 4) push('personal', '수영', at(d, 7), at(d, 8), {place: '구민 수영장'});
     if (w === 5 && week % 2 === 0) push('work', '팀장 1:1', at(d, 16), at(d, 16, 30));
     if (w === 4 && week % 2 === 1)

@@ -109,7 +109,7 @@ export function canManageHomeSettings(access) {
   return !isSelectstarReader(access) && (access?.isOwner === true || access?.mode === 'local');
 }
 
-/** 연구일지와 품의 사용내역 편집은 사이트 주인만 할 수 있습니다.
+/** 연구 로드맵과 품의 사용내역 편집은 사이트 주인만 할 수 있습니다.
  * @param {{role:string, mode?:string, isOwner?:boolean} | null | undefined} access */
 export function canEditWork(access) {
   return memberGrade(access) === 'owner';

@@ -201,7 +201,7 @@ test('signed-in headers put the profile button between settings and log out; vis
 test('the login screen says a login is needed, where it leads, and what is open without one', () => {
   const d = card(loginPage({configured: true, preview: false}));
   assert.equal(d.querySelector('#login-title').textContent, '로그인이필요합니다.');
-  assert.doesNotMatch(d.querySelector('.login-art').textContent, /연구일지|나의 공간/);
+  assert.doesNotMatch(d.querySelector('.login-art').textContent, /연구 로드맵|나의 공간/);
   assert.deepEqual(
     [...d.querySelectorAll('.login-public a')].map(a => a.getAttribute('href')),
     ['/resume', '/personal'],

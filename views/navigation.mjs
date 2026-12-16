@@ -75,7 +75,7 @@ const menuIcon = name =>
   `<svg class="space-menu-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${MENU_ICONS[name]}</svg>`;
 const SPACE_MENUS = {
   work: [
-    {id: 'journal', href: '/work/app/index.html', title: '연구일지', icon: 'notebook-pen'},
+    {id: 'journal', href: '/work/app/index.html', title: '연구 로드맵', icon: 'notebook-pen'},
     {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스', icon: 'folder-open'},
     {id: 'demos', href: '/work/demos', title: '데모', icon: 'flask-conical'},
     {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역', icon: 'receipt-text'},

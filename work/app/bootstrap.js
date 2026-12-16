@@ -37,8 +37,8 @@
     window.WORK_INITIAL_ENVELOPE = value.workspace;
     notice.textContent =
       value.context.mode === 'local'
-        ? 'localhost 전용 · 로컬 원본 사본 — 연구일지의 변경은 이 프로젝트의 사본에만 저장됩니다.'
-        : 'Supabase 연결 · 허용 사용자 연구일지';
+        ? 'localhost 전용 · 로컬 원본 사본 — 연구 로드맵의 변경은 이 프로젝트의 사본에만 저장됩니다.'
+        : 'Supabase 연결 · 허용 사용자 연구 로드맵';
     if (value.context.role === 'reader') {
       notice.textContent += ' 읽기 전용 계정입니다. 검색·탐색·상세 읽기만 사용할 수 있습니다.';
       installReadOnly();

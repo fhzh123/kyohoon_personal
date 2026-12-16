@@ -1858,7 +1858,7 @@ test('roadmap resources use this week, this month and this year independently of
     assert.equal(d.querySelector('[data-resource-owner="A"] .resource-percent').textContent, '0%');
     assert.match(
       d.querySelector('[data-resource-owner="A"]').textContent,
-      /이 기간에 배정된 L5 없음/,
+      /이 기간에 집계할 L5 없음/,
     );
     d.querySelector('[data-step-period="1"]').click();
     assert.match(heading(), /2026-11-16 ~ 2026-11-22/);
@@ -2059,6 +2059,35 @@ test('failed order persistence restores both prior order and unrelated settings'
     assert.equal(f.w.ResearchAtlas.operations.reorderResourceOwner('C', 'A'), false);
     assert.deepEqual(clone(f.w.ResearchAtlas.getState()), before);
     assert.match(f.document.querySelector('#toast').textContent, /순서 변경을 취소/);
+  } finally {
+    f.close();
+  }
+});
+test('completed L5 work is left out of the resource MM but still labels its L4', async () => {
+  const f = await fixture('editor', allocationSeed());
+  try {
+    const {w} = f,
+      R = w.ResearchResources,
+      C = w.ResearchCalendar;
+    const task = (id, percent, status) => ({
+      id,
+      title: id,
+      parentId: 'root',
+      owner: 'A',
+      ownerAllocations: [{owner: 'A', percent}],
+      start: '2026-12-01',
+      end: '2026-12-31',
+      status,
+    });
+    const tasks = [task('open', 40, 'active'), task('closed', 50, 'done')],
+      range = ['2026-12-01', '2026-12-31'];
+    assert.equal(C.resourceSummary(tasks, ...range)[0].mm, 0.4);
+    const person = R.plan(tasks, {start: range[0], end: range[1]}).people[0];
+    assert.equal(person.mm, 0.4);
+    assert.deepEqual([...person.taskIds], ['open']);
+    assert.equal(R.planRange([task('closed', 50, 'done')]), null);
+    const root = {id: 'root', title: 'root', owner: 'A'};
+    assert.equal(C.taskAllocations(root, [root, task('closed', 50, 'done')])[0].percent, 50);
   } finally {
     f.close();
   }
