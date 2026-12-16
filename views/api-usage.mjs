@@ -62,13 +62,17 @@ const href = week => `${PAGE}?week=${encodeURIComponent(week.start)}`;
 function syncLine(syncs) {
   const items = PROVIDERS.map(({key, name}) => {
     const sync = syncs.find(s => s.provider === key);
-    const [status, label] = !sync
-      ? ['none', '수집 전']
-      : {
-          ready: ['ready', `${md(sync.through)}까지 수집`],
-          partial: ['partial', `${md(sync.through)}까지 일부만 수집`],
-          unavailable: ['unavailable', '수집 못 함'],
-        }[sync.status] || ['none', '상태 모름'];
+    // 아직 수집하지 않은 제공자는 through가 null입니다.
+    const through = sync?.through ? `${md(sync.through)}까지 ` : '';
+    const [status, label] =
+      sync?.status === 'unavailable'
+        ? ['unavailable', '수집 못 함']
+        : !through
+          ? ['none', '아직 수집 전']
+          : {
+              ready: ['ready', `${through}수집`],
+              partial: ['partial', `${through}일부만 수집`],
+            }[sync.status] || ['none', '상태 모름'];
     const note = sync?.note ? `<span class="ku-sync-note">${escape(sync.note)}</span>` : '';
     return `<li data-status="${status}"><b>${name}</b><span class="ku-state">${escape(label)}</span>${note}</li>`;
   });
