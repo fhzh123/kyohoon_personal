@@ -2092,6 +2092,34 @@ test('completed L5 work is left out of the resource MM but still labels its L4',
     f.close();
   }
 });
+test('L5 work under a completed L4 is left out of the resource MM', async () => {
+  const f = await fixture('editor', allocationSeed());
+  try {
+    const {w} = f,
+      R = w.ResearchResources,
+      C = w.ResearchCalendar;
+    const root = status => ({id: 'root', title: 'root', owner: 'A', status});
+    const child = {
+      id: 'open',
+      title: 'open',
+      parentId: 'root',
+      owner: 'A',
+      ownerAllocations: [{owner: 'A', percent: 40}],
+      start: '2026-12-01',
+      end: '2026-12-31',
+      status: 'active',
+    };
+    const range = ['2026-12-01', '2026-12-31'],
+      done = [root('done'), child];
+    assert.equal(C.resourceSummary([root('active'), child], ...range)[0].mm, 0.4);
+    assert.equal(C.resourceSummary(done, ...range).length, 0);
+    assert.equal(R.plan(done, {start: range[0], end: range[1]}).people.length, 0);
+    assert.equal(R.planRange(done), null);
+    assert.equal(C.taskAllocations(done[0], done)[0].percent, 40);
+  } finally {
+    f.close();
+  }
+});
 test('per-person resource view follows the roadmap MM rules by month and by week, with team-resource period keys', async () => {
   const f = await fixture('editor', allocationSeed());
   try {
