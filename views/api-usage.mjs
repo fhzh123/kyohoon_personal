@@ -210,7 +210,8 @@ function providerTable(period, syncs) {
 // 키 이름은 끝 4자리입니다. 별명이 있으면 그 아래에 보입니다.
 function keyName(key, context) {
   const note = key.alias || key.label;
-  return `${dot(key.provider)}<span class="ku-key"><b>${escape(key.last4 || '????')}</b><span>${note ? `${escape(note)}, ` : ''}${escape(nameOf(key.provider))}</span>
+  const retired = key.active === false ? '<em class="ku-retired">폐기됨</em>' : '';
+  return `${dot(key.provider)}<span class="ku-key"><b>${escape(key.last4 || (key.active === false ? '삭제된 키' : '????'))}${retired}</b><span>${note ? `${escape(note)}, ` : ''}${escape(nameOf(key.provider))}</span>
   <details class="ku-edit"><summary>별명</summary>
     <form method="post" action="${PAGE}/key">
       <input type="hidden" name="provider" value="${escape(key.provider)}"><input type="hidden" name="id" value="${escape(key.id)}">
@@ -302,8 +303,8 @@ function content(board) {
   </div>
   <section class="ku-section" aria-labelledby="ku-key-title">
     <h2 id="ku-key-title">키별</h2>
-    <p class="ku-sub">금액이 큰 순서입니다. 표에는 활성 키만 있어 합계와 다를 수 있습니다.</p>
-    ${keys.length ? keyTable(keys, {...context, caption: '선택한 기간의 키별 사용량'}) : '<p class="ku-empty">활성 키가 아직 없습니다.</p>'}
+    <p class="ku-sub">금액이 큰 순서입니다. 폐기된 키는 이 기간에 쓴 금액이 있을 때만 나와서, 표를 더한 값이 합계와 다를 수 있습니다.</p>
+    ${keys.length ? keyTable(keys, {...context, caption: '선택한 기간의 키별 사용량'}) : '<p class="ku-empty">이 기간에 보여 줄 키가 없습니다.</p>'}
   </section>
   <section class="ku-section" aria-labelledby="ku-provider-title">
     <h2 id="ku-provider-title">제공자별</h2>

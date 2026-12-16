@@ -104,6 +104,8 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
       }
       for (const provider of PROVIDERS) {
         const part = totals[provider];
+        // 수집한 날에 행이 하나도 없으면 그 기간에 쓴 돈이 없다는 뜻입니다.
+        if (days && part.costUsd === null && !part.costPartial) part.costUsd = 0;
         for (const field of Object.keys(fields)) {
           if (part[field] !== null) total[field] = (total[field] ?? 0) + part[field];
         }
@@ -127,6 +129,7 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
     last4: key.last4,
     label: key.label,
     alias: key.alias ?? null,
+    active: key.active ?? null,
     periods: byKey.get(keyRef(key.provider, key.id)) ?? {},
   });
   const byCost = (a, b) =>
@@ -138,9 +141,10 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
     unit,
     periods,
     selected,
+    // 폐기된 키는 고른 기간에 쓴 금액이 있을 때만 보여 줍니다. 지난 기간을 볼 때 큰 금액이 빠지지 않게 합니다.
     keys: known
-      .filter(k => k.active !== false)
       .map(toRow)
+      .filter(k => k.active !== false || k.periods[selected]?.costUsd > 0)
       .sort(byCost),
     unattributed: PROVIDERS.filter(provider => unattributed.has(provider)).map(provider => ({
       provider,

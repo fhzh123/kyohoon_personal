@@ -391,6 +391,18 @@ a.ku-step:hover {
   font-size: 15px;
   letter-spacing: 0.03em;
 }
+.ku-retired {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--ws-line);
+  border-radius: 999px;
+  color: var(--ws-muted);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  vertical-align: 2px;
+}
 .ku-unit {
   display: inline-flex;
   gap: 2px;
