@@ -11,7 +11,7 @@
     H = window.ResearchHierarchy;
   const scheduled = task =>
     P.validDate(task.start) && P.validDate(task.end) && task.start <= task.end;
-  const counted = task => task.status !== 'paused' && task.status !== 'done';
+  const counted = (tasks, task) => task.status !== 'paused' && !C.isDone(tasks, task);
   const weekday = day => {
     const d = P.date(day).getDay();
     return d !== 0 && d !== 6;
@@ -58,7 +58,7 @@
   // The span the L5 plan covers, in whole months.
   function planRange(tasks) {
     const rows = tasks.filter(
-      t => t.parentId && counted(t) && scheduled(t) && C.allocationsOf(t).length,
+      t => t.parentId && counted(tasks, t) && scheduled(t) && C.allocationsOf(t).length,
     );
     if (!rows.length) return null;
     const start = rows.reduce((a, t) => (t.start < a ? t.start : a), rows[0].start),
@@ -77,7 +77,7 @@
     for (const task of tasks) {
       if (
         !task.parentId ||
-        !counted(task) ||
+        !counted(tasks, task) ||
         !scheduled(task) ||
         task.end < start ||
         task.start > end
@@ -290,7 +290,7 @@
         <div class="rp-chart-wrap">${chart(person, data.periods, rootOf, rootColor, esc, space)}</div><div class="rp-legend">${legend}</div>
         <table class="rp-tasks"><thead><tr><th>L5 세부 연구 / L4</th><th class="num">기간</th><th class="num">배정</th></tr></thead><tbody>${taskRows || '<tr><td colspan="3" class="empty">배정된 L5가 없습니다.</td></tr>'}</tbody></table>
       </div>
-      <details class="resource-method"><summary>계산 기준</summary><div class="resource-method-content"><p><strong>대상</strong>연구 로드맵의 담당자 리소스와 같은 규칙입니다. L5에 입력한 배정만 합산하고 보류와 완료 연구는 제외합니다. 리소스가 빈칸인 L5는 계산하지 않고 미입력으로 따로 셉니다.</p><p><strong>평균 배정</strong>그 기간 평일마다 동시에 배정된 비율을 더한 뒤 평일 수로 나눕니다. 월별 평균 배정 100%는 1 MM입니다.</p><p><strong>주차</strong>주는 월요일부터이며, 이름은 그 주 목요일이 속한 달을 따릅니다. 팀 리소스의 주차와 같습니다.</p></div></details>
+      <details class="resource-method"><summary>계산 기준</summary><div class="resource-method-content"><p><strong>대상</strong>연구 로드맵의 담당자 리소스와 같은 규칙입니다. L5에 입력한 배정만 합산하고 보류와 완료 연구는 제외합니다. L4가 완료면 그 아래 L5도 제외합니다. 리소스가 빈칸인 L5는 계산하지 않고 미입력으로 따로 셉니다.</p><p><strong>평균 배정</strong>그 기간 평일마다 동시에 배정된 비율을 더한 뒤 평일 수로 나눕니다. 월별 평균 배정 100%는 1 MM입니다.</p><p><strong>주차</strong>주는 월요일부터이며, 이름은 그 주 목요일이 속한 달을 따릅니다. 팀 리소스의 주차와 같습니다.</p></div></details>
     </section>`;
     host.querySelectorAll('[data-resource-unit]').forEach(
       b =>
