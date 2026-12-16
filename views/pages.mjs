@@ -123,14 +123,6 @@ export const HOME_TOOLS = [
     locked: true,
   },
   {
-    id: 'api-usage',
-    href: '/work/api-usage',
-    title: 'API 관리',
-    detail: 'Selectstar',
-    icon: 'key',
-    locked: true,
-  },
-  {
     id: 'council',
     href: '/work/council',
     title: '노사협의회',
@@ -193,6 +185,14 @@ export const HOME_TOOLS = [
     owner: true,
   },
   {id: 'resume', href: '/resume', title: '이력서', detail: 'Personal', icon: 'document'},
+  {
+    id: 'api-usage',
+    href: '/work/api-usage',
+    title: 'API 관리',
+    detail: 'Selectstar',
+    icon: 'key',
+    locked: true,
+  },
 ];
 
 const DESK_ICONS = {

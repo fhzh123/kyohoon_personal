@@ -104,7 +104,8 @@ export function buildIncoming(input) {
     if (active !== null && typeof active !== 'boolean')
       throw new Error('키 활성 상태를 확인해 주세요.');
     const label = safeText(key.label, 200);
-    const team = safeText(key.team, 120);
+    // Notion에 'AI연구 1팀'처럼 띄어 쓴 이름도 있어, 화면이 비교하는 표기로 맞춥니다.
+    const team = safeText(key.team, 120)?.replace(/^AI연구\s*1팀$/, 'AI연구1팀') ?? null;
     if (status === 'ready' && [last4, team, active].includes(null)) {
       throw new Error('확인할 수 없는 키 정보가 있으면 partial로 기록해 주세요.');
     }
