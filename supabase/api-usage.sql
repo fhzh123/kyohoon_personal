@@ -81,6 +81,21 @@ drop policy if exists api_usage_syncs_viewers on public.api_usage_syncs;
 create policy api_usage_syncs_viewers on public.api_usage_syncs for select to authenticated
 using (exists (select 1 from public.api_usage_viewers));
 
+-- 화면에서 붙이는 별명입니다. 수집(replace_api_usage)은 이 열을 건드리지 않습니다.
+alter table public.api_usage_keys add column if not exists alias text check (char_length(alias) <= 40);
+
+-- 팀을 확인하지 못한 키(team is null)도 열람자에게 보입니다. 다른 팀으로 적힌 키는 보이지 않습니다.
+drop policy if exists api_usage_keys_team on public.api_usage_keys;
+create policy api_usage_keys_team on public.api_usage_keys for select to authenticated
+using ((team is null or team = 'AI연구1팀') and exists (select 1 from public.api_usage_viewers));
+
+-- 열람자는 별명과 "우리 팀 키" 표시만 바꿀 수 있습니다.
+grant update (alias, team) on public.api_usage_keys to authenticated;
+drop policy if exists api_usage_keys_edit on public.api_usage_keys;
+create policy api_usage_keys_edit on public.api_usage_keys for update to authenticated
+using ((team is null or team = 'AI연구1팀') and exists (select 1 from public.api_usage_viewers))
+with check ((team is null or team = 'AI연구1팀') and exists (select 1 from public.api_usage_viewers));
+
 -- A single read snapshot avoids PostgREST row limits and mixed revisions across requests.
 -- SQL NULL is the access-denied result. RLS applies to this call and direct reads alike.
 create or replace function public.read_api_usage(p_start date, p_end date)

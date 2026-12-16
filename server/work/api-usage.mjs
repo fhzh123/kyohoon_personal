@@ -3,6 +3,7 @@ import {HTML, isRead, METHOD_NOT_ALLOWED} from '../http.mjs';
 import {isSelectstarReader} from '../policy.mjs';
 
 const PAGE = '/work/api-usage';
+const KEY_PAGE = PAGE + '/key';
 export const PROVIDERS = ['openai', 'claude', 'gemini'];
 export const TEAM = 'AI연구1팀';
 export const FIRST_DAY = '2026-10-01';
@@ -29,8 +30,8 @@ const monday = date => {
 };
 const keyRef = (provider, id) => JSON.stringify([provider, id]);
 
-export function emptyApiUsageBoard() {
-  return {weeks: [], selectedWeek: null, keys: [], unattributed: [], syncs: []};
+export function emptyApiUsageBoard(unit = 'week') {
+  return {unit, periods: [], selected: null, keys: [], unknown: [], unattributed: [], syncs: []};
 }
 
 function addDaily(target, row) {
@@ -42,107 +43,121 @@ function addDaily(target, row) {
   }
 }
 
-function weekMetrics(groups, id, week) {
+function periodMetrics(groups, id, period) {
   if (!groups.has(id)) groups.set(id, {});
-  const weeks = groups.get(id);
-  return (weeks[week] ??= metric());
+  const periods = groups.get(id);
+  return (periods[period] ??= metric());
 }
 
-export function apiUsageBoard({keys, daily, coverage, syncs}, now, requestedWeek) {
+// 주는 월요일, 달은 1일로 부릅니다.
+const periodStart = (unit, date) => (unit === 'month' ? date.slice(0, 7) + '-01' : monday(date));
+function periodEnd(unit, start) {
+  if (unit !== 'month') return dateAt(midnight(start) + 6 * DAY_MS);
+  const d = new Date(midnight(start));
+  return dateAt(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
+}
+
+export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, unit = 'week') {
   const today = dateAt(now);
-  const currentMonday = monday(today);
+  const current = periodStart(unit, today);
   const lastVisibleDay = today < LAST_DAY ? today : LAST_DAY;
-  const catalog = new Map(
-    keys
-      .filter(key => key.team === TEAM && PROVIDERS.includes(key.provider))
-      .map(key => [keyRef(key.provider, key.id), key]),
-  );
-  const totalsByWeek = new Map();
+  const known = keys.filter(key => PROVIDERS.includes(key.provider));
+  const mine = new Set(known.filter(k => k.team === TEAM).map(k => keyRef(k.provider, k.id)));
+  const visible = new Set(known.map(k => keyRef(k.provider, k.id)));
+  const totalsByPeriod = new Map();
   const byKey = new Map();
   const unattributed = new Map();
+  const blankTotals = () => Object.fromEntries(PROVIDERS.map(provider => [provider, metric()]));
 
   for (const row of daily) {
     if (row.day < FIRST_DAY || row.day > lastVisibleDay || !PROVIDERS.includes(row.provider))
       continue;
-    const week = monday(row.day);
+    const period = periodStart(unit, row.day);
     if (!row.key_id) {
-      addDaily(weekMetrics(unattributed, row.provider, week), row);
+      addDaily(periodMetrics(unattributed, row.provider, period), row);
       continue;
     }
     const id = keyRef(row.provider, row.key_id);
-    if (!catalog.has(id)) continue;
-
-    addDaily(weekMetrics(byKey, id, week), row);
-    if (!totalsByWeek.has(week)) {
-      totalsByWeek.set(week, Object.fromEntries(PROVIDERS.map(provider => [provider, metric()])));
-    }
-    addDaily(totalsByWeek.get(week)[row.provider], row);
+    if (!visible.has(id)) continue;
+    addDaily(periodMetrics(byKey, id, period), row);
+    // 합계에는 우리 팀 키만 넣습니다.
+    if (!mine.has(id)) continue;
+    if (!totalsByPeriod.has(period)) totalsByPeriod.set(period, blankTotals());
+    addDaily(totalsByPeriod.get(period)[row.provider], row);
   }
 
-  const weeks = [];
+  const periods = [];
   const coveredDays = new Set(coverage.map(row => keyRef(row.provider, row.day)));
   if (
     coverage.some(row => row.day >= FIRST_DAY && row.day <= lastVisibleDay) ||
     byKey.size ||
     unattributed.size
   ) {
-    for (let ms = midnight(monday(FIRST_DAY)); ms <= midnight(lastVisibleDay); ms += 7 * DAY_MS) {
-      const start = dateAt(ms);
-      const end = dateAt(ms + 6 * DAY_MS);
-      const totals =
-        totalsByWeek.get(start) ??
-        Object.fromEntries(PROVIDERS.map(provider => [provider, metric()]));
+    let start = periodStart(unit, FIRST_DAY);
+    for (; start <= lastVisibleDay; start = dateAt(midnight(periodEnd(unit, start)) + DAY_MS)) {
+      const end = periodEnd(unit, start);
+      const totals = totalsByPeriod.get(start) ?? blankTotals();
       const total = metric();
+      // 지나간 날 가운데 하루라도 모든 제공자에 수집 기록이 없으면 금액은 "이상"입니다.
+      let days = 0;
+      let collected = 0;
+      for (let ms = midnight(start); ms <= midnight(end); ms += DAY_MS) {
+        const day = dateAt(ms);
+        if (day < FIRST_DAY || day > LAST_DAY || day >= today) continue;
+        days++;
+        const missing = PROVIDERS.filter(p => !coveredDays.has(keyRef(p, day)));
+        if (missing.length < PROVIDERS.length) collected++;
+        for (const provider of missing) totals[provider].costPartial = true;
+      }
       for (const provider of PROVIDERS) {
         const part = totals[provider];
-        for (let offset = 0; offset < 7; offset++) {
-          const day = dateAt(ms + offset * DAY_MS);
-          if (
-            day >= FIRST_DAY &&
-            day <= LAST_DAY &&
-            day < today &&
-            !coveredDays.has(keyRef(provider, day))
-          )
-            part.costPartial = true;
-        }
         for (const field of Object.keys(fields)) {
           if (part[field] !== null) total[field] = (total[field] ?? 0) + part[field];
         }
         total.costPartial ||= part.costPartial;
       }
-      weeks.push({start, end, complete: start < currentMonday, totals, total});
+      periods.push({start, end, complete: start < current, days, collected, totals, total});
     }
   }
-  const selectedWeek =
-    weeks.find(week => week.start === requestedWeek)?.start ??
-    weeks.findLast(week => week.complete)?.start ??
-    weeks.at(-1)?.start ??
+  // 고른 기간이 없으면 끝난 기간 가운데 수집한 가장 최근 것을 엽니다.
+  const selected =
+    periods.find(p => p.start === requested)?.start ??
+    periods.findLast(p => p.complete && p.collected)?.start ??
+    periods.findLast(p => p.collected)?.start ??
+    periods.at(-1)?.start ??
     null;
-  const activeKeys = [...catalog.values()]
-    .filter(key => key.active === true)
-    .map(key => ({
-      // The import script hashes the provider and the console identifier together.
-      id: key.id,
-      provider: key.provider,
-      last4: key.last4,
-      label: key.label,
-      weeks: byKey.get(keyRef(key.provider, key.id)) ?? {},
-    }));
-  activeKeys.sort(
-    (a, b) =>
-      (b.weeks[selectedWeek]?.costUsd ?? -Infinity) -
-        (a.weeks[selectedWeek]?.costUsd ?? -Infinity) ||
-      a.provider.localeCompare(b.provider) ||
-      a.id.localeCompare(b.id),
-  );
+  const toRow = key => ({
+    // The import script hashes the provider and the console identifier together.
+    id: key.id,
+    provider: key.provider,
+    last4: key.last4,
+    label: key.label,
+    alias: key.alias ?? null,
+    ours: key.team === TEAM,
+    periods: byKey.get(keyRef(key.provider, key.id)) ?? {},
+  });
+  const byCost = (a, b) =>
+    (b.periods[selected]?.costUsd ?? -Infinity) - (a.periods[selected]?.costUsd ?? -Infinity) ||
+    a.provider.localeCompare(b.provider) ||
+    a.id.localeCompare(b.id);
 
   return {
-    weeks,
-    selectedWeek,
-    keys: activeKeys,
+    unit,
+    periods,
+    selected,
+    keys: known
+      .filter(k => k.team === TEAM && k.active === true)
+      .map(toRow)
+      .sort(byCost),
+    // 팀을 확인하지 못한 키는 돈이 나간 것만 따로 보여 줍니다.
+    unknown: known
+      .filter(k => !k.team)
+      .map(toRow)
+      .filter(k => k.periods[selected]?.costUsd > 0)
+      .sort(byCost),
     unattributed: PROVIDERS.filter(provider => unattributed.has(provider)).map(provider => ({
       provider,
-      weeks: unattributed.get(provider),
+      periods: unattributed.get(provider),
     })),
     syncs: PROVIDERS.map(provider => {
       const sync = syncs.find(row => row.provider === provider);
@@ -168,10 +183,53 @@ export function apiUsageRoutes({
   bearer,
   send,
   redirect,
+  body,
   clock = Date.now,
   render = renderPage,
 }) {
+  // 별명과 "우리 팀 키" 표시를 저장합니다. 바꿀 수 있는 열과 사람은 RLS가 정합니다.
+  async function saveKey(req, res) {
+    const access = await authorize(req, res);
+    if (!access) return redirect(res, '/login?next=' + encodeURIComponent(PAGE));
+    const form = new URLSearchParams(await body(req, 2048));
+    const provider = form.get('provider');
+    const id = form.get('id') || '';
+    const alias = (form.get('alias') || '').trim();
+    const view = form.get('view') === 'month' ? 'month' : 'week';
+    const at = /^\d{4}-\d{2}-\d{2}$/.test(form.get('at') || '') ? form.get('at') : '';
+    let saved = false;
+    const valid =
+      PROVIDERS.includes(provider) && /^[a-f0-9]{64}$/.test(id) && [...alias].length <= 40;
+    if (valid && access.mode !== 'local') {
+      try {
+        const response = await authFetch(
+          `/rest/v1/api_usage_keys?provider=eq.${provider}&id=eq.${id}&select=id`,
+          {
+            method: 'PATCH',
+            headers: {
+              ...bearer(access.token),
+              'Content-Type': 'application/json',
+              Prefer: 'return=representation',
+            },
+            body: JSON.stringify({alias: alias || null, team: form.get('ours') ? TEAM : null}),
+          },
+        );
+        // RLS가 막으면 오류 없이 0건이 돌아옵니다.
+        saved = response.ok && (await response.json()).length === 1;
+      } catch {
+        saved = false;
+      }
+    }
+    const query = new URLSearchParams({view, ...(at && {at}), ...(!saved && {error: 'save'})});
+    redirect(res, `${PAGE}?${query}`);
+  }
+
   return async (req, res, url) => {
+    if (url.pathname === KEY_PAGE) {
+      if (req.method !== 'POST') send(res, 405, METHOD_NOT_ALLOWED);
+      else await saveKey(req, res);
+      return true;
+    }
     if (url.pathname !== PAGE && url.pathname !== PAGE + '/') return false;
     if (!isRead(req)) {
       send(res, 405, METHOD_NOT_ALLOWED);
@@ -183,7 +241,8 @@ export function apiUsageRoutes({
       return true;
     }
 
-    let board = emptyApiUsageBoard();
+    const unit = url.searchParams.get('view') === 'month' ? 'month' : 'week';
+    let board = emptyApiUsageBoard(unit);
     let unavailable = false;
     const now = clock();
     if (access.mode !== 'local') {
@@ -198,17 +257,30 @@ export function apiUsageRoutes({
           const denied =
             req.method === 'HEAD'
               ? ''
-              : accessDeniedPage({apiUsage: true, access, selectstarOnly: isSelectstarReader(access)});
+              : accessDeniedPage({
+                  apiUsage: true,
+                  access,
+                  selectstarOnly: isSelectstarReader(access),
+                });
           send(res, 403, denied, HTML);
           return true;
         }
-        board = apiUsageBoard(data, now, url.searchParams.get('week'));
+        board = apiUsageBoard(data, now, url.searchParams.get('at'), unit);
       } catch {
         unavailable = true;
       }
     }
 
-    const page = req.method === 'HEAD' ? '' : await render({access, board, now, unavailable});
+    const page =
+      req.method === 'HEAD'
+        ? ''
+        : await render({
+            access,
+            board,
+            now,
+            unavailable,
+            saveFailed: url.searchParams.get('error') === 'save',
+          });
     send(res, 200, page, HTML);
     return true;
   };

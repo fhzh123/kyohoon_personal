@@ -378,6 +378,75 @@ a.ku-step:hover {
   letter-spacing: 0.04em;
 }
 
+/* 금액이 주인공입니다. 요청과 토큰, 비교는 흐리게. */
+.ku-table:is(.is-keys, .is-money) td {
+  color: var(--ws-muted);
+}
+.ku-table:is(.is-keys, .is-money) td[data-label='금액'] {
+  color: var(--ws-ink);
+  font-size: 1.12em;
+  font-weight: 700;
+}
+.ku-key b {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+.ku-unit {
+  display: inline-flex;
+  gap: 2px;
+  margin-bottom: 14px;
+  padding: 3px;
+  border: 1px solid var(--ws-line);
+  border-radius: 10px;
+}
+.ku-unit a {
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ws-muted);
+  text-decoration: none;
+}
+.ku-unit a[aria-current] {
+  background: var(--ws-ink);
+  color: var(--ws-bg);
+}
+.ku-edit {
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.ku-edit summary {
+  width: max-content;
+  cursor: pointer;
+  color: var(--ws-accent);
+}
+.ku-edit form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0 4px;
+}
+.ku-edit input[type='text'],
+.ku-edit button {
+  font: inherit;
+  padding: 6px 10px;
+  border: 1px solid var(--ws-line-strong);
+  border-radius: 8px;
+  background: var(--ws-raised);
+  color: var(--ws-ink);
+}
+.ku-edit input[type='text'] {
+  width: 11em;
+}
+.ku-edit button {
+  cursor: pointer;
+}
+.ku-edit :is(a, summary, input, button):focus-visible,
+.ku-unit a:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+
 .ku-main .ku-empty,
 .ku-main .ku-alert {
   margin-top: 20px;
@@ -440,6 +509,13 @@ a.ku-step:hover {
   }
   .ku-table tbody th {
     margin-bottom: 8px;
+  }
+  .ku-edit input[type='text'] {
+    font-size: 16px;
+  }
+  .ku-edit :is(summary, button),
+  .ku-unit a {
+    padding-block: 10px;
   }
   .ku-step {
     width: 44px;
