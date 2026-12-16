@@ -117,6 +117,7 @@ begin
     or p_start is null or p_end is null or p_end - p_start not between 0 and 91
     or p_synced_at is null or not isfinite(p_synced_at)
     or p_end >= (p_synced_at at time zone 'UTC')::date
+    or p_synced_at > now() + interval '1 hour'
     or jsonb_typeof(p_keys) is distinct from 'array'
     or jsonb_typeof(p_daily) is distinct from 'array' then
     raise exception 'Invalid API usage batch';
@@ -132,6 +133,14 @@ begin
       where d.cost_usd is null or d.requests is null or d.input_tokens is null or d.output_tokens is null
     )) then
     raise exception 'API usage status does not match the batch';
+  end if;
+
+  -- ready는 기간을 통째로 바꾸므로, 날짜가 빠진 묶음은 기존 행을 지우게 됩니다.
+  if p_status = 'ready' and (
+    select count(distinct d.day) from jsonb_to_recordset(p_daily) as d(day date)
+    where d.day between p_start and p_end
+  ) <> p_end - p_start + 1 then
+    raise exception 'A ready batch needs rows for every day in the period';
   end if;
 
   perform pg_advisory_xact_lock(hashtext('public.replace_api_usage'), hashtext(p_provider));
@@ -154,21 +163,33 @@ begin
     select p_provider, k.id, k.last4, k.label, k.team, k.active, p_synced_at
     from jsonb_to_recordset(p_keys) as k(id text, last4 text, label text, team text, active boolean)
     on conflict (provider, id) do update
-    set last4 = excluded.last4, label = excluded.label, team = excluded.team,
-      active = excluded.active, observed_at = excluded.observed_at
+    -- 이번에 확인하지 못한 값(null)은 알고 있던 값을 지우지 않습니다.
+    set last4 = coalesce(excluded.last4, existing.last4), label = coalesce(excluded.label, existing.label),
+      team = coalesce(excluded.team, existing.team), active = coalesce(excluded.active, existing.active),
+      observed_at = excluded.observed_at
     where existing.observed_at <= excluded.observed_at;
     get diagnostics key_count = row_count;
 
-    delete from public.api_usage_daily d where d.provider = p_provider and d.day between p_start and p_end;
-    insert into public.api_usage_daily (provider, day, key_id, cost_usd, requests, input_tokens, output_tokens)
+    if p_status = 'ready' then
+      delete from public.api_usage_daily d where d.provider = p_provider and d.day between p_start and p_end;
+    end if;
+    insert into public.api_usage_daily as existing (provider, day, key_id, cost_usd, requests, input_tokens, output_tokens)
     select p_provider, d.day, d.key_id, d.cost_usd, d.requests, d.input_tokens, d.output_tokens
     from jsonb_to_recordset(p_daily) as d(day date, key_id text, cost_usd numeric, requests bigint,
-      input_tokens bigint, output_tokens bigint);
+      input_tokens bigint, output_tokens bigint)
+    on conflict (provider, day, key_id) do update
+    set cost_usd = coalesce(excluded.cost_usd, existing.cost_usd),
+      requests = coalesce(excluded.requests, existing.requests),
+      input_tokens = coalesce(excluded.input_tokens, existing.input_tokens),
+      output_tokens = coalesce(excluded.output_tokens, existing.output_tokens);
     get diagnostics daily_count = row_count;
 
     insert into public.api_usage_coverage (provider, day, synced_at)
     select p_provider, p_start + offset_days, p_synced_at
     from generate_series(0, p_end - p_start) as days(offset_days)
+    where p_status = 'ready' or exists (
+      select 1 from jsonb_to_recordset(p_daily) as d(day date) where d.day = p_start + offset_days
+    )
     on conflict (provider, day) do update set synced_at = excluded.synced_at;
   end if;
 
