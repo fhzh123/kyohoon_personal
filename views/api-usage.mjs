@@ -166,7 +166,7 @@ const usageCells = m => [
 ];
 const USAGE_HEADS = ['요청', '입력 토큰', '출력 토큰', '금액'];
 
-const dot = key => `<i class="ku-dot" data-p="${key}"></i>`;
+const dot = key => `<i class="ku-dot" data-p="${escape(key)}"></i>`;
 
 // 수집이 아직 닿지 않은 주는 "확인 안 됨"이 아니라 "수집 전"입니다.
 const notYet = (syncs, provider, week) => {
