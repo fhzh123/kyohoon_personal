@@ -53,6 +53,14 @@
       "continue": true
     },
     {
+      "src": "/resume/index\\.html",
+      "headers": {
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+      },
+      "continue": true
+    },
+    {
       "src": "/resume/?",
       "dest": "/api/index"
     },

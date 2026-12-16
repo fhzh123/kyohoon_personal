@@ -14,6 +14,7 @@ import {
   isRead,
 } from './http.mjs';
 import {createAuth} from './auth.mjs';
+import {contentSecurityPolicy} from './csp.mjs';
 import {pageRoutes} from './page-routes.mjs';
 import {researchJournalRoutes} from './research-journal.mjs';
 import {demoRoutes} from './work/demos.mjs';
@@ -100,6 +101,8 @@ export function createHandler({
     try {
       const url = new URL(req.url, 'http://local.invalid');
       const p = url.pathname;
+      // Routes that answer with their own stricter policy override this one.
+      res.setHeader?.('Content-Security-Policy', contentSecurityPolicy(p, environment));
       const allowed =
         ['GET', 'HEAD', 'POST', 'PUT'].includes(req.method) ||
         (['PATCH', 'DELETE'].includes(req.method) && allowsPatchAndDelete(p));

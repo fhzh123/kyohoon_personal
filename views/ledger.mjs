@@ -19,7 +19,7 @@ export function ledgerPage(access) {
 <main id="main" class="lg-app" data-lg-app aria-busy="true" data-tab="overview">
   <header class="lg-head">
     <div class="lg-head-title">
-      <img class="lg-mascot" src="/mascot/ledger-hero.webp" alt="" width="84" height="84" decoding="async" onerror="this.hidden=true">
+      <img class="lg-mascot" src="/mascot/ledger-hero.webp" alt="" width="84" height="84" decoding="async">
       <div><p class="lg-eyebrow">Personal</p><h1>가계부</h1></div>
     </div>
   </header>
