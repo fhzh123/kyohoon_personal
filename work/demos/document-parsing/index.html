@@ -199,7 +199,6 @@ html[data-theme=dark]{color-scheme:dark;--dp-surface:#0d1522;--dp-wash:#121c2d;-
 .dp-delta-label{font-size:11.5px;color:var(--dp-muted);line-height:1.7}.dp-delta-value{font-size:26px;font-weight:720;color:var(--dp-ink);font-variant-numeric:tabular-nums;margin:4px 0 6px;letter-spacing:-.02em}
 .dp-steer td small{display:inline;margin-left:6px}
 .dp-ratio{display:inline-flex;align-items:center;gap:8px}.dp-ratio:before{content:'';width:calc(min(var(--r),1.35) * 44px);height:6px;background:var(--dp-blue);opacity:.75}
-.dp-steer tr.is-flat .dp-ratio:before{background:var(--dp-muted)}
 
 /* Live demo slot: the link goes in data-live-demo-url. */
 .dp-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;border:1px solid var(--dp-line);padding:40px;background:var(--dp-surface)}
@@ -614,13 +613,10 @@ MERGE_HEADING_WITH_CONTENT=YES</pre>
         <tr><th scope="row">SS_1</th><td>item 안에 있는 table의 비율</td><td class="num">0.026</td><td class="num">0.764 <small>26pj120-b 지시</small></td><td class="num"><span class="dp-ratio" style="--r:.75">0.75</span></td></tr>
         <tr><th scope="row">25-pd-015-b</th><td>text를 품은 footnote의 비율</td><td class="num">0.000</td><td class="num">0.824 <small>26pj118-e 지시</small></td><td class="num"><span class="dp-ratio" style="--r:.82">0.82</span></td></tr>
         <tr><th scope="row">26pj118-e 학습한 책</th><td>text를 품은 footnote의 비율</td><td class="num">1.000</td><td class="num">0.500 <small>25-pd-015-b 지시, 박스 8개</small></td><td class="num"><span class="dp-ratio" style="--r:.5">0.50</span></td></tr>
-        <tr class="is-flat"><th scope="row">26pj118-e 정답 띠가 있는 쪽</th><td>prob_answer 넓이 중앙값</td><td class="num">0.009</td><td class="num">0.009</td><td class="num"><span class="dp-ratio" style="--r:0">0.00</span></td></tr>
-        <tr class="is-flat"><th scope="row">26pj118-e 정답 띠가 없는 쪽</th><td>prob_answer 넓이 중앙값</td><td class="num">0.187</td><td class="num">0.193</td><td class="num"><span class="dp-ratio" style="--r:0">−0.06</span></td></tr>
-        <tr class="is-flat"><th scope="row">25-pd-015-b</th><td>prob_answer 넓이 중앙값</td><td class="num">0.006 <small>박스 6개</small></td><td class="num">0.009 <small>박스 18개</small></td><td class="num"><span class="dp-ratio" style="--r:.31">0.31</span></td></tr>
       </tbody>
     </table>
     </div>
-    <p class="dp-small">포함 관계 지표는 지시문을 따릅니다. 박스 8개로 잰 한 줄을 빼면 비율이 0.75~1.35이고 구간이 0을 덮지 않습니다. 반면 prob_answer 넓이는 지시문을 바꿔도 거의 움직이지 않아, 박스 크기는 이미지 내용이 정하는 것으로 보입니다. 지시문을 바꾸면 타입을 무시한 박스 F1(자기 정답 기준)도 내려갑니다. 26pj120-b는 0.965에서 0.833이 됩니다.</p>
+    <p class="dp-small">포함 관계 지표는 지시문을 따릅니다. 박스 8개로 잰 한 줄을 빼면 비율이 0.75~1.35이고 구간이 0을 덮지 않습니다. 지시문을 바꾸면 타입을 무시한 박스 F1(자기 정답 기준)도 내려갑니다. 26pj120-b는 0.965에서 0.833이 됩니다.</p>
   </section>
 
 </div></section>
