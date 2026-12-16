@@ -321,6 +321,10 @@ a.ku-step:hover {
   cursor: pointer;
   color: var(--ws-accent);
 }
+.ku-table td.ku-blank {
+  color: var(--ws-muted);
+  font-size: 13px;
+}
 .ku-section {
   margin-top: 40px;
 }
@@ -436,6 +440,29 @@ a.ku-step:hover {
   }
   .ku-table tbody th {
     margin-bottom: 8px;
+  }
+  .ku-step {
+    width: 44px;
+    height: 44px;
+  }
+  .ku-all summary {
+    padding: 12px 0;
+  }
+  /* 값은 두 열로 놓아 키 하나가 화면을 덜 차지하게 합니다. */
+  .ku-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .ku-table tbody th,
+  .ku-table td.ku-blank {
+    grid-column: 1 / -1;
+  }
+  .ku-table td.ku-blank {
+    white-space: normal;
+  }
+  .ku-table td.ku-blank::before {
+    content: none;
   }
   .ku-table td {
     display: flex;

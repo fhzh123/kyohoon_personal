@@ -54,7 +54,7 @@ function change(current, previous, complete) {
   if (!complete || !usable(current) || !usable(previous) || previous.costUsd === 0) return '';
   const rate = Math.round(((current.costUsd - previous.costUsd) / previous.costUsd) * 100);
   if (rate === 0) return '전주와 비슷';
-  return `전주보다 ${Math.abs(rate)}% ${rate > 0 ? '늘었음' : '줄었음'}`;
+  return `전주보다 ${Math.abs(rate)}% ${rate > 0 ? '증가' : '감소'}`;
 }
 
 const href = week => `${PAGE}?week=${encodeURIComponent(week.start)}`;
@@ -193,17 +193,16 @@ function keyTable(keys, week, previous) {
   const rows = keys.map(key => {
     const m = key.weeks?.[week.start];
     const title = `${dot(key.provider)}<span class="ku-key"><b>${escape(key.label || '이름 없는 키')}</b><span>${escape(nameOf(key.provider))} <code>…${escape(key.last4)}</code></span></span>`;
-    if (!m)
-      return row(
-        title,
-        [...USAGE_HEADS, '전주 대비'].map(label => [label, none('기록 없음')]),
-      );
+    const blank =
+      !m || [m.costUsd, m.requests, m.inputTokens, m.outputTokens].every(v => !known(v));
+    if (blank)
+      return `<tr><th scope="row">${title}</th><td class="ku-blank" colspan="5">${m ? '이 주의 값을 콘솔에서 확인하지 못했습니다' : '이 주의 기록이 없습니다'}</td></tr>`;
     const delta = change(m, previous && key.weeks?.[previous.start], week.complete);
     return row(title, [
       ...usageCells(m),
       [
         '전주 대비',
-        delta ? delta.replace('전주보다 ', '').replace('전주와 ', '') : none('비교 안 함'),
+        delta ? delta.replace('전주보다 ', '').replace('전주와 ', '') : none('비교 불가'),
       ],
     ]);
   });
@@ -222,7 +221,7 @@ function unattributedSection(items, week) {
   if (!rows.length) return '';
   return `<section class="ku-section" aria-labelledby="ku-rest-title">
   <h2 id="ku-rest-title">키별로 나뉘지 않은 사용량</h2>
-  <p class="ku-sub">콘솔이 어느 키인지 알려주지 않은 값입니다. 팀의 것인지 확인할 수 없어 위 합계에 넣지 않았습니다.</p>
+  <p class="ku-sub">콘솔에서 어느 키인지 알 수 없는 사용량입니다. 팀의 것인지 확인할 수 없어 위 합계에 넣지 않았습니다.</p>
   ${table('키별로 나뉘지 않은 사용량', ['제공자', ...USAGE_HEADS], rows)}
 </section>`;
 }
@@ -246,7 +245,7 @@ function content(board) {
   const {weeks = [], keys = [], unattributed = [], syncs = []} = board || {};
   const index = weeks.findIndex(week => week.start === board?.selectedWeek);
   if (index < 0)
-    return `${syncLine(syncs)}<p class="ku-empty">아직 수집한 사용량이 없습니다. 예약 작업이 콘솔을 처음 읽고 나면 주별 사용량이 여기에 나옵니다.</p>`;
+    return `${syncLine(syncs)}<p class="ku-empty">아직 수집한 사용량이 없습니다. 첫 수집이 끝나면 주별 사용량이 여기에 나옵니다.</p>`;
   const week = weeks[index];
   return `${syncLine(syncs)}
   <div class="ku-lead">
@@ -254,16 +253,16 @@ function content(board) {
     <section class="ku-trend" aria-labelledby="ku-trend-title">
       <h2 id="ku-trend-title">주간 금액 (USD)</h2>
       ${chart(weeks, week.start)}
+      ${weeklyTable(weeks)}
     </section>
   </div>
-  ${weeklyTable(weeks)}
   <section class="ku-section" aria-labelledby="ku-provider-title">
     <h2 id="ku-provider-title">제공자별</h2>
     ${providerTable(week, syncs)}
   </section>
   <section class="ku-section" aria-labelledby="ku-key-title">
     <h2 id="ku-key-title">키별</h2>
-    <p class="ku-sub">활성 키를 이 주의 금액이 큰 순서로 보여 줍니다. 합계와 표의 합은 다를 수 있습니다.</p>
+    <p class="ku-sub">이 주의 금액이 큰 순서입니다. 표에는 활성 키만 있어 합계와 다를 수 있습니다.</p>
     ${keyTable(keys, week, weeks[index - 1])}
   </section>
   ${unattributedSection(unattributed, week)}`;
