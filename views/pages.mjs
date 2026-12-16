@@ -501,6 +501,15 @@ export function workPage(access) {
       action: '품의 분석 열기',
     },
     {
+      kicker: 'API',
+      title: 'API 관리',
+      image: 'api-usage.webp',
+      description: 'Claude, Gemini, OpenAI 키를<br>주 단위로 얼마나 썼는지 봅니다.',
+      meta: '<span>허용된 계정만 열람</span>',
+      href: '/work/api-usage',
+      action: '사용량 보기',
+    },
+    {
       kicker: '협의',
       title: '노사협의회',
       image: 'labor-council.webp',
@@ -618,27 +627,31 @@ export function accessDeniedPage({
   council = false,
   automations = false,
   expenses = false,
+  apiUsage = false,
   selectstarOnly = false,
   access = null,
 } = {}) {
-  const description = expenses
-    ? '품의 사용내역은 열람 권한이 있는 계정만 열 수 있습니다.'
-    : council
-      ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
-      : automations
-        ? '자동화 실행 기록은 사이트 소유자만 열 수 있습니다.'
-        : ledger
-          ? '가계부는 사이트 소유자만 열 수 있습니다.'
-          : today
-            ? 'Today는 사이트 소유자만 열 수 있습니다.'
-            : calendar
-              ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
-              : markdown
-                ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
-                : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
-  const back = selectstarOnly || expenses ? '/work' : markdown || ledger ? '/personal' : '/';
+  const description = apiUsage
+    ? 'API 사용량은 허용된 계정만 열 수 있습니다.'
+    : expenses
+      ? '품의 사용내역은 열람 권한이 있는 계정만 열 수 있습니다.'
+      : council
+        ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
+        : automations
+          ? '자동화 실행 기록은 사이트 소유자만 열 수 있습니다.'
+          : ledger
+            ? '가계부는 사이트 소유자만 열 수 있습니다.'
+            : today
+              ? 'Today는 사이트 소유자만 열 수 있습니다.'
+              : calendar
+                ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
+                : markdown
+                  ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
+                  : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
+  const back =
+    selectstarOnly || expenses || apiUsage ? '/work' : markdown || ledger ? '/personal' : '/';
   const backLabel =
-    selectstarOnly || expenses
+    selectstarOnly || expenses || apiUsage
       ? 'Selectstar로 돌아가기'
       : markdown || ledger
         ? 'Personal로 돌아가기'

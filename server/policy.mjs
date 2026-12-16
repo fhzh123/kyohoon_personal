@@ -58,6 +58,8 @@ export function safeLoginDestination(value) {
       '/work/expenses',
       '/work/expenses/',
       '/work/expenses/index.html',
+      '/work/api-usage',
+      '/work/api-usage/',
       '/work/council',
       '/work/council/',
       '/work/automations',

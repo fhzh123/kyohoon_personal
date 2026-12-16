@@ -51,6 +51,8 @@ const MENU_ICONS = {
   handshake:
     '<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/>',
   // Lucide calendar-clock.
+  'key-round':
+    '<path d="M2.6 17.4A2 2 0 0 0 2 18.8V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.2a2 2 0 0 0 1.4-.6l.8-.8a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
   'calendar-clock':
     '<path d="M16 14v2.2l1.6 1"/><path d="M16 2v4"/><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M3 10h5"/><path d="M8 2v4"/><circle cx="16" cy="16" r="6"/>',
   'pen-line':
@@ -79,6 +81,7 @@ const SPACE_MENUS = {
     {id: 'team-resources', href: '/work/team-resources', title: '팀 리소스', icon: 'folder-open'},
     {id: 'demos', href: '/work/demos', title: '데모', icon: 'flask-conical'},
     {id: 'expenses', href: '/work/expenses/', title: '품의 사용내역', icon: 'receipt-text'},
+    {id: 'api-usage', href: '/work/api-usage', title: 'API 관리', icon: 'key-round'},
     {id: 'council', href: '/work/council', title: '노사협의회', icon: 'handshake'},
     {id: 'automations', href: '/work/automations', title: '자동화 관리', icon: 'calendar-clock'},
   ],
