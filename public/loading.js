@@ -47,7 +47,7 @@
     const stats = document.querySelector('#stats');
     if (stats) stats.hidden = true;
     host.innerHTML =
-      '<section class="rj-load-error" role="alert"><h2>연구일지를 열지 못했습니다</h2><p></p><div class="loading-actions"><button type="button" data-loading-retry>다시 시도</button><a href="/work">Selectstar 홈으로</a></div></section>';
+      '<section class="rj-load-error" role="alert"><h2>연구 로드맵을 열지 못했습니다</h2><p></p><div class="loading-actions"><button type="button" data-loading-retry>다시 시도</button><a href="/work">Selectstar 홈으로</a></div></section>';
     host.querySelector('p').textContent = message;
     main()?.removeAttribute('inert');
     document.body.removeAttribute('aria-busy');

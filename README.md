@@ -14,14 +14,14 @@
 | Home | `/` | 오늘 날짜와 서울 날씨(오늘과 내일), 바로가기 최대 5개, 이어쓰기. 마스코트가 메뉴에 따라 모습을 바꾸고, 주인 계정에는 오늘이나 내일 Personal 약속을 날씨와 함께 말풍선으로 알려 줍니다. |
 | Today | `/today` | 요일별 할 일(월요일부터 금요일), 오늘 할 일(끝내지 못한 일은 다음 날로 넘어감), 기한 있는 할 일, 자주 가는 링크, Outlook과 Personal 일정을 합친 하루 타임라인(앞뒤 날짜로 이동 가능), 별표한 학회의 2주 안 마감, 가계부에서 오늘과 내일 낼 청구서 |
 | Calendar | `/calendar` | 일, 주, 월, 연 보기. Selectstar(Outlook), Paper, Personal 세 캘린더와 공휴일, 고정 기념일, AI 학회 마감, 가계부 청구서와 카드 결제일을 한 화면에 보여 줍니다. Personal은 세 가지 분류로 색을 나누고, 구글 캘린더와 양방향으로 연동합니다. |
-| Selectstar | `/work` | 연구일지(`/work/app/index.html`), 팀 리소스, 데모(Ontology, Document Parsing, AX K2), 품의 사용내역, 노사협의회 설문 대시보드, 자동화 관리 |
+| Selectstar | `/work` | 연구 로드맵(`/work/app/index.html`), 팀 리소스, 데모(Ontology, Document Parsing, AX K2), 품의 사용내역, 노사협의회 설문 대시보드, 자동화 관리 |
 | Paper | `/paper` | 논문 아카이브, 논문 리뷰탈 준비, 논문 리뷰 준비, AI 컨퍼런스 데드라인. 한 페이지 안에서 `#library`, `#rebuttal`, `#review`, `#deadlines`로 화면을 바꿉니다. |
 | Personal | `/personal` | 가계부(`/personal/ledger`), 여행의 흔적(`/personal/travel`), 마스코트 갤러리(`/personal/gallery`), 마크다운 에디터(`/personal/markdown`), 이력서(`/resume`) |
 | 설정 | `/settings` | 화면(라이트와 다크, 아이폰 앱 아이콘), 홈 설정, 캘린더, 배경, LLM 설정, 용량 |
 
 ### 공간별로 조금 더
 
-- **연구일지**는 연구 로드맵(빈 곳을 끌어서 옆으로 이동, 기간 머리글 고정), 담당자 리소스, 연간 조망, 연구 후보, L3 연구축, 연구 노트, 설정 화면으로 되어 있습니다. 데이터는 Supabase `workspaces` 표의 `research` 행 하나에 저장합니다.
+- **연구 로드맵**은 연구 로드맵(빈 곳을 끌어서 옆으로 이동, 기간 머리글 고정), 담당자 리소스, 연간 조망, 연구 후보, L3 연구축, 연구 노트, 설정 화면으로 되어 있습니다. 데이터는 Supabase `workspaces` 표의 `research` 행 하나에 저장합니다.
 - **팀 리소스**는 Notion의 주간 MM 기록을 옮겨 온 스냅샷을 보여 줍니다. 갱신 방법은 아래 "자동으로 돌아가는 작업"에 있습니다.
 - **품의 사용내역**은 카드 사용내역 엑셀을 카드별, 달별로 올려 두면 품의번호로 사용액과 예산 잔액을 조회합니다. 원본 엑셀은 같은 카드의 같은 달 파일을 올리면 교체됩니다.
 - **노사협의회**는 구글 폼 응답을 구글 시트의 Apps Script가 사이트로 보내 주면 모아서 보여 주고, 새 응답이 오면 등록한 기기에 웹 푸시 알림을 보냅니다. 자세한 설정은 [docs/council-notifications.md](docs/council-notifications.md)에 있습니다.
@@ -48,7 +48,7 @@
 | 기능 | 로그인 안 함 | Reader | Selectstar | Editor | Owner |
 | --- | --- | --- | --- | --- | --- |
 | Home, 이력서, Personal 홈, 여행의 흔적 보기, 갤러리, 연구 데모 | 열림 | 열림 | 열림 | 열림 | 열림 |
-| 연구일지, 팀 리소스 | | 읽기 | 읽기 | 읽기 | 읽고 쓰기 |
+| 연구 로드맵, 팀 리소스 | | 읽기 | 읽기 | 읽기 | 읽고 쓰기 |
 | 품의 사용내역 | | | 읽기 | 읽기 | 읽고 쓰기 |
 | Paper | | 읽기 | 읽기 | 읽고 쓰기 | 읽고 쓰기 |
 | 여행 기록 고치기 | | | | 가능 | 가능 |
@@ -73,7 +73,7 @@ server/       요청 처리
   policy.mjs    등급별 접근 규칙과 로그인 뒤 돌아갈 수 있는 주소 목록
   page-routes.mjs  서버가 만드는 페이지(Home, Resume, Calendar, Today, Personal, 가계부, 갤러리, 여행, 마크다운, Selectstar)와 홈 화면 API
   home-weather.mjs, home-plan.mjs  홈 날씨(Open-Meteo)와 마스코트 말풍선
-  research-journal.mjs  연구일지 페이지, 저장, 첨부파일
+  research-journal.mjs  연구 로드맵 페이지, 저장, 첨부파일
   appearance-routes.mjs, travel-routes.mjs, llm-settings.mjs, storage-usage.mjs  배경, 여행, LLM 설정, 용량
   assets.mjs    스크립트와 스타일 주소에 파일 내용의 해시를 붙임
   calendar/     캘린더 API, Outlook .ics 해석, 구글 캘린더 연동, 학회 마감과 기념일 일정
@@ -91,7 +91,7 @@ public/       브라우저가 받는 스크립트, 스타일, 이미지, 폰트
   calendar/, today/, ledger/, travel/, gallery/, council/  화면별 스크립트와 스타일
   mascot/       마스코트 이미지
 work/         로그인해야 열리는 Selectstar 화면
-  app/          연구일지
+  app/          연구 로드맵
   expenses/     품의 사용내역
   demos/        연구 데모 (Ontology, Document Parsing, AX K2)
 resume/       Resume 소스 (React와 Tailwind CSS). 빌드하면 public/resume/에 만들어집니다.
@@ -99,7 +99,7 @@ supabase/     테이블과 접근 정책 SQL
 scripts/      빌드, 데이터 동기화, 점검 스크립트
 docs/         가계부 스펙, 노사협의회 알림, 자동화 동기화, 마스코트 말풍선 규칙
 tests/        자동 테스트 (node --test)
-types/        연구일지 데이터 타입 정의
+types/        연구 로드맵 데이터 타입 정의
 ```
 
 로컬 서버와 Vercel 함수는 같은 핸들러(`server/app.mjs`)를 씁니다. 로그인이 필요한 화면과 API는 모두 각 묶음에서 권한을 확인한 뒤에 파일이나 데이터를 내보냅니다. 브라우저에 그대로 공개되는 폴더는 `public/` 하나뿐입니다.
@@ -119,7 +119,7 @@ Node.js 22 이상이 필요합니다.
 
 ```sh
 npm ci
-npm run build   # Resume와 연구일지 번들을 만듭니다. 처음 한 번은 꼭 실행해야 합니다.
+npm run build   # Resume와 연구 로드맵 번들을 만듭니다. 처음 한 번은 꼭 실행해야 합니다.
 npm run dev     # http://127.0.0.1:3000
 ```
 
@@ -128,13 +128,13 @@ npm run dev     # http://127.0.0.1:3000
 | 명령 | 하는 일 |
 | --- | --- |
 | `npm run dev` | 개발 서버 실행 |
-| `npm run build` | 배포 전 빌드와 점검. Resume 빌드, 타입 검사, 연구일지 번들, 문법과 필수 파일 점검을 합니다. Vercel도 이 명령을 씁니다. |
+| `npm run build` | 배포 전 빌드와 점검. Resume 빌드, 타입 검사, 연구 로드맵 번들, 문법과 필수 파일 점검을 합니다. Vercel도 이 명령을 씁니다. |
 | `npm test` | 전체 테스트. `npm run build`를 먼저 해 두어야 합니다. |
 | `npm run typecheck` | 타입 검사만 실행 |
 | `npm run build:resume` | Resume만 다시 빌드 |
 | `npm start` | 운영 모드로 로컬 서버 실행 |
 | `npm run format` | 코드 모양을 Prettier 규칙에 맞춤 (`npm run format:check`는 확인만 함) |
-| `npm run import:work`, `npm run upload:work` | 연구일지 자료를 처음 한 번 가져와 Supabase에 올림. service role 키를 쓰므로 내 컴퓨터에서만 실행합니다. |
+| `npm run import:work`, `npm run upload:work` | 연구 로드맵 자료를 처음 한 번 가져와 Supabase에 올림. service role 키를 쓰므로 내 컴퓨터에서만 실행합니다. |
 
 ## 배포
 
@@ -154,13 +154,13 @@ Vercel 환경 변수는 아래와 같습니다. 웹사이트는 service role 키
 | `COUNCIL_SHEET_URL` | (선택) 노사협의회 대시보드에 보일 응답 시트 링크 |
 | `VERCEL_TOKEN` | (선택) 설정의 용량 탭에서 최근 배포와 이번 달 사용량을 읽는 Vercel API 토큰. 없으면 Hobby 요금제 한도와 Vercel Usage 페이지 링크만 보입니다. `VERCEL_TEAM_ID`, `VERCEL_TEAM_SLUG`, `VERCEL_PROJECT_ID`로 대상 팀과 프로젝트를 바꿀 수 있습니다. |
 
-`.env.example`에는 이 밖에 개발용 값(`LOCAL_WORK_PREVIEW`, `PORT`, `CHROME_PATH`, `COUNCIL_WEBHOOK_SECRET`)과 연구일지 가져오기용 값(`WORK_SOURCE_DIR`, `SUPABASE_SERVICE_ROLE_KEY`)이 있습니다. 가져오기용 값은 Vercel에 넣지 않습니다.
+`.env.example`에는 이 밖에 개발용 값(`LOCAL_WORK_PREVIEW`, `PORT`, `CHROME_PATH`, `COUNCIL_WEBHOOK_SECRET`)과 연구 로드맵 가져오기용 값(`WORK_SOURCE_DIR`, `SUPABASE_SERVICE_ROLE_KEY`)이 있습니다. 가져오기용 값은 Vercel에 넣지 않습니다.
 
 ## 외부 서비스
 
 | 서비스 | 쓰는 곳 |
 | --- | --- |
-| Supabase | 로그인, 모든 데이터, 파일 저장소(배경, 여행 사진, 논문 PDF와 그림, 마크다운 이미지, 가계부 영수증, 연구일지 첨부) |
+| Supabase | 로그인, 모든 데이터, 파일 저장소(배경, 여행 사진, 논문 PDF와 그림, 마크다운 이미지, 가계부 영수증, 연구 로드맵 첨부) |
 | Vercel | 호스팅. 용량 탭이 REST API로 사용량을 읽습니다. |
 | Open-Meteo | 홈의 서울 날씨와 마스코트의 비 예보 |
 | Outlook 게시 캘린더(.ics) | Calendar와 Today의 Selectstar 일정 |
@@ -192,7 +192,7 @@ Calendar, Today, 노사협의회, 가계부, 자동화 관리, 용량 표와 함
 | 작업 | 시점 | 내용 |
 | --- | --- | --- |
 | [Conference deadlines](.github/workflows/deadlines.yml) | 매주 목요일 오전 9시 (KST) | [ccf-deadlines](https://github.com/ccfddl/ccf-deadlines)와 [ai-deadlines](https://github.com/huggingface/ai-deadlines)에서 학회 마감을 다시 모아 `server/deadlines/deadlines.json`을 `main`에 올립니다. Actions 탭에서 바로 실행할 수도 있습니다. |
-| [Travel and login checks](.github/workflows/travel.yml) | `main`에 올릴 때와 관련 파일을 고친 PR | 빌드, 콜드 스타트, 연구일지 계산, 메뉴와 설정 권한, 캘린더, 데드라인 테스트와 여행 API 점검 |
+| [Travel and login checks](.github/workflows/travel.yml) | `main`에 올릴 때와 관련 파일을 고친 PR | 빌드, 콜드 스타트, 연구 로드맵 계산, 메뉴와 설정 권한, 캘린더, 데드라인 테스트와 여행 API 점검 |
 | 팀 리소스 갱신 (Claude 예약 작업) | 매주 | Notion의 주간 MM 기록을 읽어 [scripts/team-resources-sync.mjs](scripts/team-resources-sync.mjs)로 SQL을 만들고 Supabase의 스냅샷을 바꿉니다. |
 | 자동화 목록 동기화 (Claude 예약 작업) | 매일 | [docs/automation-sync.md](docs/automation-sync.md)를 읽고 예약 작업 목록과 실행 결과를 Supabase에 올립니다. 자동화 관리 화면이 이 값을 보여 줍니다. |
 
@@ -224,7 +224,7 @@ Calendar의 Personal 일정은 구글 계정에 사이트가 만든 `kyohoon.app
 | 마스코트 말풍선 | [server/home-plan.mjs](server/home-plan.mjs), 규칙은 [docs/mascot-speech-bubble.md](docs/mascot-speech-bubble.md) |
 | Resume 내용 | [resume/src/experienceData.js](resume/src/experienceData.js), [PublicationsData.js](resume/src/PublicationsData.js), [projectsData.js](resume/src/projectsData.js) |
 | Selectstar 공통 메뉴 | [views/work-shell.mjs](views/work-shell.mjs). 고친 뒤 `node scripts/sync-work-shell.mjs`로 정적 화면에도 반영합니다. |
-| 연구일지 | [work/app/](work/app/), [server/research-journal.mjs](server/research-journal.mjs) |
+| 연구 로드맵 | [work/app/](work/app/), [server/research-journal.mjs](server/research-journal.mjs) |
 | 품의 사용내역 | [work/expenses/](work/expenses/), [server/work/expenses.mjs](server/work/expenses.mjs) |
 | 노사협의회, 자동화 관리 | [server/work/council.mjs](server/work/council.mjs), [server/work/automations.mjs](server/work/automations.mjs), [views/automations.mjs](views/automations.mjs) |
 | 논문 리뷰와 리뷰탈 | [public/paper.js](public/paper.js), [server/paper/](server/paper/) |

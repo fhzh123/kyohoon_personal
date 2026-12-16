@@ -49,7 +49,7 @@
   const FEATURE_ROUTES = {
     '/today': {href: '/today', title: 'Today', detail: '오늘 할 일'},
     '/calendar': {href: '/calendar', title: 'Calendar', detail: '일정 관리'},
-    '/work/app': {href: '/work/app/index.html', title: '연구일지', detail: 'Selectstar'},
+    '/work/app': {href: '/work/app/index.html', title: '연구 로드맵', detail: 'Selectstar'},
     '/work/team-resources': {
       href: '/work/team-resources',
       title: '팀 리소스',

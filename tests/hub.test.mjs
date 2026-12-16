@@ -12,7 +12,7 @@ const demos = [
   'https://selectstar-ai-vertical-research-feasibility.kyohoon-jin.chatgpt.site/',
   'https://selectstar-ai-vertical-research-feasibility-document-parsing.kyohoon-jin.chatgpt.site/',
 ];
-const titles = ['연구일지', '데모', '품의 사용내역', '팀 리소스'];
+const titles = ['연구 로드맵', '데모', '품의 사용내역', '팀 리소스'];
 const servers = [];
 let development;
 let production;
@@ -59,7 +59,7 @@ test('unauthenticated Work contains login only and hides Draft tools and demo UR
     assert.match(text, /id="form-title">로그인/);
     for (const title of titles.slice(1))
       assert.ok(!text.includes(title), 'private demo title is hidden');
-    assert.ok(!text.includes('<h3>연구일지</h3>'), 'private journal launch slot is hidden');
+    assert.ok(!text.includes('<h3>연구 로드맵</h3>'), 'private journal launch slot is hidden');
     for (const demo of demos) assert.ok(!text.includes(demo), 'private demo URL is hidden');
     assert.ok(!text.includes('class="tool-grid"'));
     assert.match(response.headers.get('cache-control'), /no-store/);

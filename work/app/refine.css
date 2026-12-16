@@ -397,7 +397,7 @@ html[data-theme] body:not(#rj):not(#rk) .page-heading {
   margin: 4px 0 30px;
 }
 html[data-theme] body:not(#rj):not(#rk) .page-heading::before {
-  content: '연구일지';
+  content: '연구 로드맵';
   display: block;
   margin-bottom: 10px;
   font-size: 13px;

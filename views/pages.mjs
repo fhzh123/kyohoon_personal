@@ -32,7 +32,7 @@ const KH_PAGES = new Set([
 const shell = (title, body, surface = '', {manageHome = false} = {}) => `<!doctype html>
 <html lang="ko" data-theme="dark" data-type="service" data-radius="soft" data-motion${manageHome ? ' data-manage-home' : ''}>
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#131517">
-<meta name="description" content="AI Research Engineer 진교훈의 경력과 연구 기록. Selectstar 연구일지와 업무 도구.">
+<meta name="description" content="AI Research Engineer 진교훈의 경력과 연구 기록. Selectstar 연구 로드맵과 업무 도구.">
 <meta name="page-type" content="service"><meta name="site-kind" content="other">
 <meta property="og:title" content="${title} | Kyohoon Jin"><meta property="og:description" content="AI Research Engineer 진교훈의 경력과 연구 기록."><meta property="og:type" content="website"><meta property="og:image" content="/mascot/resume.png"><meta name="twitter:card" content="summary">
 <title>${title} | Kyohoon Jin</title><link rel="icon" href="/mascot/face-icon.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -76,7 +76,7 @@ export const HOME_TOOLS = [
   {
     id: 'journal',
     href: '/work/app/index.html',
-    title: '이번 주 연구일지',
+    title: '이번 주 연구 로드맵',
     detail: 'Selectstar',
     icon: 'calendar',
     locked: true,
@@ -466,12 +466,12 @@ export function workPage(access) {
   const cards = [
     {
       kicker: '연구 관리',
-      title: '연구일지',
+      title: '연구 로드맵',
       image: 'journal.webp',
       description: '연구 로드맵과 L3 연구축을 세우고<br>연구 노트를 함께 남깁니다.',
       meta: subMenu('research'),
       href: '/work/app/index.html',
-      action: '연구일지 열기',
+      action: '연구 로드맵 열기',
     },
     {
       kicker: '팀 운영',
@@ -519,7 +519,7 @@ export function workPage(access) {
       action: '실행 기록 보기',
     },
   ];
-  const note = `${spaceStatus(access)}${local ? '<p class="space-notice">개발 미리보기입니다. 연구일지 변경은 이 프로젝트 사본에 저장되며 Supabase와 동기화되지 않습니다.</p>' : ''}`;
+  const note = `${spaceStatus(access)}${local ? '<p class="space-notice">개발 미리보기입니다. 연구 로드맵 변경은 이 프로젝트 사본에 저장되며 Supabase와 동기화되지 않습니다.</p>' : ''}`;
   return shell(
     'Selectstar',
     spaceHub({

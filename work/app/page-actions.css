@@ -1,4 +1,4 @@
-/* 연구일지 작업 버튼: 검색, 큰 그림 보관, 연구 구간 추가. 상단 바가 아니라 본문 제목 줄 오른쪽에 둡니다. */
+/* 연구 로드맵 작업 버튼: 검색, 큰 그림 보관, 연구 구간 추가. 상단 바가 아니라 본문 제목 줄 오른쪽에 둡니다. */
 html[data-theme] body:not(#rj):not(#rk) .page-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
