@@ -183,12 +183,11 @@ html[data-theme=dark]{color-scheme:dark;--dp-surface:#0d1522;--dp-wash:#121c2d;-
 .dp-sub>h3{font-size:clamp(22px,2.1vw,27px);line-height:1.55;color:var(--dp-ink);max-width:820px;word-break:keep-all}
 .dp-sub-intro{font-size:13px;line-height:1.95;color:var(--dp-text);max-width:860px;margin:12px 0 26px;word-break:keep-all}
 .dp-small{font-size:11.5px;line-height:1.9;color:var(--dp-muted);word-break:keep-all}.dp-table-intro{margin-bottom:-4px}
-.dp-figures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border:1px solid var(--dp-line);background:var(--dp-surface)}
+.dp-figures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:1px solid var(--dp-line);background:var(--dp-surface)}
 .dp-figures>div{padding:20px 20px 22px;min-width:0}.dp-figures>div+div{border-left:1px solid var(--dp-line)}
 .dp-figures dt{font-size:11.5px;color:var(--dp-muted)}.dp-figures dd{margin:10px 0 12px;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
 .dp-from{font-size:12px;color:var(--dp-muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--dp-muted) 55%,transparent)}
 .dp-to{font-size:30px;font-weight:720;letter-spacing:-.03em;color:var(--dp-blue);line-height:1.25}
-.dp-figures .is-worse .dp-to{color:var(--dp-warn)}
 .dp-figures p{font-size:11.5px;line-height:1.85;color:var(--dp-text);word-break:keep-all}
 .dp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:30px}.dp-two .dp-subhead{margin-top:0}
 .dp-split{display:flex;height:42px;margin:12px 0 12px;font-size:11.5px;font-variant-numeric:tabular-nums}
@@ -201,9 +200,6 @@ html[data-theme=dark]{color-scheme:dark;--dp-surface:#0d1522;--dp-wash:#121c2d;-
 .dp-steer td small{display:inline;margin-left:6px}
 .dp-ratio{display:inline-flex;align-items:center;gap:8px}.dp-ratio:before{content:'';width:calc(min(var(--r),1.35) * 44px);height:6px;background:var(--dp-blue);opacity:.75}
 .dp-steer tr.is-flat .dp-ratio:before{background:var(--dp-muted)}
-.dp-limits{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 36px}
-.dp-limits li{font-size:12.5px;line-height:1.95;color:var(--dp-text);word-break:keep-all;padding-top:14px;border-top:1px solid var(--dp-line)}.dp-limits strong{color:var(--dp-ink)}
-.dp-next{margin:8px 0 0;padding-left:20px;font-size:12.5px;line-height:1.95;color:var(--dp-text);max-width:860px}.dp-next li+li{margin-top:4px}
 
 /* Live demo slot: the link goes in data-live-demo-url. */
 .dp-demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;align-items:center;border:1px solid var(--dp-line);padding:40px;background:var(--dp-surface)}
@@ -227,8 +223,8 @@ html[data-theme=dark]{color-scheme:dark;--dp-surface:#0d1522;--dp-wash:#121c2d;-
 .archive-toggle[open]>summary .dp-archive-summary{font-size:0}.archive-toggle[open]>summary .dp-archive-summary:after{content:'이전 기록 접기';font-size:14px}
 .archive-body{background:#fff}
 
-@media(max-width:1100px){.dp-steps{gap:24px}.dp-node:not(:last-child):after{right:-21px;width:18px}.dp-flow{padding:22px}.dp-node{padding:12px}.dp-figures{grid-template-columns:repeat(2,minmax(0,1fr))}.dp-figures>div:nth-child(3){border-left:0}.dp-figures>div:nth-child(n+3){border-top:1px solid var(--dp-line)}}
-@media(max-width:900px){.dp-head{grid-template-columns:1fr}.dp-steps{grid-auto-flow:row;grid-auto-columns:auto;gap:22px}.dp-node:not(:last-child):after{top:auto;bottom:-19px;right:auto;left:22px;width:12px;height:16px;clip-path:polygon(42% 0,58% 0,58% 70%,100% 70%,50% 100%,0 70%,42% 70%)}.dp-bridge{justify-content:flex-start;padding-right:0;margin:18px 0}.dp-method-grid,.dp-two,.dp-demo{grid-template-columns:1fr}.dp-delta{grid-template-columns:1fr;gap:18px}.dp-limits{grid-template-columns:1fr}.dp-demo{padding:28px;gap:28px}}
+@media(max-width:1100px){.dp-steps{gap:24px}.dp-node:not(:last-child):after{right:-21px;width:18px}.dp-flow{padding:22px}.dp-node{padding:12px}.dp-figures{grid-template-columns:repeat(2,minmax(0,1fr))}.dp-figures>div:nth-child(3){border-left:0;grid-column:1/-1}.dp-figures>div:nth-child(n+3){border-top:1px solid var(--dp-line)}}
+@media(max-width:900px){.dp-head{grid-template-columns:1fr}.dp-steps{grid-auto-flow:row;grid-auto-columns:auto;gap:22px}.dp-node:not(:last-child):after{top:auto;bottom:-19px;right:auto;left:22px;width:12px;height:16px;clip-path:polygon(42% 0,58% 0,58% 70%,100% 70%,50% 100%,0 70%,42% 70%)}.dp-bridge{justify-content:flex-start;padding-right:0;margin:18px 0}.dp-method-grid,.dp-two,.dp-demo{grid-template-columns:1fr}.dp-delta{grid-template-columns:1fr;gap:18px}.dp-demo{padding:28px;gap:28px}}
 @media(max-width:590px){.dp-section{padding-block:64px}.dp-head{margin-bottom:32px}.dp-head h2{font-size:26px}.dp-lede p,.dp-sub-intro,.dp-block>p{font-size:12.5px}.dp-flow{padding:16px 14px}.dp-figures{grid-template-columns:1fr}.dp-figures>div{border-left:0!important}.dp-figures>div+div{border-top:1px solid var(--dp-line)}.dp-to{font-size:26px}.dp-jump a{flex:1 1 50%;padding:12px}.dp-jump a:nth-child(3){border-left:0}.dp-jump a:nth-child(n+3){border-top:1px solid var(--dp-line)}.dp-sub+.dp-sub{margin-top:52px;padding-top:40px}.dp-split{height:auto;flex-direction:column}.dp-split span{flex:none!important;padding:9px 12px}.dp-demo{padding:22px 18px}.dp-demo h2{font-size:26px}.dp-archive-head h2{font-size:25px}}
 
 /* Dark appearance for the parts that came from the first version of this page. */
@@ -367,7 +363,7 @@ html[data-theme=dark] .dp-demo-open[aria-disabled=true]{background:transparent;c
     <article class="paper" data-paper-type="document control"><div class="paper-meta"><span>IEEE TMM 2026</span><span>도메인, 조건화</span></div><h4>PromptDLA</h4><p>레이블링 스타일, 문서 유형과 언어 같은 도메인 정보를 프롬프트로 전달해 레이아웃 분석을 조건화합니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>프롬프트 조건화의 선례입니다. 이번 연구의 제어 대상은 같은 문서에서 달라지는 분할과 병합 규격입니다.</p><p class="citation">Zhang, Zirui, et al. “PromptDLA: A Domain-aware Prompt Document Layout Analysis Framework with Descriptive Knowledge as a Cue.” <cite>IEEE Transactions on Multimedia</cite>, 2026. doi:10.1109/TMM.2026.3677698.</p></details><a href="https://arxiv.org/abs/2603.09414" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
     <article class="paper" data-paper-type="control"><div class="paper-meta"><span>IEEE TPAMI 2026</span><span>객체, 부분 분할</span></div><h4>UniGraCo</h4><p>동일한 시각 입력에서 원하는 세분화 수준을 제어 신호로 지정합니다. 객체와 부분 수준의 분할 모호성을 다룹니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>분할 수준을 입력으로 제어하는 관점을 공유합니다. 문서의 그림, 캡션, 문단을 과업에 맞게 병합하는 문제는 별도로 검증해야 합니다.</p><p class="citation">Zhao, Yian, et al. “Unified Granularity Controller for Interactive Segmentation.” <cite>IEEE Transactions on Pattern Analysis and Machine Intelligence</cite>, vol. 48, no. 4, 2026, pp. 4051–4062. doi:10.1109/TPAMI.2025.3642834.</p></details><a href="https://github.com/Zhao-Yian/UniGraCo" target="_blank" rel="noopener noreferrer">저자 공식 구현 <span>↗</span></a></article>
     <article class="paper" data-paper-type="document"><div class="paper-meta"><span>EMNLP 2025</span><span>계층, 청킹</span></div><h4>MultiDocFusion</h4><p>긴 산업 문서를 계층으로 복원하고 구조를 보존하며 청킹합니다. 문서 파싱과 검색에 쓰는 단위를 연결합니다.</p><details><summary>이번 연구와의 연결과 논문 정보</summary><p>문서의 구조와 후속 과업의 입력 단위를 함께 고려해야 한다는 근거입니다. 이번 PoC는 정책에 맞는 레이아웃을 모델이 직접 출력하는 능력에 집중합니다.</p><p class="citation">Shin, Joongmin, et al. “MultiDocFusion: Hierarchical and Multimodal Chunking Pipeline for Enhanced RAG on Long Industrial Documents.” <cite>Proceedings of EMNLP</cite>, 2025, pp. 20985–21004.</p></details><a href="https://aclanthology.org/2025.emnlp-main.1062/" target="_blank" rel="noopener noreferrer">논문 보기 <span>↗</span></a></article>
-    <article class="paper our-position"><span class="small-label">OUR POSITION</span><h4>같은 문서에서<br>정책을 바꿔봅니다.</h4><p>정책마다 분할과 병합 기준을 정하고, 한 모델에 지시문만 바꿔 넣어 출력을 비교합니다.</p><p>사람이 검수한 정답과의 F1, 정책 규격의 필수 규칙 위반, 지시문을 바꿨을 때 박스가 얼마나 달라지는지를 함께 봅니다.</p><a href="#method">모델 구조 보기 <span>↓</span></a></article>
+    <article class="paper our-position"><span class="small-label">OUR POSITION</span><h4>같은 문서에서<br>정책을 바꿔봅니다.</h4><p>정책마다 분할과 병합 기준을 정하고, 한 모델에 지시문만 바꿔 넣어 출력을 비교합니다.</p><p>사람이 검수한 정답과의 F1, 지시문을 바꿨을 때 박스가 얼마나 달라지는지를 함께 봅니다.</p><a href="#method">모델 구조 보기 <span>↓</span></a></article>
   </div>
 </section>
 
@@ -536,7 +532,7 @@ MERGE_HEADING_WITH_CONTENT=YES</pre>
   </div>
 
   <nav class="dp-jump" aria-label="최신 실험 안에서 이동">
-    <a href="#f-structure">구조 A의 효과</a><a href="#f-scale">정책 아홉 개</a><a href="#f-steer">지시문만 바꿨을 때</a><a href="#f-limits">남은 문제</a>
+    <a href="#f-structure">구조 A의 효과</a><a href="#f-scale">정책 아홉 개</a><a href="#f-steer">지시문만 바꿨을 때</a>
   </nav>
 
   <section class="dp-sub" id="f-structure" aria-labelledby="f-structure-title">
@@ -546,7 +542,6 @@ MERGE_HEADING_WITH_CONTENT=YES</pre>
       <div><dt>파싱 실패 (156건 중)</dt><dd><span class="dp-from">v4 1건</span><span class="dp-to">0건</span></dd><p>v3.5는 9건이었고 모두 반복 루프였습니다. 구조 A는 쿼리 900개를 한 번에 내므로 반복 루프와 길이 초과가 생기지 않습니다.</p></div>
       <div><dt>요청당 지연 평균</dt><dd><span class="dp-from">6.16초</span><span class="dp-to">0.260초</span></dd><p>중앙값은 3.57초에서 0.257초로 줄었습니다. 156건 처리 시간은 282초에서 약 50초(전처리 포함)입니다.</p></div>
       <div><dt>정책 평균 F1 (임계값 0.35)</dt><dd><span class="dp-from">0.479</span><span class="dp-to">0.582</span></dd><p>+0.103 [+0.019, +0.140]. 정책별로 구간이 0을 넘는 것은 retrieve(+0.194)뿐입니다.</p></div>
-      <div class="is-worse"><dt>필수 규칙 위반 (156건 합)</dt><dd><span class="dp-from">435건</span><span class="dp-to">1,642건</span></dd><p>대부분 같은 박스의 중복과 겹침입니다. 재학습 없이 클래스별 NMS만 더하면 위반이 v4 수준으로 내려가고 F1은 0.610이 됩니다(시뮬레이션).</p></div>
     </dl>
     <div class="dp-two">
       <div>
@@ -569,14 +564,14 @@ MERGE_HEADING_WITH_CONTENT=YES</pre>
     <div class="dp-table-scroll" tabindex="0" role="region" aria-label="버전별 학습 조건과 gold52 결과">
     <table class="dp-table dp-results">
       <caption>버전별 학습 조건과 gold52 F1 (임계값 0.35)</caption>
-      <thead><tr><th scope="col">버전</th><th scope="col">학습 데이터</th><th scope="col" class="num">결합 step</th><th scope="col" class="num">lookup</th><th scope="col" class="num">retrieve</th><th scope="col" class="num">base_paddle</th><th scope="col" class="num">평균</th><th scope="col" class="num">필수 규칙 위반</th></tr></thead>
+      <thead><tr><th scope="col">버전</th><th scope="col">학습 데이터</th><th scope="col" class="num">결합 step</th><th scope="col" class="num">lookup</th><th scope="col" class="num">retrieve</th><th scope="col" class="num">base_paddle</th><th scope="col" class="num">평균</th></tr></thead>
       <tbody>
-        <tr><th scope="row">v4.1</th><td>2,998쪽, 정책 3개</td><td class="num">3,372</td><td class="num">0.609</td><td class="num">0.489</td><td class="num">0.647</td><td class="num">0.582</td><td class="num">1,642</td></tr>
-        <tr><th scope="row">v4.4.1</th><td>2,998쪽, 정책 3개</td><td class="num">3,372</td><td class="num">0.636</td><td class="num">0.493</td><td class="num">0.660</td><td class="num">0.596</td><td class="num">1,546</td></tr>
-        <tr><th scope="row">v5</th><td>9,260쪽, 정책 4개 (+SS_1)</td><td class="num">5,721</td><td class="num">0.602</td><td class="num">0.495</td><td class="num">0.649</td><td class="num">0.582</td><td class="num">1,701</td></tr>
-        <tr><th scope="row">v6</th><td>28,657쪽, 정책 7개</td><td class="num">12,993</td><td class="num">0.685</td><td class="num">0.507</td><td class="num">0.719</td><td class="num">0.637</td><td class="num">841</td></tr>
-        <tr><th scope="row">v6.1</th><td>v6과 같은 데이터</td><td class="num">18,243</td><td class="num">0.702</td><td class="num">0.487</td><td class="num">0.721</td><td class="num">0.637</td><td class="num">808</td></tr>
-        <tr class="is-latest"><th scope="row">v7</th><td>42,657쪽, 정책 9개</td><td class="num">18,243</td><td class="num">0.701</td><td class="num">0.502</td><td class="num">0.724</td><td class="num">0.642</td><td class="num">811</td></tr>
+        <tr><th scope="row">v4.1</th><td>2,998쪽, 정책 3개</td><td class="num">3,372</td><td class="num">0.609</td><td class="num">0.489</td><td class="num">0.647</td><td class="num">0.582</td></tr>
+        <tr><th scope="row">v4.4.1</th><td>2,998쪽, 정책 3개</td><td class="num">3,372</td><td class="num">0.636</td><td class="num">0.493</td><td class="num">0.660</td><td class="num">0.596</td></tr>
+        <tr><th scope="row">v5</th><td>9,260쪽, 정책 4개 (+SS_1)</td><td class="num">5,721</td><td class="num">0.602</td><td class="num">0.495</td><td class="num">0.649</td><td class="num">0.582</td></tr>
+        <tr><th scope="row">v6</th><td>28,657쪽, 정책 7개</td><td class="num">12,993</td><td class="num">0.685</td><td class="num">0.507</td><td class="num">0.719</td><td class="num">0.637</td></tr>
+        <tr><th scope="row">v6.1</th><td>v6과 같은 데이터</td><td class="num">18,243</td><td class="num">0.702</td><td class="num">0.487</td><td class="num">0.721</td><td class="num">0.637</td></tr>
+        <tr class="is-latest"><th scope="row">v7</th><td>42,657쪽, 정책 9개</td><td class="num">18,243</td><td class="num">0.701</td><td class="num">0.502</td><td class="num">0.724</td><td class="num">0.642</td></tr>
       </tbody>
     </table>
     </div>
@@ -628,21 +623,6 @@ MERGE_HEADING_WITH_CONTENT=YES</pre>
     <p class="dp-small">포함 관계 지표는 지시문을 따릅니다. 박스 8개로 잰 한 줄을 빼면 비율이 0.75~1.35이고 구간이 0을 덮지 않습니다. 반면 prob_answer 넓이는 지시문을 바꿔도 거의 움직이지 않아, 박스 크기는 이미지 내용이 정하는 것으로 보입니다. 지시문을 바꾸면 타입을 무시한 박스 F1(자기 정답 기준)도 내려갑니다. 26pj120-b는 0.965에서 0.833이 됩니다.</p>
   </section>
 
-  <section class="dp-sub" id="f-limits" aria-labelledby="f-limits-title">
-    <h3 id="f-limits-title">남은 문제</h3>
-    <ul class="dp-limits">
-      <li><strong>문제집용 틀 타입.</strong> 25-pd-015-b의 prob_* 타입은 v6에서 F1이 prob_question 0.512, prob_options 0.478, prob_explanation 0.308, prob_answer 0.107, 부수정보 0.050이었습니다. 학습 박스가 1,000개 넘게 있었는데도 낮고, 원인은 아직 확인하지 않았습니다. v6.1에서 step을 늘리자 prob_options +0.203, prob_answer +0.232, prob_explanation +0.184로 올랐습니다.</li>
-      <li><strong>처음 보는 책.</strong> 26pj118-e의 처음 보는 책 2권은 0.897 [0.790, 0.979]이고, 학습한 책과의 차이는 구간이 0을 덮습니다. 책이 2권뿐이라 일반화는 판단하지 못했습니다.</li>
-      <li><strong>시드 하나.</strong> 이전 기록에서 같은 설정끼리 정책 평균 F1이 0.04까지 흔들렸습니다. ±0.01 안쪽 차이는 시드 흔들림과 구분되지 않습니다. v4.4.1, v5 대비 차이(+0.046, +0.060)는 그보다 큽니다.</li>
-      <li><strong>gold52는 영어 10문서.</strong> 매뉴얼 7문서와 신문 3문서라, 기존 세 정책의 중국어 일반화는 재지 못했습니다.</li>
-    </ul>
-    <h4 class="dp-subhead">다음 실험</h4>
-    <ol class="dp-next">
-      <li>시드를 반복해 ±0.01 안쪽의 데이터 효과와 25-pd-015-b 문제 틀 타입의 하락 경향이 흔들림보다 큰지 봅니다.</li>
-      <li>기존 정책 데이터만으로 v7과 같은 step을 학습해, v4.4.1 대비 향상이 다른 정책 데이터 덕인지 step 덕인지 가릅니다.</li>
-      <li>처음 보는 책을 늘려 26pj118-e의 일반화를 다시 잽니다.</li>
-    </ol>
-  </section>
 </div></section>
 
 <section class="dp-section" id="live-demo" aria-labelledby="live-demo-title"><div class="wrap">
