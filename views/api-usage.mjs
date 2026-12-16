@@ -64,8 +64,9 @@ function syncLine(syncs) {
     const sync = syncs.find(s => s.provider === key);
     // 아직 수집하지 않은 제공자는 through가 null입니다.
     const through = sync?.through ? `${md(sync.through)}까지 ` : '';
+    // 한 번도 수집하지 않은 제공자는 '못 함'이 아니라 '수집 전'입니다.
     const [status, label] =
-      sync?.status === 'unavailable'
+      sync?.status === 'unavailable' && sync.syncedAt
         ? ['unavailable', '수집 못 함']
         : !through
           ? ['none', '아직 수집 전']
@@ -99,7 +100,11 @@ function weekHead(weeks, index) {
     <h2 id="ku-week-title">${rangeText(week)}</h2>
     ${step(weeks[index + 1], '다음 주', '›')}
   </div>
-  <p class="ku-total">${known(week.total?.costUsd) ? costText(week.total) : '금액 확인 안 됨'}</p>
+  <p class="ku-total">${
+    known(week.total?.costUsd)
+      ? `${dollars(week.total.costUsd)}${week.total.costPartial ? ' <small>이상</small>' : ''}`
+      : '금액 확인 안 됨'
+  }</p>
   <p class="ku-total-note">${notes.join(', ')}</p>
 </section>`;
 }

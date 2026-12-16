@@ -475,3 +475,9 @@ a.ku-step:hover {
     color: var(--ws-muted);
   }
 }
+
+.ku-main .ku-total small {
+  font-size: 0.45em;
+  font-weight: 600;
+  white-space: nowrap;
+}

@@ -198,7 +198,7 @@ export function apiUsageRoutes({
           const denied =
             req.method === 'HEAD'
               ? ''
-              : accessDeniedPage({access, selectstarOnly: isSelectstarReader(access)});
+              : accessDeniedPage({apiUsage: true, access, selectstarOnly: isSelectstarReader(access)});
           send(res, 403, denied, HTML);
           return true;
         }
