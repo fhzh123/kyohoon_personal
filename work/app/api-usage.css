@@ -1,0 +1,483 @@
+/* API 관리 (/work/api-usage). work-shell.css의 --ws-* 색을 그대로 씁니다.
+   제공자 색은 dataviz 검사(밝은 바탕 #fff, 어두운 바탕 #12161b)를 통과한 순서입니다.
+   밝은 바탕에서 초록은 대비가 3:1에 못 미쳐, 같은 값을 늘 표로도 보여 줍니다. */
+body[data-surface='api-usage'] {
+  --ku-claude: #2a78d6;
+  --ku-gemini: #eb6834;
+  --ku-openai: #1baa7a;
+  --ku-warn: #8f5f00;
+  --ku-fail: #b3362a;
+}
+html[data-theme='dark'] body[data-surface='api-usage'] {
+  --ku-claude: #3987e5;
+  --ku-gemini: #d95926;
+  --ku-openai: #199e70;
+  --ku-warn: #f0b93a;
+  --ku-fail: #ff8a7a;
+}
+body[data-surface='api-usage'] [data-p='claude'] {
+  --p: var(--ku-claude);
+}
+body[data-surface='api-usage'] [data-p='gemini'] {
+  --p: var(--ku-gemini);
+}
+body[data-surface='api-usage'] [data-p='openai'] {
+  --p: var(--ku-openai);
+}
+body[data-surface='api-usage'] .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+body[data-surface='api-usage'] .skip-link {
+  position: fixed;
+  top: 8px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--ws-ink);
+  color: var(--ws-bg);
+  transform: translateY(-160%);
+}
+body[data-surface='api-usage'] .skip-link:focus {
+  transform: none;
+}
+
+.ku-main {
+  color: var(--ws-ink);
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
+.ku-main :is(h2, p, ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ku-main h2 {
+  font-size: 17px;
+  font-weight: 750;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.ku-main a {
+  color: var(--ws-accent);
+}
+.ku-main a:focus-visible,
+.ku-main summary:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 2px;
+}
+.ku-none {
+  color: var(--ws-muted);
+  font-size: 0.9em;
+}
+
+/* 수집 상태 */
+.ku-main .ku-syncs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 12px 0;
+  border-block: 1px solid var(--ws-line);
+  font-size: 13.5px;
+}
+.ku-syncs li {
+  --c: var(--ws-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.ku-syncs li[data-status='partial'] {
+  --c: var(--ku-warn);
+}
+.ku-syncs li[data-status='unavailable'] {
+  --c: var(--ku-fail);
+}
+.ku-state {
+  color: var(--c);
+}
+.ku-syncs li:is([data-status='partial'], [data-status='unavailable']) .ku-state {
+  font-weight: 700;
+}
+.ku-sync-note {
+  color: var(--ws-muted);
+}
+
+/* 선택한 주의 합계와 주간 그래프 */
+.ku-lead {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) minmax(0, 3fr);
+  gap: 24px 48px;
+  padding: 28px 0 8px;
+}
+.ku-week-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ku-main .ku-week-pick h2 {
+  min-width: 7.5em;
+  text-align: center;
+}
+.ku-step {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--ws-line-strong);
+  border-radius: 8px;
+  font-size: 18px;
+  text-decoration: none;
+}
+span.ku-step {
+  opacity: 0.3;
+}
+a.ku-step:hover {
+  background: var(--ws-raised);
+}
+.ku-main .ku-total {
+  margin-top: 18px;
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+.ku-main .ku-total-note {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ws-muted);
+}
+
+.ku-trend {
+  min-width: 0;
+}
+.ku-plot {
+  --h: 200px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 28px;
+}
+.ku-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(var(--h) + 14px);
+  margin-top: -7px;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: right;
+  color: var(--ws-muted);
+}
+.ku-main .ku-cols {
+  display: flex;
+  background:
+    linear-gradient(var(--ws-line), var(--ws-line)) 0 0 / 100% 1px no-repeat,
+    linear-gradient(var(--ws-line), var(--ws-line)) 0 calc(var(--h) / 2) / 100% 1px no-repeat,
+    linear-gradient(var(--ws-line-strong), var(--ws-line-strong)) 0 var(--h) / 100% 1px no-repeat;
+}
+.ku-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.ku-col a {
+  display: block;
+  text-decoration: none;
+  border-radius: 6px;
+}
+.ku-col a:hover,
+.ku-col a[aria-current] {
+  background: color-mix(in srgb, var(--ws-ink) 6%, transparent);
+}
+.ku-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  height: var(--h);
+}
+.ku-seg {
+  flex: none;
+  box-sizing: border-box;
+  width: min(24px, 70%);
+  background: var(--p);
+}
+/* 쌓인 조각 사이는 바탕색 2px로 가릅니다. 높이 계산을 흔들지 않게 안쪽에 둡니다. */
+.ku-seg + .ku-seg {
+  border-bottom: 2px solid var(--ws-bg);
+}
+.ku-seg:not(:has(~ .ku-seg)) {
+  border-radius: 4px 4px 0 0;
+}
+.is-open .ku-seg {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--p) 0 3px,
+    color-mix(in srgb, var(--p) 35%, var(--ws-bg)) 3px 6px
+  );
+}
+.ku-unsure {
+  position: absolute;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--ws-muted);
+}
+.ku-x {
+  display: block;
+  padding: 8px 0 4px;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--ws-muted);
+}
+.ku-col a[aria-current] .ku-x {
+  font-weight: 800;
+  color: var(--ws-ink);
+}
+.ku-tip {
+  position: absolute;
+  bottom: calc(100% - 12px);
+  left: 50%;
+  z-index: 5;
+  display: none;
+  width: max-content;
+  padding: 10px 12px;
+  border: 1px solid var(--ws-line-strong);
+  border-radius: 10px;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  font-size: 12.5px;
+  line-height: 1.7;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.is-first .ku-tip {
+  left: 0;
+  transform: none;
+}
+.is-last .ku-tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+.ku-col a:hover .ku-tip,
+.ku-col a:focus-visible .ku-tip {
+  display: block;
+}
+.ku-tip strong,
+.ku-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ku-tip-row b {
+  margin-left: auto;
+  padding-left: 16px;
+}
+.ku-main .ku-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.ku-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ku-main :is(.ku-legend, .ku-tip-row) i,
+.ku-main .ku-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--p);
+}
+.ku-main .ku-foot,
+.ku-main .ku-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ws-muted);
+}
+
+/* 표 */
+.ku-all {
+  font-size: 14px;
+}
+.ku-all summary {
+  width: fit-content;
+  padding: 8px 0;
+  cursor: pointer;
+  color: var(--ws-accent);
+}
+.ku-table td.ku-blank {
+  color: var(--ws-muted);
+  font-size: 13px;
+}
+.ku-section {
+  margin-top: 40px;
+}
+.ku-table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ku-table :is(th, td) {
+  padding: 12px 0 12px 20px;
+  border-bottom: 1px solid var(--ws-line);
+  text-align: right;
+  white-space: nowrap;
+}
+.ku-table :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.ku-table thead th {
+  border-bottom-color: var(--ws-line-strong);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ws-muted);
+}
+.ku-table tbody th {
+  font-weight: 650;
+}
+.ku-table tbody th .ku-dot {
+  display: inline-block;
+  margin-right: 10px;
+}
+.ku-table.is-keys tbody th {
+  white-space: normal;
+}
+.ku-table.is-keys tbody th .ku-dot {
+  vertical-align: 4px;
+}
+.ku-key {
+  display: inline-grid;
+  gap: 2px;
+  vertical-align: middle;
+}
+.ku-key > span {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ws-muted);
+}
+.ku-key code {
+  font: inherit;
+  letter-spacing: 0.04em;
+}
+
+.ku-main .ku-empty,
+.ku-main .ku-alert {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px dashed var(--ws-line-strong);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ws-muted);
+}
+.ku-main .ku-alert {
+  border: 1px solid color-mix(in srgb, var(--ku-fail) 40%, transparent);
+  color: var(--ws-ink);
+}
+.ku-alert strong {
+  margin-right: 6px;
+  color: var(--ku-fail);
+}
+
+@media (max-width: 1100px) {
+  .ku-lead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ku-plot {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 720px) {
+  .ku-plot {
+    --h: 160px;
+    gap: 6px;
+  }
+  /* 날짜는 한 칸 걸러 보여 줍니다. 고른 주는 늘 보입니다. */
+  .ku-col:nth-child(even) a:not([aria-current]) .ku-x {
+    visibility: hidden;
+  }
+  .ku-col:nth-child(odd):has(+ .ku-col a[aria-current]) .ku-x,
+  .ku-col:has(a[aria-current]) + .ku-col:nth-child(odd) .ku-x {
+    visibility: hidden;
+  }
+  .ku-x {
+    font-size: 11px;
+  }
+  .ku-table,
+  .ku-table tbody,
+  .ku-table tr,
+  .ku-table tbody th {
+    display: block;
+  }
+  .ku-table thead {
+    display: none;
+  }
+  .ku-table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--ws-line);
+  }
+  .ku-table :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+  .ku-table tbody th {
+    margin-bottom: 8px;
+  }
+  .ku-step {
+    width: 44px;
+    height: 44px;
+  }
+  .ku-all summary {
+    padding: 12px 0;
+  }
+  /* 값은 두 열로 놓아 키 하나가 화면을 덜 차지하게 합니다. */
+  .ku-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .ku-table tbody th,
+  .ku-table td.ku-blank {
+    grid-column: 1 / -1;
+  }
+  .ku-table td.ku-blank {
+    white-space: normal;
+  }
+  .ku-table td.ku-blank::before {
+    content: none;
+  }
+  .ku-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 2px 0;
+  }
+  .ku-table td::before {
+    content: attr(data-label);
+    color: var(--ws-muted);
+  }
+}
+
+.ku-main .ku-total small {
+  font-size: 0.45em;
+  font-weight: 600;
+  white-space: nowrap;
+}

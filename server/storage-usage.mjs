@@ -87,6 +87,7 @@ const TABLE_FEATURE = {
 const TABLE_PREFIX_FEATURE = [
   ['card_ledger_', 'selectstar'],
   ['council_', 'selectstar'],
+  ['api_usage_', 'selectstar'],
 ];
 export const BUCKET_FEATURE = {
   'markdown-images': 'markdown',

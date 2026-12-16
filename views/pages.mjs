@@ -185,6 +185,14 @@ export const HOME_TOOLS = [
     owner: true,
   },
   {id: 'resume', href: '/resume', title: '이력서', detail: 'Personal', icon: 'document'},
+  {
+    id: 'api-usage',
+    href: '/work/api-usage',
+    title: 'API 관리',
+    detail: 'Selectstar',
+    icon: 'key',
+    locked: true,
+  },
 ];
 
 const DESK_ICONS = {
@@ -193,6 +201,7 @@ const DESK_ICONS = {
     'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm2-2v4m10-4v4M4 11h16m-11 4h1m4 0h1',
   document: 'M6 3h8l4 4v14H6zM14 3v5h4m-9 4h6m-6 4h6',
   edit: 'm14 7 3 3M5 16 16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z',
+  key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm3 1 9-9m-4 4 3 3',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   flask: 'M9 3h6M10 3v5.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 8.5V3M7 15h10',
   receipt:
@@ -501,6 +510,15 @@ export function workPage(access) {
       action: '품의 분석 열기',
     },
     {
+      kicker: 'API',
+      title: 'API 관리',
+      image: 'api-usage.webp',
+      description: 'Claude, Gemini, OpenAI 키를<br>주 단위로 얼마나 썼는지 봅니다.',
+      meta: '<span>허용된 계정만 열람</span>',
+      href: '/work/api-usage',
+      action: '사용량 보기',
+    },
+    {
       kicker: '협의',
       title: '노사협의회',
       image: 'labor-council.webp',
@@ -618,27 +636,31 @@ export function accessDeniedPage({
   council = false,
   automations = false,
   expenses = false,
+  apiUsage = false,
   selectstarOnly = false,
   access = null,
 } = {}) {
-  const description = expenses
-    ? '품의 사용내역은 열람 권한이 있는 계정만 열 수 있습니다.'
-    : council
-      ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
-      : automations
-        ? '자동화 실행 기록은 사이트 소유자만 열 수 있습니다.'
-        : ledger
-          ? '가계부는 사이트 소유자만 열 수 있습니다.'
-          : today
-            ? 'Today는 사이트 소유자만 열 수 있습니다.'
-            : calendar
-              ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
-              : markdown
-                ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
-                : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
-  const back = selectstarOnly || expenses ? '/work' : markdown || ledger ? '/personal' : '/';
+  const description = apiUsage
+    ? 'API 사용량은 허용된 계정만 열 수 있습니다.'
+    : expenses
+      ? '품의 사용내역은 열람 권한이 있는 계정만 열 수 있습니다.'
+      : council
+        ? '노사협의회 설문 응답은 사이트 소유자만 열 수 있습니다.'
+        : automations
+          ? '자동화 실행 기록은 사이트 소유자만 열 수 있습니다.'
+          : ledger
+            ? '가계부는 사이트 소유자만 열 수 있습니다.'
+            : today
+              ? 'Today는 사이트 소유자만 열 수 있습니다.'
+              : calendar
+                ? 'Calendar는 사이트 소유자만 열 수 있습니다.'
+                : markdown
+                  ? '마크다운 에디터는 사이트 소유자만 열 수 있습니다.'
+                  : '현재 로그인한 계정에는 이 페이지를 읽을 권한이 없습니다.';
+  const back =
+    selectstarOnly || expenses || apiUsage ? '/work' : markdown || ledger ? '/personal' : '/';
   const backLabel =
-    selectstarOnly || expenses
+    selectstarOnly || expenses || apiUsage
       ? 'Selectstar로 돌아가기'
       : markdown || ledger
         ? 'Personal로 돌아가기'

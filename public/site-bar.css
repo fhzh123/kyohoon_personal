@@ -322,6 +322,9 @@ html[data-theme='dark'] .home-spaces .space-menu ul {
 }
 /* The icon takes the link's colour, a touch quieter than the name until pointed at. */
 .home-spaces .space-menu-icon {
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
   flex: none;
   width: 18px;
   height: 18px;
