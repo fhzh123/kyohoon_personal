@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  apiUsageBoard,
-  apiUsageRoutes,
-  emptyApiUsageBoard,
-  TEAM,
-} from '../server/work/api-usage.mjs';
+import {apiUsageBoard, apiUsageRoutes, emptyApiUsageBoard} from '../server/work/api-usage.mjs';
 import {buildIncoming, buildSql} from '../scripts/api-usage-sync.mjs';
 import {createHandler} from '../server/app.mjs';
 
+const TEAM = 'AI연구1팀';
 const NOW = Date.parse('2026-12-16T07:00:00Z');
 const memberKey = {
   provider: 'openai',
@@ -56,28 +52,28 @@ const data = {
 
 test('board clips the quarter, selects an ended UTC week and retains confirmed zeros and unknowns', () => {
   const board = apiUsageBoard(data, NOW, 'invalid');
-  assert.equal(board.selectedWeek, '2026-12-07');
-  assert.equal(board.weeks[0].start, '2026-09-28');
-  assert.equal(board.weeks[0].end, '2026-10-04');
-  assert.equal(board.weeks[0].total.costUsd, 4);
-  assert.equal(board.weeks.at(-1).complete, false);
-  const selected = board.weeks.find(week => week.start === board.selectedWeek);
+  assert.equal(board.selected, '2026-12-07');
+  assert.equal(board.periods[0].start, '2026-09-28');
+  assert.equal(board.periods[0].end, '2026-10-04');
+  assert.equal(board.periods[0].total.costUsd, 4);
+  assert.equal(board.periods.at(-1).complete, false);
+  const selected = board.periods.find(week => week.start === board.selected);
   assert.deepEqual(selected.total, {
-    costUsd: 2,
+    costUsd: 113,
     costPartial: true,
     requests: 0,
     inputTokens: 23,
     outputTokens: null,
   });
-  assert.equal(selected.totals.gemini.costUsd, null);
+  assert.equal(selected.totals.gemini.costUsd, 13);
   assert.deepEqual(
     board.keys.map(key => key.id),
-    [memberKey.id],
+    [foreignKey.id, memberKey.id],
   );
-  const key = board.keys[0].weeks[board.selectedWeek];
+  const key = board.keys[1].periods[board.selected];
   assert.equal(key.costUsd, 0);
   assert.equal(key.costPartial, true);
-  assert.equal(board.unattributed[0].weeks[board.selectedWeek].costUsd, 13);
+  assert.equal(board.unattributed[0].periods[board.selected].costUsd, 13);
   assert.deepEqual(board.syncs[0], {
     provider: 'openai',
     syncedAt: Date.parse(data.syncs[0].synced_at),
@@ -87,7 +83,7 @@ test('board clips the quarter, selects an ended UTC week and retains confirmed z
   });
 });
 
-test('requested week controls key order and the last calendar week excludes January facts', () => {
+test('requested week controls key order and January facts stay visible', () => {
   const second = {...memberKey, id: 'key_fake4'};
   const board = apiUsageBoard(
     {
@@ -104,17 +100,14 @@ test('requested week controls key order and the last calendar week excludes Janu
     Date.parse('2027-01-05T00:00:00Z'),
     '2026-12-14',
   );
-  assert.equal(board.selectedWeek, '2026-12-14');
+  assert.equal(board.selected, '2026-12-14');
   assert.deepEqual(
     board.keys.map(key => key.id),
-    [memberKey.id, second.id],
+    [memberKey.id, second.id, foreignKey.id],
   );
-  assert.equal(board.weeks.at(-1).end, '2027-01-03');
-  assert.equal(board.weeks.at(-1).total.costUsd, 1);
-  assert.equal(
-    apiUsageBoard({keys: [], daily: [], coverage: [], syncs: []}, NOW).selectedWeek,
-    null,
-  );
+  assert.equal(board.periods.at(-1).end, '2027-01-10');
+  assert.equal(board.periods.at(-2).total.costUsd, 100, 'Dec 31 and Jan 1 share a week');
+  assert.equal(apiUsageBoard({keys: [], daily: [], coverage: [], syncs: []}, NOW).selected, null);
 });
 
 function routeHarness({access, data: result, failure = false}) {
@@ -135,7 +128,7 @@ function routeHarness({access, data: result, failure = false}) {
     redirect: (_res, url) => calls.push(['redirect', url]),
     clock: () => NOW,
   });
-  const run = (method = 'GET', routePath = '/work/api-usage?week=2026-12-14') =>
+  const run = (method = 'GET', routePath = '/work/api-usage?at=2026-12-14') =>
     route({method}, {}, new URL(routePath, 'http://example.test'));
   return {calls, run};
 }
@@ -167,10 +160,10 @@ test('allowed session uses only its JWT, HEAD omits the HTML and an upstream fai
   await run();
   assert.deepEqual(calls[0], [
     'upstream',
-    '/rest/v1/rpc/read_api_usage?p_start=2026-10-01&p_end=2026-12-31',
+    '/rest/v1/rpc/read_api_usage?p_start=2026-10-01&p_end=2026-12-16',
     {headers: {Authorization: 'Bearer fake-session-token'}},
   ]);
-  assert.equal(calls[1][1].board.selectedWeek, '2026-12-14');
+  assert.equal(calls[1][1].board.selected, '2026-12-14');
   assert.equal(calls[1][1].unavailable, false);
   await run('HEAD');
   assert.deepEqual(calls.at(-1), ['send', 200, '']);
@@ -230,6 +223,57 @@ const batch = {
   ],
   daily: [{keyId: 'fake-console-id', day: '2026-10-01', requests: 0}],
 };
+
+test('every key and unassigned usage counts, whatever its team says', () => {
+  const blank = {...memberKey, id: 'key_fake9', team: null, alias: '실험'};
+  const board = apiUsageBoard(
+    {...data, keys: [...data.keys, blank], daily: [...data.daily, day(blank.id, 7)]},
+    NOW,
+    '2026-12-01',
+    'month',
+  );
+  const december = board.periods.at(-1);
+  assert.equal(december.start, '2026-12-01');
+  // 비활성 키, 다른 팀 값, 빈 팀 값의 금액까지 모두 더합니다.
+  assert.equal(december.totals.openai.costUsd, 118);
+  assert.equal(december.totals.gemini.costUsd, 13, 'usage with no key is still ours');
+  assert.equal(board.keys.find(k => k.id === blank.id).alias, '실험');
+  assert.ok(!board.keys.some(k => k.id === inactiveKey.id), 'inactive keys stay hidden');
+});
+
+test('saving a key patches only alias and team with the caller JWT and reports a blocked write', async () => {
+  const run = async (rows, form) => {
+    const calls = [];
+    const route = apiUsageRoutes({
+      authorize: async () => access,
+      authFetch: async (url, options) => {
+        calls.push([url, options]);
+        return {ok: true, json: async () => rows};
+      },
+      bearer: token => ({Authorization: 'Bearer ' + token}),
+      body: async () => new URLSearchParams(form).toString(),
+      send: () => {},
+      redirect: (_res, to) => calls.push(['redirect', to]),
+    });
+    await route({method: 'POST'}, {}, new URL('http://example.test/work/api-usage/key'));
+    return calls;
+  };
+  const form = {
+    provider: 'openai',
+    id: 'a'.repeat(64),
+    alias: ' 실험용 ',
+    view: 'month',
+  };
+  const ok = await run([{id: form.id}], form);
+  assert.equal(ok[0][0], `/rest/v1/api_usage_keys?provider=eq.openai&id=eq.${form.id}&select=id`);
+  assert.deepEqual(JSON.parse(ok[0][1].body), {alias: '실험용'});
+  assert.equal(ok[0][1].headers.Authorization, 'Bearer fake-session-token');
+  assert.deepEqual(ok[1], ['redirect', '/work/api-usage?view=month']);
+  const blocked = await run([], form);
+  assert.equal(blocked[1][1], '/work/api-usage?view=month&error=save');
+  const bad = await run([{}], {...form, id: 'x&select=*'});
+  assert.deepEqual(bad, [['redirect', '/work/api-usage?view=month&error=save']]);
+});
 
 test('SQL generation hashes keys, preserves zeros and nulls, and keeps preview read-only', () => {
   const incoming = buildIncoming(batch);
