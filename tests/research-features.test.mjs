@@ -1858,7 +1858,7 @@ test('roadmap resources use this week, this month and this year independently of
     assert.equal(d.querySelector('[data-resource-owner="A"] .resource-percent').textContent, '0%');
     assert.match(
       d.querySelector('[data-resource-owner="A"]').textContent,
-      /이 기간에 배정된 L5 없음/,
+      /이 기간에 집계할 L5 없음/,
     );
     d.querySelector('[data-step-period="1"]').click();
     assert.match(heading(), /2026-11-16 ~ 2026-11-22/);

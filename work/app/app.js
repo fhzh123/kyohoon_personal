@@ -1458,6 +1458,10 @@
           'is-over',
           rows.some(row => row.peak > 100),
         );
+        if (pending.status === 'done') {
+          host.textContent = '완료한 과업은 동시 배정과 MM에 포함하지 않습니다.';
+          return;
+        }
         host.textContent = rows
           .map(
             row =>
