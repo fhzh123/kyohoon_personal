@@ -123,6 +123,14 @@ export const HOME_TOOLS = [
     locked: true,
   },
   {
+    id: 'api-usage',
+    href: '/work/api-usage',
+    title: 'API 관리',
+    detail: 'Selectstar',
+    icon: 'key',
+    locked: true,
+  },
+  {
     id: 'council',
     href: '/work/council',
     title: '노사협의회',
@@ -193,6 +201,7 @@ const DESK_ICONS = {
     'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm2-2v4m10-4v4M4 11h16m-11 4h1m4 0h1',
   document: 'M6 3h8l4 4v14H6zM14 3v5h4m-9 4h6m-6 4h6',
   edit: 'm14 7 3 3M5 16 16 5a2.1 2.1 0 0 1 3 3L8 19l-4 1z',
+  key: 'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm3 1 9-9m-4 4 3 3',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   flask: 'M9 3h6M10 3v5.5L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 8.5V3M7 15h10',
   receipt:

@@ -66,7 +66,7 @@ test('unauthenticated Work contains login only and hides Draft tools and demo UR
   }
 });
 
-test('authorized local Work groups demos and provides six illustrated tools', async () => {
+test('authorized local Work groups demos and provides seven illustrated tools', async () => {
   const cookie = await localCookie();
   const {response, text} = await request(development, '/work', {cookie});
   assert.equal(response.status, 200);
@@ -74,14 +74,15 @@ test('authorized local Work groups demos and provides six illustrated tools', as
   const pending = [...text.matchAll(/<button class="tool-card is-pending"[^>]*>/g)].map(
     match => match[0],
   );
-  assert.equal(links.length, 6);
+  assert.equal(links.length, 7);
   assert.match(links[1], /href="\/work\/team-resources"/);
   assert.equal(pending.length, 0);
   assert.match(links[3], /href="\/work\/expenses\/"/);
   assert.match(links[0], /href="\/work\/app\/index\.html"/);
   assert.match(links[2], /href="\/work\/demos"/);
-  assert.match(links[4], /href="\/work\/council"/);
-  assert.match(links[5], /href="\/work\/automations"/);
+  assert.match(links[4], /href="\/work\/api-usage"/);
+  assert.match(links[5], /href="\/work\/council"/);
+  assert.match(links[6], /href="\/work\/automations"/);
   const picker = await request(development, '/work/demos', {cookie});
   for (const demo of demos) assert.ok(picker.text.includes(demo));
   // Three demo cards, the two GPT Sites links and the three demo shortcuts in the shared sidebar.
