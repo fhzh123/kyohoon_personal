@@ -68,9 +68,10 @@ test('board clips the quarter, selects an ended UTC week and retains confirmed z
   assert.equal(selected.totals.gemini.costUsd, 13);
   assert.deepEqual(
     board.keys.map(key => key.id),
-    [foreignKey.id, memberKey.id],
+    [foreignKey.id, inactiveKey.id, memberKey.id],
+    'a retired key with spending in the period is listed',
   );
-  const key = board.keys[1].periods[board.selected];
+  const key = board.keys.find(k => k.id === memberKey.id).periods[board.selected];
   assert.equal(key.costUsd, 0);
   assert.equal(key.costPartial, true);
   assert.equal(board.unattributed[0].periods[board.selected].costUsd, 13);
@@ -238,7 +239,10 @@ test('every key and unassigned usage counts, whatever its team says', () => {
   assert.equal(december.totals.openai.costUsd, 118);
   assert.equal(december.totals.gemini.costUsd, 13, 'usage with no key is still ours');
   assert.equal(board.keys.find(k => k.id === blank.id).alias, '실험');
-  assert.ok(!board.keys.some(k => k.id === inactiveKey.id), 'inactive keys stay hidden');
+  // 폐기된 키는 고른 기간에 쓴 금액이 있으면 보입니다.
+  assert.equal(board.keys.find(k => k.id === inactiveKey.id)?.active, false);
+  const october = apiUsageBoard(data, NOW, '2026-10-01', 'month');
+  assert.ok(!october.keys.some(k => k.id === inactiveKey.id), 'unused inactive keys stay hidden');
 });
 
 test('saving a key patches only alias and team with the caller JWT and reports a blocked write', async () => {
@@ -307,4 +311,25 @@ test('SQL generation rejects duplicate, out-of-range, unverified and inconsisten
     () => buildIncoming({...batch, keys: [{...batch.keys[0], secret: 'fake'}]}),
     /필드/,
   );
+});
+
+test('a fully collected period with no rows costs zero, an uncollected one stays unknown', () => {
+  const week = ['05', '06', '07', '08', '09', '10', '11'].map(d => ({
+    provider: 'gemini',
+    day: '2026-10-' + d,
+  }));
+  const board = apiUsageBoard(
+    {keys: [], daily: [], coverage: week.slice(0, 7), syncs: []},
+    NOW,
+    '2026-10-05',
+  );
+  const selected = board.periods.find(p => p.start === '2026-10-05');
+  assert.equal(selected.totals.gemini.costUsd, 0);
+  assert.equal(selected.totals.claude.costUsd, null);
+  const gap = apiUsageBoard(
+    {keys: [], daily: [], coverage: week.slice(1), syncs: []},
+    NOW,
+    '2026-10-05',
+  );
+  assert.equal(gap.periods.find(p => p.start === '2026-10-05').totals.gemini.costUsd, null);
 });
