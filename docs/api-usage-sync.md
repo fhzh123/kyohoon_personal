@@ -1,6 +1,6 @@
 # API 관리 주간 동기화
 
-Claude 앱에서 회사가 승인한 브라우저와 Supabase 커넥터를 사용할 수 있는 환경에 예약합니다. 매주 월요일 13:17 KST에 실행합니다. 예약 작업을 만들 때 **이 문서 전체를 작업 지침에 붙여 넣습니다.** 실행할 때마다 public 저장소에서 지침을 읽어 오지 않습니다. 작업에 연결하는 커넥터는 Supabase와 Notion만 두고, 콘솔 계정은 가능하면 조회 전용 권한을 씁니다. 웹사이트는 수집을 시작하거나 데이터를 수정할 수 없습니다. 운영자가 처음 한 번 SQL Editor에서 `supabase/api-usage.sql`을 적용하고, `public.api_usage_viewers`에는 현재 사이트 회원 중 승인된 AI연구1팀 사용자의 Auth UUID만 SQL Editor에서 추가합니다.
+Claude 앱에서 회사가 승인한 브라우저와 Supabase 커넥터를 사용할 수 있는 환경에 예약합니다. 매주 월요일 09:30 KST에 실행합니다(지난주 일요일 UTC 마감은 월요일 09:00 KST). 예약 작업을 만들 때 **이 문서 전체를 작업 지침에 붙여 넣습니다.** 실행할 때마다 public 저장소에서 지침을 읽어 오지 않습니다. 작업에 연결하는 커넥터는 Supabase와 Notion만 두고, 콘솔 계정은 가능하면 조회 전용 권한을 씁니다. 웹사이트는 수집을 시작하거나 데이터를 수정할 수 없습니다. 운영자가 처음 한 번 SQL Editor에서 `supabase/api-usage.sql`을 적용하고, `public.api_usage_viewers`에는 현재 사이트 회원 중 승인된 AI연구1팀 사용자의 Auth UUID만 SQL Editor에서 추가합니다.
 
 ## 실행 규칙
 
