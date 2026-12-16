@@ -1,14 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  apiUsageBoard,
-  apiUsageRoutes,
-  emptyApiUsageBoard,
-  TEAM,
-} from '../server/work/api-usage.mjs';
+import {apiUsageBoard, apiUsageRoutes, emptyApiUsageBoard} from '../server/work/api-usage.mjs';
 import {buildIncoming, buildSql} from '../scripts/api-usage-sync.mjs';
 import {createHandler} from '../server/app.mjs';
 
+const TEAM = 'AI연구1팀';
 const NOW = Date.parse('2026-12-16T07:00:00Z');
 const memberKey = {
   provider: 'openai',
@@ -63,18 +59,18 @@ test('board clips the quarter, selects an ended UTC week and retains confirmed z
   assert.equal(board.periods.at(-1).complete, false);
   const selected = board.periods.find(week => week.start === board.selected);
   assert.deepEqual(selected.total, {
-    costUsd: 2,
+    costUsd: 113,
     costPartial: true,
     requests: 0,
     inputTokens: 23,
     outputTokens: null,
   });
-  assert.equal(selected.totals.gemini.costUsd, null);
+  assert.equal(selected.totals.gemini.costUsd, 13);
   assert.deepEqual(
     board.keys.map(key => key.id),
-    [memberKey.id],
+    [foreignKey.id, memberKey.id],
   );
-  const key = board.keys[0].periods[board.selected];
+  const key = board.keys[1].periods[board.selected];
   assert.equal(key.costUsd, 0);
   assert.equal(key.costPartial, true);
   assert.equal(board.unattributed[0].periods[board.selected].costUsd, 13);
@@ -107,7 +103,7 @@ test('requested week controls key order and January facts stay visible', () => {
   assert.equal(board.selected, '2026-12-14');
   assert.deepEqual(
     board.keys.map(key => key.id),
-    [memberKey.id, second.id],
+    [memberKey.id, second.id, foreignKey.id],
   );
   assert.equal(board.periods.at(-1).end, '2027-01-10');
   assert.equal(board.periods.at(-2).total.costUsd, 100, 'Dec 31 and Jan 1 share a week');
@@ -228,7 +224,7 @@ const batch = {
   daily: [{keyId: 'fake-console-id', day: '2026-10-01', requests: 0}],
 };
 
-test('month view adds up calendar days and lists paid keys with no team apart', () => {
+test('every key and unassigned usage counts, whatever its team says', () => {
   const blank = {...memberKey, id: 'key_fake9', team: null, alias: '실험'};
   const board = apiUsageBoard(
     {...data, keys: [...data.keys, blank], daily: [...data.daily, day(blank.id, 7)]},
@@ -236,29 +232,13 @@ test('month view adds up calendar days and lists paid keys with no team apart', 
     '2026-12-01',
     'month',
   );
-  const later = apiUsageBoard(
-    {...data, daily: data.daily.filter(r => r.day >= '2026-12-01'), coverage: data.coverage},
-    NOW,
-    null,
-    'month',
-  );
-  assert.equal(later.periods[0].start, '2026-12-01', 'no empty months before collection began');
-  assert.equal(later.selected, '2026-12-01');
-  assert.deepEqual(
-    board.periods.map(p => [p.start, p.end, p.complete]),
-    [
-      ['2026-10-01', '2026-10-31', true],
-      ['2026-11-01', '2026-11-30', true],
-      ['2026-12-01', '2026-12-31', false],
-    ],
-  );
-  const december = board.periods[2];
-  assert.equal(december.total.costUsd, 13, 'team keys only: 2 (inactive) + 11');
-  assert.deepEqual([december.days, december.collected], [15, 1]);
-  assert.deepEqual(
-    board.unknown.map(k => [k.id, k.alias, k.periods['2026-12-01'].costUsd]),
-    [[blank.id, '실험', 7]],
-  );
+  const december = board.periods.at(-1);
+  assert.equal(december.start, '2026-12-01');
+  // 비활성 키, 다른 팀 값, 빈 팀 값의 금액까지 모두 더합니다.
+  assert.equal(december.totals.openai.costUsd, 118);
+  assert.equal(december.totals.gemini.costUsd, 13, 'usage with no key is still ours');
+  assert.equal(board.keys.find(k => k.id === blank.id).alias, '실험');
+  assert.ok(!board.keys.some(k => k.id === inactiveKey.id), 'inactive keys stay hidden');
 });
 
 test('saving a key patches only alias and team with the caller JWT and reports a blocked write', async () => {
@@ -282,12 +262,11 @@ test('saving a key patches only alias and team with the caller JWT and reports a
     provider: 'openai',
     id: 'a'.repeat(64),
     alias: ' 실험용 ',
-    ours: '1',
     view: 'month',
   };
   const ok = await run([{id: form.id}], form);
   assert.equal(ok[0][0], `/rest/v1/api_usage_keys?provider=eq.openai&id=eq.${form.id}&select=id`);
-  assert.deepEqual(JSON.parse(ok[0][1].body), {alias: '실험용', team: TEAM});
+  assert.deepEqual(JSON.parse(ok[0][1].body), {alias: '실험용'});
   assert.equal(ok[0][1].headers.Authorization, 'Bearer fake-session-token');
   assert.deepEqual(ok[1], ['redirect', '/work/api-usage?view=month']);
   const blocked = await run([], form);

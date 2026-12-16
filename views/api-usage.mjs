@@ -216,7 +216,6 @@ function keyName(key, context) {
       <input type="hidden" name="provider" value="${escape(key.provider)}"><input type="hidden" name="id" value="${escape(key.id)}">
       <input type="hidden" name="view" value="${context.unit}"><input type="hidden" name="at" value="${context.at}">
       <label>별명 <input type="text" name="alias" maxlength="40" value="${escape(key.alias || '')}"></label>
-      <label><input type="checkbox" name="ours" value="1"${key.ours ? ' checked' : ''}> 우리 팀 키</label>
       <button type="submit">저장</button>
     </form>
   </details></span>`;
@@ -264,7 +263,7 @@ function unattributedSection(items, period) {
   if (!rows.length) return '';
   return `<section class="ku-section" aria-labelledby="ku-rest-title">
   <h2 id="ku-rest-title">키별로 나뉘지 않은 사용량</h2>
-  <p class="ku-sub">콘솔에서 어느 키인지 알 수 없는 사용량입니다. 팀의 것인지 확인할 수 없어 위 합계에 넣지 않았습니다.</p>
+  <p class="ku-sub">콘솔에서 어느 키인지 알 수 없는 사용량입니다. 위 합계에는 들어 있습니다.</p>
   ${table('키별로 나뉘지 않은 사용량', ['제공자', ...USAGE_HEADS], rows, 'is-money')}
 </section>`;
 }
@@ -286,20 +285,12 @@ function periodTable(unit, periods) {
 }
 
 function content(board) {
-  const {
-    unit = 'week',
-    periods = [],
-    keys = [],
-    unknown = [],
-    unattributed = [],
-    syncs = [],
-  } = board || {};
+  const {unit = 'week', periods = [], keys = [], unattributed = [], syncs = []} = board || {};
   const index = periods.findIndex(p => p.start === board?.selected);
   if (index < 0)
     return `${syncLine(syncs)}<p class="ku-empty">아직 수집한 사용량이 없습니다. 첫 수집이 끝나면 사용량이 여기에 나옵니다.</p>`;
   const period = periods[index];
   const context = {unit, at: period.start, period, previous: periods[index - 1]};
-  const unsorted = unknown.reduce((sum, k) => sum + (k.periods[period.start]?.costUsd || 0), 0);
   return `${syncLine(syncs)}
   <div class="ku-lead">
     ${periodHead(unit, periods, index)}
@@ -312,17 +303,8 @@ function content(board) {
   <section class="ku-section" aria-labelledby="ku-key-title">
     <h2 id="ku-key-title">키별</h2>
     <p class="ku-sub">금액이 큰 순서입니다. 표에는 활성 키만 있어 합계와 다를 수 있습니다.</p>
-    ${keys.length ? keyTable(keys, {...context, caption: '선택한 기간의 키별 사용량'}) : '<p class="ku-empty">AI연구1팀의 활성 키가 아직 없습니다.</p>'}
+    ${keys.length ? keyTable(keys, {...context, caption: '선택한 기간의 키별 사용량'}) : '<p class="ku-empty">활성 키가 아직 없습니다.</p>'}
   </section>
-  ${
-    unknown.length
-      ? `<section class="ku-section" aria-labelledby="ku-unknown-title">
-    <h2 id="ku-unknown-title">팀을 확인 못 한 키 ${dollars(unsorted)}</h2>
-    <p class="ku-sub">위 합계에 넣지 않았습니다. 우리 키라면 "별명"을 열어 "우리 팀 키"를 켜고 저장하세요.</p>
-    ${keyTable(unknown, {...context, caption: '팀을 확인하지 못한 키'})}
-  </section>`
-      : ''
-  }
   <section class="ku-section" aria-labelledby="ku-provider-title">
     <h2 id="ku-provider-title">제공자별</h2>
     ${providerTable(period, syncs)}

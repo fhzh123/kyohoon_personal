@@ -5,7 +5,6 @@ import {isSelectstarReader} from '../policy.mjs';
 const PAGE = '/work/api-usage';
 const KEY_PAGE = PAGE + '/key';
 export const PROVIDERS = ['openai', 'claude', 'gemini'];
-export const TEAM = 'AI연구1팀';
 export const FIRST_DAY = '2026-10-01';
 const DAY_MS = 86_400_000;
 const fields = {
@@ -30,7 +29,7 @@ const monday = date => {
 const keyRef = (provider, id) => JSON.stringify([provider, id]);
 
 export function emptyApiUsageBoard(unit = 'week') {
-  return {unit, periods: [], selected: null, keys: [], unknown: [], unattributed: [], syncs: []};
+  return {unit, periods: [], selected: null, keys: [], unattributed: [], syncs: []};
 }
 
 function addDaily(target, row) {
@@ -62,8 +61,8 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
   // 수집을 시작한 날부터 보여 줍니다. 앞의 빈 기간은 만들지 않습니다.
   const collectedDays = [...coverage, ...daily].map(row => row.day).filter(d => d >= FIRST_DAY);
   const firstDay = collectedDays.sort()[0];
+  // 이 계정의 키는 모두 우리 팀 것입니다. 팀 값은 보지 않습니다.
   const known = keys.filter(key => PROVIDERS.includes(key.provider));
-  const mine = new Set(known.filter(k => k.team === TEAM).map(k => keyRef(k.provider, k.id)));
   const visible = new Set(known.map(k => keyRef(k.provider, k.id)));
   const totalsByPeriod = new Map();
   const byKey = new Map();
@@ -73,15 +72,13 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
   for (const row of daily) {
     if (row.day < FIRST_DAY || row.day > today || !PROVIDERS.includes(row.provider)) continue;
     const period = periodStart(unit, row.day);
-    if (!row.key_id) {
+    if (row.key_id) {
+      const id = keyRef(row.provider, row.key_id);
+      if (!visible.has(id)) continue;
+      addDaily(periodMetrics(byKey, id, period), row);
+    } else {
       addDaily(periodMetrics(unattributed, row.provider, period), row);
-      continue;
     }
-    const id = keyRef(row.provider, row.key_id);
-    if (!visible.has(id)) continue;
-    addDaily(periodMetrics(byKey, id, period), row);
-    // 합계에는 우리 팀 키만 넣습니다.
-    if (!mine.has(id)) continue;
     if (!totalsByPeriod.has(period)) totalsByPeriod.set(period, blankTotals());
     addDaily(totalsByPeriod.get(period)[row.provider], row);
   }
@@ -130,7 +127,6 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
     last4: key.last4,
     label: key.label,
     alias: key.alias ?? null,
-    ours: key.team === TEAM,
     periods: byKey.get(keyRef(key.provider, key.id)) ?? {},
   });
   const byCost = (a, b) =>
@@ -143,14 +139,8 @@ export function apiUsageBoard({keys, daily, coverage, syncs}, now, requested, un
     periods,
     selected,
     keys: known
-      .filter(k => k.team === TEAM && k.active === true)
+      .filter(k => k.active !== false)
       .map(toRow)
-      .sort(byCost),
-    // 팀을 확인하지 못한 키는 돈이 나간 것만 따로 보여 줍니다.
-    unknown: known
-      .filter(k => !k.team)
-      .map(toRow)
-      .filter(k => k.periods[selected]?.costUsd > 0)
       .sort(byCost),
     unattributed: PROVIDERS.filter(provider => unattributed.has(provider)).map(provider => ({
       provider,
@@ -184,7 +174,7 @@ export function apiUsageRoutes({
   clock = Date.now,
   render = renderPage,
 }) {
-  // 별명과 "우리 팀 키" 표시를 저장합니다. 바꿀 수 있는 열과 사람은 RLS가 정합니다.
+  // 별명을 저장합니다. 바꿀 수 있는 열과 사람은 RLS가 정합니다.
   async function saveKey(req, res) {
     const access = await authorize(req, res);
     if (!access) return redirect(res, '/login?next=' + encodeURIComponent(PAGE));
@@ -208,7 +198,7 @@ export function apiUsageRoutes({
               'Content-Type': 'application/json',
               Prefer: 'return=representation',
             },
-            body: JSON.stringify({alias: alias || null, team: form.get('ours') ? TEAM : null}),
+            body: JSON.stringify({alias: alias || null}),
           },
         );
         // RLS가 막으면 오류 없이 0건이 돌아옵니다.
