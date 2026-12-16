@@ -12,16 +12,16 @@ import {
 import {IDLE_MS, SESSION_COOKIE_AGE, sealIdle, readIdle} from './idle-session.mjs';
 import {HTML, METHOD_NOT_ALLOWED, isRead, parseCookies, readBody, secureEqual} from './http.mjs';
 import {loginPage} from '../views/pages.mjs';
+import {createLimiter, clientAddress} from './rate-limit.mjs';
 
 const COOKIES = ['kh_access', 'kh_refresh', 'kh_local', 'kh_idle'];
 const ROLES = ['reader', 'editor', 'selectstar_reader'];
-const LOGIN_LIMIT = 8; // tries per address in 10 minutes
 const unavailable = () => new Error('Authentication is temporarily unavailable');
 const isOutage = response => response?.status === 429 || response?.status >= 500;
 
 export function createAuth({environment, fetcher, clock, localPreview, send, redirect}) {
   const localToken = randomBytes(32).toString('hex');
-  const loginAttempts = new Map(); // address -> recent attempt times
+  const tooMany = createLimiter();
   const refreshFlights = new Map(); // refresh token -> pending refresh, so parallel requests share one
   const configured = Boolean(environment.SUPABASE_URL && environment.SUPABASE_ANON_KEY);
   const supabaseBase = configured ? environment.SUPABASE_URL.replace(/\/$/, '') : '';
@@ -192,13 +192,8 @@ export function createAuth({environment, fetcher, clock, localPreview, send, red
 
   async function login(req, res) {
     if (!configured) return send(res, 503, {error: '인증 설정 전입니다.'});
-    const address = req.socket?.remoteAddress || 'unknown';
-    const now = Date.now();
-    const recent = (loginAttempts.get(address) || []).filter(t => now - t < 600000);
-    if (recent.length >= LOGIN_LIMIT) return send(res, 429, {error: '잠시 후 다시 시도해 주세요.'});
-    recent.push(now);
-    loginAttempts.set(address, recent);
-    if (loginAttempts.size > 500) loginAttempts.delete(loginAttempts.keys().next().value);
+    if (tooMany(clientAddress(req, environment)))
+      return send(res, 429, {error: '잠시 후 다시 시도해 주세요.'});
 
     const raw = await readBody(req, 16384);
     const values = String(req.headers['content-type'] || '').includes('application/json')

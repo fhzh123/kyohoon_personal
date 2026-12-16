@@ -184,6 +184,7 @@ Vercel 환경 변수는 아래와 같습니다. 웹사이트는 service role 키
 7. `today.sql`, `council.sql`
 8. `ledger.sql`, `ledger-receipts.sql`
 9. `automations.sql`, `storage-usage.sql`
+10. `security-hardening.sql` (DB 규칙을 화면 권한과 맞춥니다)
 
 Calendar, Today, 노사협의회, 가계부, 자동화 관리, 용량 표와 함수는 `is_site_owner()`나 `is_owner`로 주인 계정만 읽고 쓰게 되어 있습니다. `today.sql`, `ledger.sql`, `calendar-personal-tags.sql`, `calendar-google.sql`은 실행하기 전에도 사이트가 열리고, 해당 화면이 아직 준비되지 않았다고 알려 줍니다.
 
