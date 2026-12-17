@@ -61,6 +61,11 @@ export function supabaseStore({authFetch, bearer, token}) {
       (await (await call('/rest/v1/ledger_book?id=eq.site&select=book,revision')).json())[0] || null
     );
   }
+  /** The ledger's revision alone (a few bytes), read with the visitor's own token. */
+  async function revisionOnly() {
+    const rows = await (await call('/rest/v1/ledger_book?id=eq.site&select=revision')).json();
+    return (Array.isArray(rows) && rows[0]?.revision) || null;
+  }
   async function getMany(ids) {
     const out = [];
     for (const part of chunks(ids, ID_CHUNK)) {
@@ -104,6 +109,7 @@ export function supabaseStore({authFetch, bearer, token}) {
     async revision() {
       return (await bookRow())?.revision || null;
     },
+    revisionOnly,
     async book() {
       return (await bookRow())?.book || defaultBook();
     },

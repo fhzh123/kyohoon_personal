@@ -403,6 +403,13 @@ function localStore(file) {
 }
 
 // ---------------------------------------------------------------- routes
+/** `auth;dur=12.3, outlook;dur=4.0`: how long each part of an answer took, and nothing else. */
+export const serverTiming = timings =>
+  Object.entries(timings)
+    .filter(([, ms]) => Number.isFinite(ms))
+    .map(([name, ms]) => `${name};dur=${ms.toFixed(1)}`)
+    .join(', ');
+
 export function calendarRoutes({
   authorize,
   send,
@@ -552,9 +559,17 @@ export function calendarRoutes({
         : supabaseStore({authFetch, bearer, token: access.token, clock});
     const fromIso = new Date(from).toISOString(),
       toIso = new Date(to).toISOString();
+    // How long each part took, for the Server-Timing header (names and milliseconds only).
+    const timings = {};
+    const timed = (name, promise) => {
+      const start = performance.now();
+      return Promise.resolve(promise).finally(() => {
+        timings[name] = performance.now() - start;
+      });
+    };
     const [feed, own, settings, deadlines, fromGoogle, ledgerData] = await Promise.all([
-      outlook(from, to, {wait, cals}),
-      store.list(fromIso, toIso).then(
+      timed('outlook', outlook(from, to, {wait, cals})),
+      timed('store', store.list(fromIso, toIso)).then(
         rows => ({ready: true, rows, events: rows.map(rowToEvent)}),
         error => ({
           ready: false,
@@ -565,7 +580,7 @@ export function calendarRoutes({
       ),
       store.settings().catch(() => null),
       loadDeadlines(),
-      within(google.imported(access, from, to, {wait}), 9000, {
+      within(timed('google', google.imported(access, from, to, {wait})), 9000, {
         connected: true,
         events: [],
         error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.',
@@ -574,13 +589,14 @@ export function calendarRoutes({
       // starts the read and says `refreshing`, so the page asks again (wait cap unchanged).
       withLedger && ledger
         ? wait
-          ? within(ledger.load(access), 5000, null)
+          ? within(timed('ledger', ledger.load(access)), 5000, null)
           : (ledger.load(access).catch(() => null), PENDING)
         : null,
     ]);
     const ledgerPending = ledgerData === PENDING;
     const config = settingsOrDefault(settings?.config);
     return {
+      timings,
       store,
       feed,
       own,
@@ -622,8 +638,10 @@ export function calendarRoutes({
         await google.handle(req, res, url, null, {});
         return true;
       }
+      const authStart = performance.now();
       const access = await authorize(req, res).catch(() => null);
       if (!access) throw fail('로그인 후 일정을 볼 수 있습니다.', 401);
+      const authMs = performance.now() - authStart;
       const settingsRoute = p === '/api/calendar/settings' || googleRoute;
       if (settingsRoute ? !canManageSiteSettings(access) : !canManageHomeSettings(access))
         throw fail('이 일정은 소유자만 볼 수 있습니다.', 403);
@@ -667,7 +685,9 @@ export function calendarRoutes({
           store: used,
           google: fromGoogle,
           refreshing,
+          timings,
         } = await eventsBetween(access, from, to, {wait, withLedger: true});
+        res.setHeader?.('Server-Timing', serverTiming({auth: authMs, ...timings}));
         // Copy anything Google is missing, at most every ten minutes. Saving an event already updates
         // Google right away, so this check runs behind the answer instead of holding the page.
         if (own.ready && fromGoogle.connected) {

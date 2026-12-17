@@ -23,19 +23,46 @@ const kstDate = ms => new Date(ms + ZONE_OFFSET).toISOString().slice(0, 10);
  * Reads the owner's ledger for other pages. `load(access)` gives {book, transactions} or null:
  * null for anyone but the owner, and null (never an error) when the ledger cannot be read.
  */
+const deepFreeze = value => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+};
+
 export function createLedgerReader({authFetch, bearer, rootDir = '.'}) {
   const local = localStore(path.join(rootDir, 'private/ledger/state.json'));
   // A page's fast first answer starts a read without waiting; its follow-up reuses that read while
   // it is still running instead of starting another. A finished read is not kept (no stale data).
   const running = new Map();
+  // The last full read per signed-in owner, reused only while the ledger's revision (read again
+  // with the visitor's own token on every request, so the database rechecks access each time) is
+  // unchanged. Every ledger write gives a new revision in the same database call, so a kept read can
+  // never be stale. One entry per user; nothing is kept when the revision cannot be read.
+  const kept = new Map(); // userId -> {revision, data}
   async function read(access) {
     try {
-      const store =
-        access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token});
+      if (access.mode === 'local') {
+        const data = await local.load();
+        return data.revision ? {book: data.book, transactions: data.transactions} : null;
+      }
+      const store = supabaseStore({authFetch, bearer, token: access.token});
+      const revision = await store.revisionOnly();
+      if (!revision) {
+        kept.delete(access.userId);
+        return null; // nothing saved yet, or this visitor may not read it
+      }
+      const hit = kept.get(access.userId);
+      if (hit && hit.revision === revision) return hit.data;
       const data = await store.load();
-      if (!data.revision) return null; // nothing saved yet
-      return {book: data.book, transactions: data.transactions};
+      if (!data.revision) return null;
+      // Frozen, since later requests get the same objects.
+      const result = deepFreeze({book: data.book, transactions: data.transactions});
+      kept.set(access.userId, {revision: data.revision, data: result});
+      return result;
     } catch {
+      kept.delete(access.userId);
       return null;
     }
   }
