@@ -26,6 +26,9 @@ export const PEOPLE = [
   {notion: '483f9d1b-8e1e-4e00-8ac1-a061e910e806', id: 'person-1', name: '정준녕', index: 0},
   {notion: '2c3d872b-594c-81d1-911f-000228d6172b', id: 'person-2', name: '김창완', index: 1},
   {notion: '2e0d872b-594c-8198-a62c-000243eb5ebd', id: 'person-3', name: '민하은', index: 2},
+  // 2026-12-21 입사. Notion 사용자 ID는 계정이 만들어지면 채웁니다. 비어 있는 동안에는 이 사람의
+  // 기록을 받지 않고(모르는 팀원 오류), 대시보드에는 입사일 전까지 '입사 전'으로만 표시됩니다.
+  {notion: null, id: 'person-4', name: '박건영', index: 3, joined: '2026-12-21'},
 ];
 // Team members whose records are deliberately left out of the dashboard (진교훈).
 export const EXCLUDED_PEOPLE = new Set(['1aed872b-594c-819e-a168-000256075931']);
@@ -84,7 +87,9 @@ export function buildIncoming({snapshot, since, mm, tasks}) {
     });
   }
 
-  const people = new Map(PEOPLE.map(person => [person.notion, person]));
+  const people = new Map(
+    PEOPLE.filter(person => person.notion).map(person => [person.notion, person]),
+  );
   const rows = [],
     skipped = [],
     seen = new Set();
@@ -103,6 +108,10 @@ export function buildIncoming({snapshot, since, mm, tasks}) {
     if (!ISO_DATE.test(start ?? '') || !ISO_DATE.test(end ?? ''))
       throw new Error(`날짜가 없는 기록입니다: ${title}`);
     if (start < since) throw new Error(`since(${since}) 이전 기록이 들어왔습니다: ${title}`);
+    if (person.joined && end < person.joined) {
+      skipped.push(`${person.name} ${title}: 입사일(${person.joined}) 이전 주입니다.`);
+      continue;
+    }
     const key = person.id + '|' + start;
     if (seen.has(key)) throw new Error(`같은 주의 기록이 두 개입니다: ${person.name} ${start}`);
     seen.add(key);
@@ -146,7 +155,7 @@ export function buildIncoming({snapshot, since, mm, tasks}) {
     since,
     rows,
     projects,
-    people: PEOPLE.map(({id, name, index}) => ({id, name, index})),
+    people: PEOPLE.map(({id, name, index, joined}) => ({id, name, index, ...(joined && {joined})})),
     skipped,
   };
 }

@@ -7,7 +7,10 @@ import {createHandler} from '../server/app.mjs';
 
 test('team resource data is available to active members only and renders as a private page', async () => {
   const payload = {
-    people: [{id: 'person-1', name: 'Fixture member', index: 0}],
+    people: [
+      {id: 'person-1', name: 'Fixture member', index: 0},
+      {id: 'person-2', name: 'Fixture newcomer', index: 1, joined: '2026-11-01'},
+    ],
     projects: [{id: 'fixture-project', name: 'Fixture task </script>', category: '연구', url: ''}],
     rows: [
       {
@@ -74,6 +77,10 @@ test('team resource data is available to active members only and renders as a pr
         await readFile(new URL('../public/team-resources.js', import.meta.url), 'utf8'),
       );
       assert.equal(dom.window.document.querySelectorAll('.tr-seg').length, 1);
+      // 입사 전 팀원은 빈 기록이 아니라 '입사 전'으로 보입니다.
+      const newcomer = dom.window.document.querySelector('[data-person-card="person-2"]');
+      assert.match(newcomer.querySelector('.tr-lead-name').textContent, /입사 전/);
+      assert.match(newcomer.textContent, /입사 전 기간입니다/);
       assert.match(
         dom.window.document.querySelector('.tr-lead-name').textContent,
         /Fixture task <\/script>/,

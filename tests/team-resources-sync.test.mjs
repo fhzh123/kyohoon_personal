@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {buildIncoming, buildSql, mondayBefore, weekdays} from '../scripts/team-resources-sync.mjs';
+import {
+  PEOPLE,
+  buildIncoming,
+  buildSql,
+  mondayBefore,
+  weekdays,
+} from '../scripts/team-resources-sync.mjs';
 
 const page = id => `https://app.notion.com/${id.padEnd(32, '0')}`;
 const tasks = [
@@ -130,4 +136,27 @@ test('the SQL only writes an intact payload and keeps older weeks', () => {
 test('the refresh window starts on a Monday', () => {
   assert.equal(mondayBefore('2026-11-19', 5), '2026-10-12');
   assert.equal(mondayBefore('2026-11-16', 0), '2026-11-16');
+});
+
+test('a new hire is listed with a join date and gets no records before it', () => {
+  const hire = PEOPLE.find(person => person.name === '박건영');
+  assert.equal(hire.joined, '2026-12-21');
+  const incoming = buildIncoming({
+    snapshot: '2026-11-19',
+    since: '2026-11-09',
+    tasks,
+    mm: [record(HAEUN, '2026-11-09', [['aa', 8]])],
+  });
+  assert.deepEqual(incoming.people.at(-1), {
+    id: 'person-4',
+    name: '박건영',
+    index: 3,
+    joined: '2026-12-21',
+  });
+  assert.equal('joined' in incoming.people[0], false);
+  // Until the Notion id is known, nobody can be mistaken for the new hire.
+  assert.equal(
+    PEOPLE.filter(person => !person.notion).every(person => person.joined),
+    true,
+  );
 });
