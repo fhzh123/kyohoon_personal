@@ -246,6 +246,34 @@
     });
   }
 
+  // Greeting: the default mascot waves once on arrival, then settles back into the standing
+  // image. The clip is 3 seconds, plays once, and its first and last frames are blended into
+  // the standing image at the same size and position, so the swap is not visible.
+  const wave = '/mascot/wave.webp';
+  const waveMs = 3000;
+  const motion = document.documentElement.dataset.homeMotion;
+  const motionAllowed =
+    motion === 'on' ||
+    (motion !== 'off' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  if (motionAllowed && original === '/mascot/original.webp' && selectedPose === original) {
+    const greet = async () => {
+      const clip = new Image();
+      clip.src = wave;
+      try {
+        await clip.decode();
+      } catch {
+        return;
+      }
+      if (requestedPose !== original || mascot.getAttribute('src') !== original) return;
+      mascot.src = wave;
+      setTimeout(() => {
+        if (mascot.getAttribute('src') === wave) void showPose(requestedPose);
+      }, waveMs + 150);
+    };
+    if (document.readyState === 'complete') void greet();
+    else window.addEventListener('load', () => void greet(), {once: true});
+  }
+
   for (const link of links) {
     const previewPose = () => {
       dismissForecast();

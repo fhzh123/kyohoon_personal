@@ -63,3 +63,67 @@ test('home swaps one mascot after decoding and ignores superseded hover requests
     window.close();
   }
 });
+
+function greetingSetup({motion, reduced = false, readyState} = {}) {
+  const {window} = new JSDOM(homePage(), {runScripts: 'outside-only'});
+  if (motion) window.document.documentElement.dataset.homeMotion = motion;
+  window.matchMedia = query => ({matches: query.includes('reduced-motion') && reduced});
+  window.Image = class {
+    decode() {
+      return Promise.resolve();
+    }
+  };
+  window.requestIdleCallback = () => {};
+  window.fetch = () => new Promise(() => {});
+  const timers = [];
+  window.setTimeout = (fn, ms) => timers.push({fn, ms});
+  if (readyState) Object.defineProperty(window.document, 'readyState', {value: readyState});
+  const mascot = window.document.querySelector('[data-default-pose]');
+  return {window, mascot, timers};
+}
+
+test('default mascot waves once on arrival and returns to the standing image', async () => {
+  const {window, mascot, timers} = greetingSetup({readyState: 'complete'});
+  try {
+    window.eval(script);
+    await flushEvents();
+    assert.equal(mascot.getAttribute('src'), '/mascot/wave.webp');
+    const back = timers.find(timer => timer.ms === 3150);
+    assert.ok(back);
+    back.fn();
+    await flushEvents();
+    assert.equal(mascot.getAttribute('src'), '/mascot/original.webp');
+  } finally {
+    window.close();
+  }
+});
+
+test('greeting wave stays off when motion is reduced or turned off', async () => {
+  for (const options of [{reduced: true}, {motion: 'off'}]) {
+    const {window, mascot} = greetingSetup({...options, readyState: 'complete'});
+    try {
+      window.eval(script);
+      await flushEvents();
+      assert.equal(mascot.getAttribute('src'), '/mascot/original.webp');
+    } finally {
+      window.close();
+    }
+  }
+});
+
+test('greeting wave does not cover a pose the visitor hovered meanwhile', async () => {
+  const {window, mascot, timers} = greetingSetup({readyState: 'complete'});
+  try {
+    window.eval(script);
+    await flushEvents();
+    const link = window.document.querySelector('.home-spaces [data-pose]');
+    link.dispatchEvent(new window.Event('pointerenter'));
+    await flushEvents();
+    assert.equal(mascot.getAttribute('src'), link.dataset.pose);
+    timers.find(timer => timer.ms === 3150).fn();
+    await flushEvents();
+    assert.equal(mascot.getAttribute('src'), link.dataset.pose);
+  } finally {
+    window.close();
+  }
+});
