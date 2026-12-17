@@ -62,6 +62,12 @@ await writeFile(
 );
 await writeFile(path.join(root, journal, 'workspace.bundle.css'), styles.join('\n'));
 node('scripts/build-research-tone.mjs');
+// The neutral tone, the polish and the lab styles load last and in this order, so they ship as one
+// file: /work/app/* answers through an authenticated function, and each file is a request.
+await writeFile(
+  path.join(root, journal, 'workspace.late.css'),
+  (await Promise.all(['research-tone.css', 'refine.css', 'lab.css'].map(read))).join('\n'),
+);
 console.log('Research journal bundled.');
 
 // 4. Checks

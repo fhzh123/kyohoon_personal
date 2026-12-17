@@ -13,6 +13,7 @@ dist/
 
 work/app/workspace.bundle.js
 work/app/workspace.bundle.css
+work/app/workspace.late.css
 
 # Research demo resources must be included in deployments.
 !work/demos/
