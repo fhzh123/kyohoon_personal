@@ -397,3 +397,39 @@ test('읽기 도우미: fast 직후의 후속 조회는 진행 중인 읽기를 
   assert.equal(reader.available(owner), true);
   assert.equal(reader.available({mode: 'supabase', role: 'editor', isOwner: false}), false);
 });
+
+// The ledger reader keeps one read per owner and hands the same, deep-frozen objects to every
+// later request (server/ledger/links.mjs), so nothing that reads it may change it.
+test('청구일·결제일 계산은 고정된(frozen) 가계부 자료에서도 같은 답을 낸다', () => {
+  const freeze = value => {
+    if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+      Object.freeze(value);
+      Object.values(value).forEach(freeze);
+    }
+    return value;
+  };
+  const withTransfer = () => {
+    const data = sample();
+    data.transactions.push({
+      id: 'pay',
+      date: '2026-12-01',
+      kind: 'transfer',
+      amount: 40000,
+      accountId: 'bank',
+      toAccountId: 'card',
+      tags: [],
+      splits: [],
+    });
+    return data;
+  };
+  const range = {
+    from: Date.parse('2026-10-01T00:00:00+09:00'),
+    to: Date.parse('2027-03-01T00:00:00+09:00'),
+    today: TODAY,
+  };
+  const plain = withTransfer(),
+    frozen = freeze(withTransfer());
+  assert.deepEqual(ledgerCalendarEvents(frozen, range), ledgerCalendarEvents(plain, range));
+  assert.deepEqual(upcomingBills(frozen, TODAY), upcomingBills(plain, TODAY));
+  assert.ok(ledgerCalendarEvents(frozen, range).length > 0);
+});

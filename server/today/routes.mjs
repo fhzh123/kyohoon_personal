@@ -5,6 +5,7 @@ import {canManageHomeSettings} from '../policy.mjs';
 import {CONFERENCES} from '../deadlines/catalog.mjs';
 import {KIND_NAMES} from '../calendar/deadlines.mjs';
 import {upcomingBills} from '../ledger/links.mjs';
+import {serverTiming} from '../calendar/routes.mjs';
 
 const BILLS_PENDING = Symbol('bills pending');
 
@@ -428,9 +429,17 @@ export function todayRoutes({
     const p = url.pathname;
     if (p !== '/api/today' && !p.startsWith('/api/today/')) return false;
     try {
+      const authStart = performance.now();
       const access = await authorize(req, res).catch(() => null);
       if (!access) throw fail('로그인 후 볼 수 있습니다.', 401);
       if (!canManageHomeSettings(access)) throw fail('Today는 소유자만 볼 수 있습니다.', 403);
+      const timings = {auth: performance.now() - authStart};
+      const timed = (name, promise) => {
+        const start = performance.now();
+        return Promise.resolve(promise).finally(() => {
+          timings[name] = performance.now() - start;
+        });
+      };
       const store =
         access.mode === 'local' ? local : supabaseStore({authFetch, bearer, token: access.token});
       const now = clock(),
@@ -443,26 +452,29 @@ export function todayRoutes({
         const fast = url.searchParams.get('fast') === '1';
         const [mine, schedule, deadlines, ledgerData] = await Promise.all([
           // Unfinished to-dos of earlier days come along to today before the lists are read.
-          store
-            .carryOver(today)
-            .then(() => Promise.all([store.settings(), store.tasks(today), store.checks(today)]))
-            .then(
-              ([settings, tasks, checks]) => ({ready: true, settings, tasks, checks}),
-              error => ({
-                ready: false,
-                message: error.todayMessage || 'Today 저장소에 연결하지 못했습니다.',
-                code: error.code,
-              }),
-            ),
+          timed(
+            'store',
+            store
+              .carryOver(today)
+              .then(() => Promise.all([store.settings(), store.tasks(today), store.checks(today)])),
+          ).then(
+            ([settings, tasks, checks]) => ({ready: true, settings, tasks, checks}),
+            error => ({
+              ready: false,
+              message: error.todayMessage || 'Today 저장소에 연결하지 못했습니다.',
+              code: error.code,
+            }),
+          ),
           // Only the Outlook feeds Today shows. `?fast=1` (the page's first ask) does not wait for
           // Outlook or Google: it shows what the server already has and the page asks again.
           calendar
-            ? calendar
-                .eventsBetween(access, start, end, {
+            ? timed(
+                'schedule',
+                calendar.eventsBetween(access, start, end, {
                   wait: !fast,
                   cals: ['work', 'personal'],
-                })
-                .catch(() => null)
+                }),
+              ).catch(() => null)
             : null,
           loadDeadlines(),
           // Bills due today and tomorrow from the ledger; left out quietly when it cannot be read.
@@ -473,10 +485,11 @@ export function todayRoutes({
             : fast
               ? (ledger.load(access).catch(() => null), BILLS_PENDING)
               : Promise.race([
-                  ledger.load(access),
+                  timed('ledger', ledger.load(access)),
                   new Promise(resolve => setTimeout(resolve, 4000, null).unref?.()),
                 ]).catch(() => null),
         ]);
+        res.setHeader?.('Server-Timing', serverTiming(timings));
         const config = configOrDefault(mine.settings?.config);
         const events = (schedule?.events || []).filter(
           e => (e.cal === 'work' || e.cal === 'personal') && isOnDay(e, today, start, end),

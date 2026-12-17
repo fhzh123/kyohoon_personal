@@ -10,3 +10,5 @@ server/dev.mjs
 # Research demo resources must be included in deployments.
 !work/demos/
 !work/demos/**
+
+# Keep public images in the static deployment. vercel.json excludes them from api/index only.

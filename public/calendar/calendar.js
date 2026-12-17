@@ -594,6 +594,7 @@
     url.searchParams.set('view', state.view);
     url.searchParams.set('date', iso(state.date));
     history.replaceState(null, '', url);
+    ensureView();
   }
 
   const go = (patch, options) => {
@@ -894,24 +895,60 @@
   // Two steps: `?fast=1` answers with what the server has on hand, so the month fills at once.
   // When Outlook or Google was still being fetched (`refreshing`), a second request waits for it.
   // A newer request always wins, so a slow first answer never replaces a fresher one.
-  let loadTurn = 0;
-  async function loadEvents({fast = true} = {}) {
-    const turn = ++loadTurn;
+  //
+  // Only the days on screen are asked for: a base window around today (it also feeds the upcoming
+  // list) and, when the view moves outside it, one more window around the shown month or year.
+  const baseRange = () => {
+    const today = startOfDay(new Date());
+    return {from: addDays(today, -45), to: addDays(today, 120)};
+  };
+  const viewRange = () => {
+    const d = state.date;
+    if (state.view === 'year')
+      return {from: new Date(d.getFullYear(), 0, 1), to: new Date(d.getFullYear(), 11, 31)};
+    return {
+      from: addDays(startOfWeek(new Date(d.getFullYear(), d.getMonth(), 1)), -7),
+      to: addDays(startOfWeek(new Date(d.getFullYear(), d.getMonth() + 1, 1)), 14),
+    };
+  };
+  const covers = (outer, inner) => outer.from <= inner.from && outer.to >= inner.to;
+  const touches = (e, r) => e.start < +addDays(r.to, 1) && e.end > +r.from;
+  let extra = null;
+  function ensureView() {
+    if (!live) return;
+    const need = viewRange();
+    if (covers(baseRange(), need)) extra = null;
+    else if (!extra || !covers(extra, need)) {
+      // A little beyond the screen, so the next few clicks need no request.
+      extra =
+        state.view === 'year' ? need : {from: addDays(need.from, -30), to: addDays(need.to, 60)};
+      loadEvents({range: extra, slot: 'extra'});
+    }
+  }
+  const reloadEvents = () => {
+    loadEvents();
+    if (extra) loadEvents({range: extra, slot: 'extra'});
+  };
+  const loadTurns = {base: 0, extra: 0};
+  async function loadEvents({fast = true, range = baseRange(), slot = 'base'} = {}) {
+    const turn = ++loadTurns[slot];
     let data;
     try {
-      const response = await fetch('/api/calendar/events' + (fast ? '?fast=1' : ''), {
+      const query = new URLSearchParams({from: iso(range.from), to: iso(range.to)});
+      if (fast) query.set('fast', '1');
+      const response = await fetch('/api/calendar/events?' + query, {
         credentials: 'same-origin',
         headers: {accept: 'application/json'},
       });
-      if (turn !== loadTurn) return;
+      if (turn !== loadTurns[slot]) return;
       if (!response.ok) {
         if (!live) showSample('예시 일정입니다. 로그인하면 실제 일정이 보입니다.');
         return;
       }
       data = await response.json();
-      if (turn !== loadTurn) return;
+      if (turn !== loadTurns[slot]) return;
     } catch {
-      if (turn !== loadTurn) return;
+      if (turn !== loadTurns[slot]) return;
       if (live) setNote('일정을 새로 불러오지 못했습니다. 잠시 뒤 다시 시도합니다.', true);
       else showSample('일정을 불러오지 못해 예시 일정을 보여 줍니다.', true);
       return;
@@ -925,7 +962,18 @@
     app.dataset.source = 'live';
     applyConfig(data.settings?.config);
     const real = data.events.filter(e => calendars.has(e.cal)).map(fromWire);
-    events = [...sample.events.filter(e => e.cal === 'holiday'), ...real].sort(byStart);
+    // This answer replaces what the window held; edits outside it stay. A base reload also drops
+    // days that no window covers any more.
+    const windows = slot === 'base' ? [range, extra].filter(Boolean) : null;
+    const ids = new Set(real.map(e => e.id));
+    events = [
+      ...events.filter(
+        e =>
+          e.cal === 'holiday' ||
+          (!ids.has(e.id) && !touches(e, range) && (!windows || windows.some(r => touches(e, r)))),
+      ),
+      ...real,
+    ].sort(byStart);
     shownCalendars = sample.calendars.filter(
       c => c.id === 'holiday' || c.own || data.calendars.includes(c.id),
     );
@@ -948,13 +996,13 @@
       );
     else setNote('Selectstar Outlook 게시 링크가 아직 등록되지 않았습니다.');
     refreshView();
-    if (data.refreshing && fast) loadEvents({fast: false});
+    if (data.refreshing && fast) loadEvents({fast: false, range, slot});
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && live && Date.now() - lastLoad > 60e3) loadEvents();
+    if (!document.hidden && live && Date.now() - lastLoad > 60e3) reloadEvents();
   });
   setInterval(() => {
-    if (!document.hidden && live) loadEvents();
+    if (!document.hidden && live) reloadEvents();
   }, 5 * 60e3);
 
   // ---------------------------------------------------------------- toast

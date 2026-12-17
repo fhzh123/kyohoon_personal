@@ -153,11 +153,16 @@ export function pageRoutes({
     const now = clock(),
       date = kstDay(now);
     const start = Date.parse(date + 'T00:00:00+09:00');
-    const schedule = await calendar.eventsBetween(access, start, start + 2 * DAY).catch(() => null);
+    // The plan is always a Personal event, so only that feed is read; the weather comes alongside.
+    const [schedule, weather] = await Promise.all([
+      calendar
+        .eventsBetween(access, start, start + 2 * DAY, {cals: ['personal']})
+        .catch(() => null),
+      seoulForecast().catch(() => null),
+    ]);
     if (!schedule) return send(res, 503, {error: '일정을 불러올 수 없습니다.'});
     const plan = nextPersonalPlan(schedule.events, now);
     if (!plan) return send(res, 200, {date});
-    const weather = await seoulForecast().catch(() => null);
     return send(res, 200, {
       date,
       message: planMessage(plan, weather, now),

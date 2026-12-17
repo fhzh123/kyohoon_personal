@@ -75,9 +75,11 @@ test('every Work page shows one sidebar with the same sections and only its own 
 test('the research journal loads the neutral tone and polish after the shared shell', async () => {
   const html = await source('work/app/index.html');
   const shell = html.indexOf('<!--/ws:assets-->'),
-    tone = html.indexOf('href="research-tone.css'),
-    polish = html.indexOf('href="refine.css');
-  assert.ok(shell > 0 && tone > shell && polish > tone);
+    late = html.indexOf('href="workspace.late.css');
+  // research-tone.css, refine.css and lab.css are built into workspace.late.css, in that order.
+  assert.ok(shell > 0 && late > shell);
+  const build = await source('scripts/build.mjs');
+  assert.match(build, /\['research-tone\.css', 'refine\.css', 'lab\.css'\]/);
   const {buildTone, retone, scopeSelector} = await import('../scripts/build-research-tone.mjs');
   assert.equal(await source('work/app/research-tone.css'), await buildTone());
   // Navy surfaces lose their blue cast; accents, category and status colours stay.
