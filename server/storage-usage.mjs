@@ -69,6 +69,7 @@ const TABLE_FEATURE = {
   calendar_events: 'calendar',
   calendar_settings: 'calendar',
   calendar_google: 'calendar',
+  calendar_feed_cache: 'calendar',
   travel_entries: 'travel',
   travel_media: 'travel',
   travel_settings: 'travel',

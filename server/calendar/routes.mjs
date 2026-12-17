@@ -13,6 +13,7 @@ import {anniversaryEvents} from './anniversaries.mjs';
 import {ledgerCalendarEvents} from '../ledger/links.mjs';
 import {createGoogleSync} from './google.mjs';
 import {inBackground} from '../background.mjs';
+import {feedCopies} from './feed-copies.mjs';
 
 // Calendar feeds come from published Outlook calendars (.ics links). Each link is a secret:
 // it stays in the server's environment and is never sent to the browser.
@@ -69,6 +70,7 @@ const EVENT_COLUMNS = 'id,cal,title,all_day,starts_at,ends_at,place,note,revisio
 const TAG_RETRY_MS = 5 * 60e3; // how long to skip the tag column after the database said it has none
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+const kstDate = ms => new Date(ms).toLocaleDateString('sv-SE', {timeZone: ZONE});
 const fail = (message, status = 400, code) =>
   Object.assign(new Error(message), {status, calendarMessage: message, code});
 
@@ -403,6 +405,28 @@ function localStore(file) {
 }
 
 // ---------------------------------------------------------------- routes
+/** Does an event (all-day dates are Korea-time days) overlap from..to (milliseconds)? */
+export const overlapsRange = (e, from, to) =>
+  e.allDay
+    ? Date.parse(e.end + 'T00:00:00+09:00') > from && Date.parse(e.start + 'T00:00:00+09:00') < to
+    : Date.parse(e.end) > from && Date.parse(e.start) < to;
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/**
+ * The span `?from=YYYY-MM-DD&to=YYYY-MM-DD` asks for (Korea-time days, `to` included), cut to the
+ * Calendar's window; the whole window without them. Throws 400 for a bad or too long span.
+ */
+export function requestedRange(params, window) {
+  const fromDay = params.get('from'),
+    toDay = params.get('to');
+  if (fromDay == null && toDay == null) return window;
+  const from = DATE.test(fromDay || '') ? Date.parse(fromDay + 'T00:00:00+09:00') : NaN,
+    to = DATE.test(toDay || '') ? Date.parse(toDay + 'T00:00:00+09:00') + DAY : NaN;
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 401 * DAY)
+    throw fail('보려는 기간을 확인해 주세요.', 400);
+  return {from: Math.max(from, window.from), to: Math.max(Math.min(to, window.to), window.from)};
+}
+
 /** `auth;dur=12.3, outlook;dur=4.0`: how long each part of an answer took, and nothing else. */
 export const serverTiming = timings =>
   Object.entries(timings)
@@ -437,6 +461,27 @@ export function calendarRoutes({
       return null;
     });
   const local = localStore(path.join(rootDir, 'private/calendar/state.json'));
+  // Saved copies of the feeds for a new instance's first answer (server/calendar/feed-copies.mjs).
+  const copies = feedCopies({authFetch, bearer, environment});
+  const savedAt = new Map(); // cal -> fetch time of the copy this instance last saved
+  // The Calendar's window (whole days), also the span a saved copy covers.
+  const calendarWindow = () => {
+    const today = Date.parse(
+      new Date(clock()).toLocaleDateString('sv-SE', {timeZone: ZONE}) + 'T00:00:00+09:00',
+    );
+    return {from: today - 400 * DAY, to: today + 401 * DAY};
+  };
+  function saveCopy(access, cal, url, fetched) {
+    if (!copies.enabled || !access || access.mode === 'local') return;
+    inBackground(
+      fetched.then(entry => {
+        if ((savedAt.get(cal) ?? -Infinity) >= entry.at) return;
+        savedAt.set(cal, entry.at);
+        const {from, to} = calendarWindow();
+        return copies.write(access, cal, url, entry.at, expandIcs(entry.text, {cal, from, to}));
+      }),
+    );
+  }
   const google = createGoogleSync({environment, fetcher, clock, authFetch, bearer, rootDir});
   // Google calls never hold a page or a save for long: past this, the work is left for the next sync.
   const within = (promise, ms, fallback) =>
@@ -484,16 +529,18 @@ export function calendarRoutes({
    * away, a new copy is fetched in the background, and the answer says `refreshing` so the page
    * asks again with `wait`.
    */
-  async function load(cal, url, wait) {
+  async function load(cal, url, wait, access) {
     const hit = cache.get(cal)?.href === url.href ? cache.get(cal) : null;
     if (hit && clock() - hit.at < CACHE_MS) return hit;
-    if (wait) return fetchFeed(cal, url);
-    inBackground(fetchFeed(cal, url));
+    const fetched = fetchFeed(cal, url);
+    saveCopy(access, cal, url, fetched);
+    if (wait) return fetched;
+    inBackground(fetched);
     return hit && clock() - hit.at < STALE_MS
       ? {...hit, refreshing: true}
       : {at: null, text: '', refreshing: true};
   }
-  async function outlook(from, to, {wait = true, cals} = {}) {
+  async function outlook(from, to, {wait = true, cals, access} = {}) {
     const feeds = CALENDAR_FEEDS.filter(([cal]) => !cals || cals.includes(cal))
       .map(([cal, key]) => [cal, feedUrl(environment[key])])
       .filter(([, u]) => u);
@@ -506,10 +553,21 @@ export function calendarRoutes({
         errors: [],
       };
     const now = clock();
+    // A first answer on an instance that has no usable copy of a feed starts from the saved one.
+    const missing = feeds.filter(([cal, u]) => {
+      const hit = cache.get(cal);
+      return !(hit?.href === u.href && now - hit.at < STALE_MS);
+    });
+    const saved =
+      !wait && access && missing.length ? await copies.read(access, missing, now) : new Map();
+    const overlaps = e => overlapsRange(e, from, to);
     const results = await Promise.all(
       feeds.map(async ([cal, u]) => {
         try {
-          const {text, at, refreshing} = await load(cal, u, wait);
+          const {text, at, refreshing} = await load(cal, u, wait, access);
+          const copy = saved.get(cal);
+          if (!text && copy && now - copy.at < STALE_MS)
+            return {cal, at: copy.at, refreshing: true, events: copy.events.filter(overlaps)};
           return {cal, at, refreshing, events: text ? expandIcs(text, {cal, from, to}) : []};
         } catch (error) {
           const stale = cache.get(cal);
@@ -552,7 +610,14 @@ export function calendarRoutes({
   // `cals` limits which Outlook feeds are read (Today needs no Paper feed).
   // `withLedger` adds the ledger's bill and card payment days (only the Calendar page asks for them,
   // so Today's schedule and the home plan never see them).
-  async function eventsBetween(access, from, to, {wait = true, cals, withLedger = false} = {}) {
+  // `wide`: read Google over this wider span (the Calendar's whole window) and keep only from..to,
+  // so every range the page asks for shares one cached Google answer.
+  async function eventsBetween(
+    access,
+    from,
+    to,
+    {wait = true, cals, withLedger = false, wide} = {},
+  ) {
     const store =
       access.mode === 'local'
         ? local
@@ -568,7 +633,7 @@ export function calendarRoutes({
       });
     };
     const [feed, own, settings, deadlines, fromGoogle, ledgerData] = await Promise.all([
-      timed('outlook', outlook(from, to, {wait, cals})),
+      timed('outlook', outlook(from, to, {wait, cals, access})),
       timed('store', store.list(fromIso, toIso)).then(
         rows => ({ready: true, rows, events: rows.map(rowToEvent)}),
         error => ({
@@ -580,11 +645,22 @@ export function calendarRoutes({
       ),
       store.settings().catch(() => null),
       loadDeadlines(),
-      within(timed('google', google.imported(access, from, to, {wait})), 9000, {
-        connected: true,
-        events: [],
-        error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.',
-      }),
+      within(
+        timed(
+          'google',
+          wide
+            ? google
+                .imported(access, wide.from, wide.to, {wait})
+                .then(r => ({...r, events: r.events.filter(e => overlapsRange(e, from, to))}))
+            : google.imported(access, from, to, {wait}),
+        ),
+        9000,
+        {
+          connected: true,
+          events: [],
+          error: '구글 캘린더 응답이 늦어 이번에는 빼고 보여 줍니다.',
+        },
+      ),
       // The ledger joins only when the page waits (its follow-up ask): the fast first answer
       // starts the read and says `refreshing`, so the page asks again (wait cap unchanged).
       withLedger && ledger
@@ -668,11 +744,8 @@ export function calendarRoutes({
       if (p === '/api/calendar/events') {
         if (req.method !== 'GET') throw fail('허용되지 않은 요청입니다.', 405);
         // Whole days, so the cached Google answer and the expanded feeds serve every load that day.
-        const today = Date.parse(
-          new Date(clock()).toLocaleDateString('sv-SE', {timeZone: ZONE}) + 'T00:00:00+09:00',
-        );
-        const from = today - 400 * DAY,
-          to = today + 401 * DAY;
+        const window = calendarWindow();
+        const {from, to} = requestedRange(url.searchParams, window);
         // `?fast=1`: the page's first ask. It gets what is on hand now and asks again when `refreshing`.
         const wait = url.searchParams.get('fast') !== '1';
         const {
@@ -686,7 +759,7 @@ export function calendarRoutes({
           google: fromGoogle,
           refreshing,
           timings,
-        } = await eventsBetween(access, from, to, {wait, withLedger: true});
+        } = await eventsBetween(access, from, to, {wait, withLedger: true, wide: window});
         res.setHeader?.('Server-Timing', serverTiming({auth: authMs, ...timings}));
         // Copy anything Google is missing, at most every ten minutes. Saving an event already updates
         // Google right away, so this check runs behind the answer instead of holding the page.
@@ -706,6 +779,7 @@ export function calendarRoutes({
           deadlines: deadlines
             ? {generatedAt: deadlines.generatedAt, schedule: deadlines.schedule}
             : null,
+          range: {from: kstDate(from), to: kstDate(Math.max(from, to - DAY))},
           store: own.ready ? {ready: true, tags: used.tags} : {ready: false, message: own.message},
           settings: {config, revision: settings?.revision ?? null},
         });
