@@ -105,14 +105,14 @@ function savedCopiesWorld({key = randomBytes(32).toString('base64')} = {}) {
     if (url.startsWith('/rest/v1/calendar_google')) return new Response('[]');
     return new Response('[]');
   };
-  const instance = () => {
+  const instance = ({userId = 'u1'} = {}) => {
     const environment = {CALENDAR_ICS_WORK: outlook.work, PAPER_ENCRYPTION_KEY: key};
     const routes = calendarRoutes({
       authorize: async () => ({
         mode: 'supabase',
         role: 'editor',
         isOwner: true,
-        userId: 'u1',
+        userId,
         token: 't',
       }),
       send: (res, status, value) => Object.assign(res, {status, body: value}),
@@ -204,5 +204,14 @@ test('the Calendar can ask for just the days it shows', async () => {
     '?from=2025-01-01&to=2026-12-31',
   ])
     assert.equal((await ask('/api/calendar/events' + bad)).status, 400, bad);
+  await settle();
+});
+
+test('a copy saved by one owner account opens for another owner account', async () => {
+  const w = savedCopiesWorld();
+  await w.instance()('/api/calendar/events');
+  await settle();
+  const other = w.instance({userId: 'u2'});
+  assert.deepEqual(workTitles(await other('/api/calendar/events?fast=1')), ['회의 v1']);
   await settle();
 });

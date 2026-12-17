@@ -33,7 +33,7 @@ node scripts/perf/bench.mjs --serve 4321   # 브라우저: http://127.0.0.1:4321
 
 크기(KB)는 압축 전 값입니다. 운영의 Vercel은 함수 응답도 `content-encoding: br`로 압축해 보냅니다(실측). 그래서 함수 안에 압축을 따로 넣지 않았습니다.
 
-가짜 자료의 크기는 운영 행의 크기에 맞췄습니다(크기만 읽었습니다). 연구 일지 상태는 약 46 KB, 가계부 거래는 약 700건(350 KB), 일정 행은 13개입니다. Outlook 피드는 실제 내용을 몰라서, 피드마다 일정 250개와 끝없는 주간 반복 15개로 만들었습니다. Calendar 응답 크기는 이 가짜 피드 기준이라 운영과 다를 수 있습니다.
+가짜 자료는 bench의 설정값일 뿐, 사이트 DB에서 가져온 것이 아닙니다(`scripts/perf/bench.mjs` 위쪽). 연구 일지 상태 약 46 KB, 가계부 거래 700건(카드 결제 이체 포함), 일정 행 13개로 두었습니다. Outlook 피드는 피드마다 일정 250개와 끝없는 주간 반복 15개라, Calendar 응답 크기는 실제 피드와 다를 수 있습니다.
 
 "새 인스턴스"는 메모리 캐시가 빈 처리기입니다. Vercel이 새 인스턴스를 띄우는 시간(모듈 로드, 플랫폼 시작)은 들어 있지 않습니다. 플랫폼 콜드 스타트는 재지 못했습니다(아래 "남은 것" 참고).
 
@@ -42,17 +42,17 @@ node scripts/perf/bench.mjs --serve 4321   # 브라우저: http://127.0.0.1:4321
 | 구간 | 인스턴스 | 전 | 후 | 전 KB | 후 KB | Supabase 호출/직렬 단계 (전 → 후) |
 |---|---|---:|---:|---:|---:|---|
 | 홈 `/` | 새 | 44 | 41 | 30 | 30 | 2/1 → 2/1 |
-| 홈 `/api/home-plan` (마스코트) | 새 | 955 | 773 | 0 | 0 | 5/5 → 6/4 |
+| 홈 `/api/home-plan` (마스코트) | 새 | 955 | 752 | 0 | 0 | 5/5 → 5/4 |
 | 홈 `/api/home-plan` | 같은 | 74 | 79 | 0 | 0 | 5/2 → 5/2 |
 | Today `/today` | 새 | 40 | 44 | 20 | 20 | 2/1 → 2/1 |
-| Today `/api/today?fast=1` | 새 | 110 | 117 | 1 | 1 | 12/3 → 12/3 |
-| Today `/api/today` (Outlook 대기) | 새 | 747 | 779 | 1 | 1 | 12/5 → 14/5 |
-| Today `/api/today` | 같은 | 146 | 118 | 1 | 1 | 12/4 → 10/3 |
+| Today `/api/today?fast=1` | 새 | 110 | 113 | 1 | 1 | 12/3 → 12/3 |
+| Today `/api/today` (Outlook 대기) | 새 | 747 | 754 | 1 | 1 | 12/5 → 12/5 |
+| Today `/api/today` | 같은 | 146 | 112 | 1 | 1 | 12/4 → 10/3 |
 | Calendar `/calendar` | 새 | 37 | 40 | 18 | 18 | 2/1 → 2/1 |
-| Calendar 첫 요청 `?fast=1` | 새 | 85 (Outlook 없음) | 111 (Outlook 사본 포함) | 69 | 223 | 9/2 → 10/2 |
-| Calendar 첫 요청 `?fast=1` | 같은 | 91 | 92 | 936 | 230 | 8/2 → 7/2 |
-| Calendar 두 번째 요청 (Outlook 대기) | 새 | 764 | 782 | 936 | 230 | 9/5 → 12/5 |
-| Calendar 두 번째 요청 | 같은 | 192 | 94 | 936 | 230 | 8/4 → 6/2 |
+| Calendar 첫 요청 `?fast=1` | 새 | 85 (Outlook 없음) | 106 (Outlook 사본 포함) | 69 | 223 | 9/2 → 10/2 |
+| Calendar 첫 요청 `?fast=1` | 같은 | 91 | 90 | 936 | 230 | 8/2 → 7/2 |
+| Calendar 두 번째 요청 (Outlook 대기) | 새 | 764 | 775 | 936 | 234 | 9/5 → 9/5 |
+| Calendar 두 번째 요청 | 같은 | 192 | 97 | 936 | 234 | 8/4 → 6/2 |
 | 연구 일지 `/work` | 새 | 37 | 42 | 17 | 17 | 2/1 → 2/1 |
 | 연구 일지 `/work/app/index.html` (자료 포함) | 새 | 78 | 82 | 89 | 89 | 3/2 → 3/2 |
 | 연구 일지 `/api/work-bootstrap` | 새 | 81 | 79 | 61 | 61 | 3/2 → 3/2 |
@@ -67,11 +67,11 @@ node scripts/perf/bench.mjs --serve 4321   # 브라우저: http://127.0.0.1:4321
 | 구간 | 인스턴스 | 전 | 후 |
 |---|---|---:|---:|
 | 홈 `/` | 새 | 130 | 127 |
-| 홈 `/api/home-plan` | 새 | 1047 | 851 |
-| Today `/api/today?fast=1` | 새 | 367 | 372 |
-| Today `/api/today` | 새 / 같은 | 834 / 486 | 868 / 369 |
-| Calendar 첫 요청 `?fast=1` | 새 | 257 (Outlook 없음) | 277 (Outlook 사본 포함) |
-| Calendar 두 번째 요청 | 새 / 같은 | 851 / 520 | 887 / 265 |
+| 홈 `/api/home-plan` | 새 | 1047 | 832 |
+| Today `/api/today?fast=1` | 새 | 367 | 366 |
+| Today `/api/today` | 새 / 같은 | 834 / 486 | 838 / 367 |
+| Calendar 첫 요청 `?fast=1` | 새 | 257 (Outlook 없음) | 278 (Outlook 사본 포함) |
+| Calendar 두 번째 요청 | 새 / 같은 | 851 / 520 | 857 / 271 |
 | 연구 일지 `/work/app/index.html` | 새 | 248 | 250 |
 | 1시간마다 세션 갱신 뒤 `/` | 새 | 543 | 549 |
 
@@ -79,8 +79,8 @@ node scripts/perf/bench.mjs --serve 4321   # 브라우저: http://127.0.0.1:4321
 
 | 지표 | 전 (p50 / p90) | 후 (p50 / p90) |
 |---|---:|---:|
-| 새 인스턴스에서 Calendar에 Outlook 일정이 처음 보이기까지 (서버) | 849 / 1108 ms (첫 요청은 빈 Outlook, 두 번째 요청이 Outlook을 기다림) | **111 / 277 ms** (첫 요청이 저장된 사본을 보여 줌) |
-| 같은 인스턴스에서 Calendar 전체 응답 | 192 / 520 ms | **94 / 265 ms** |
+| 새 인스턴스에서 Calendar에 Outlook 일정이 처음 보이기까지 (서버) | 849 / 1108 ms (첫 요청은 빈 Outlook, 두 번째 요청이 Outlook을 기다림) | **106 / 278 ms** (첫 요청이 저장된 사본을 보여 줌, `supabase/calendar-feed-cache.sql` 적용 뒤에만) |
+| 같은 인스턴스에서 Calendar 전체 응답 | 192 / 520 ms | **97 / 271 ms** |
 | Calendar 응답 크기 (압축 전 / gzip) | 936 KB / 76 KB | **230 KB / 약 19 KB** |
 | Calendar 메인 스레드 (CPU 4배 감속) | 1438 ms | **758 ms** |
 | 연구 일지 인증 함수를 거치는 파일 / 전체 요청 | 5 / 37 | **3 / 35** |
@@ -92,19 +92,20 @@ node scripts/perf/bench.mjs --serve 4321   # 브라우저: http://127.0.0.1:4321
 - **Calendar 기간 요청.** 서버는 `GET /api/calendar/events?from=YYYY-MM-DD&to=YYYY-MM-DD`를 받습니다. 끝 날짜를 포함하고, 최대 401일이며, 형식이 틀리면 400입니다. Outlook과 Google은 서버가 전체 창으로 캐시하고 요청 기간으로 걸러서, 달을 옮길 때마다 외부를 다시 부르지 않습니다. 페이지(`public/calendar/calendar.js`, Frontend_Engineer)는 오늘 -45~+120일을 먼저 받습니다. 보는 달이 그 밖이면 그 달 둘레를, 연 보기면 그해를 한 번 더 받습니다.
 - **마스코트 일정** (`/api/home-plan`). 쓰는 것이 Personal 일정뿐이라 Personal 피드만 읽고, 날씨를 같이 받습니다(전에는 일정 다음에 받음).
 - **연구 일지 CSS** (`scripts/build.mjs`, `work/app/index.html`, Frontend_Engineer). `research-tone`, `refine`, `lab` 세 파일을 `workspace.late.css` 하나로 합쳤습니다. 순서는 그대로라 캐스케이드도 같습니다. `/work/app/*` 파일은 하나하나 인증 함수를 거치므로, 요청 수가 줄면 함수 호출도 줄어듭니다.
+- **함수 묶음** (`vercel.json`, `.vercelignore`, `server/storage-usage.mjs`, Engineer(Codex)). 정적 배포(CDN)에는 그대로 두고, 함수 `api/index.mjs`의 includeFiles에서 public의 png·jpg·webp·gif를 뺐습니다. 함수가 읽는 Resume HTML, `regions.json`, CSS·JS 해시 대상, PDF용 CSS·폰트·Chromium은 남겼습니다.
 - **Server-Timing.** `/api/calendar/events`와 `/api/today`의 응답에 `auth`, `outlook`, `google`, `store`, `ledger`, `schedule`에 걸린 시간(ms)을 붙였습니다. 인증을 통과한 응답에만 붙고, 이름과 숫자뿐입니다. 연구 일지는 전부터 `auth`, `data`를 붙이고 있었습니다. 배포 뒤 주인 계정의 브라우저 개발자 도구 Network → Timing에서 운영 숫자를 볼 수 있습니다.
 
 ## 0.5초를 못 맞춘 곳과 이유
 
-- **새 인스턴스에서 Outlook과 Google을 기다리는 두 번째 요청** (Calendar 782 ms, Today 779 ms). 이 시간은 Outlook과 Google의 응답 시간 자체입니다(가정 700 ms, 150+400 ms). 이제 화면은 첫 응답(0.1~0.3초)에 저장된 사본으로 채워지고, 두 번째 요청은 최신으로 바꾸는 일만 합니다. Google 일정은 아직 저장 사본이 없어서 새 인스턴스의 첫 응답에 빠집니다.
+- **새 인스턴스에서 Outlook과 Google을 기다리는 두 번째 요청** (p50 기준 Calendar 775 ms, Today 754 ms). 이 시간은 Outlook과 Google의 응답 시간 자체입니다(가정 700 ms, 150+400 ms). 이제 화면은 첫 응답(0.1~0.3초)에 저장된 사본으로 채워지고, 두 번째 요청은 최신으로 바꾸는 일만 합니다. Google 일정은 아직 저장 사본이 없어서 새 인스턴스의 첫 응답에 빠집니다.
 - **1시간마다 세션 갱신** (`/` 462~549 ms). Supabase `/auth/v1/token` 자체가 p50 418 ms, p90 1115 ms입니다(실측). 서버에서 더 줄일 수 있는 것은 갱신 뒤 사용자·회원 확인 한 단계(35~120 ms)뿐입니다. 크게 줄이려면 Supabase의 JWT 만료 시간을 늘려 갱신을 드물게 해야 하는데, 이건 보안과 맞바꾸는 일이라 사용자가 정할 문제입니다.
-- **마스코트 일정** (`/api/home-plan`, 새 인스턴스 773 ms). 화면을 막지 않는 배경 요청이지만, 여전히 Outlook과 Google을 기다립니다. 기다리지 않게 바꾸면 사본에 없는 Google 일정이 말풍선에서 빠질 수 있어서 이번에는 바꾸지 않았습니다.
-- **플랫폼 콜드 스타트는 재지 못함.** 함수 묶음에 `server`, `views`, `work`(demos 19 MB), `public`(44 MB, 그중 mascot 18 MB·gallery 15 MB·fonts 7 MB), `@sparticuz/chromium/bin`(67 MB)이 모두 들어 약 150 MB입니다. 모듈 import 자체는 로컬에서 30~40 ms입니다. 묶음을 줄이는 작업은 Engineer(Codex)가 맡았는데, 실행 승인 대기로 이번 PR에는 들어가지 못했습니다.
+- **마스코트 일정** (`/api/home-plan`, 새 인스턴스 752 ms). 화면을 막지 않는 배경 요청이지만, 여전히 Outlook과 Google을 기다립니다. 기다리지 않게 바꾸면 사본에 없는 Google 일정이 말풍선에서 빠질 수 있어서 이번에는 바꾸지 않았습니다.
+- **플랫폼 콜드 스타트는 재지 못함.** 함수 묶음에 `server`, `views`, `work`(demos 19 MB), `public`(44 MB, 그중 mascot 18 MB·gallery 15 MB·fonts 7 MB), `@sparticuz/chromium/bin`(67 MB)이 모두 들어 약 150 MB입니다. 모듈 import 자체는 로컬에서 28~40 ms입니다. Engineer(Codex)가 CDN이 먼저 내보내는 public 래스터 이미지 203개를 함수 묶음에서 뺐습니다(로컬 빌드 기준 명시 포함량 154.7 → 120.1 MiB, -22%). import 시간은 28.4 → 27.9 ms로 거의 같습니다. 묶음이 작아지면 새 인스턴스를 띄우는 시간이 줄 것으로 보지만, Vercel에서 직접 재지는 못했습니다.
 
 ## 남은 후보
 
 1. Google 가져온 일정도 같은 방식으로 암호화한 최소 필드 사본으로 저장(새 인스턴스 첫 응답에 Google 일정 포함).
-2. 함수 묶음 줄이기: CDN이 먼저 내보내는 이미지(`public/mascot`, `public/gallery`)를 `includeFiles`에서 빼기. PDF용 chromium을 별도 함수로 떼기. `BUNDLE_INCLUDES` 테스트도 같이 고쳐야 합니다.
+2. PDF용 chromium을 별도 함수로 떼기(Engineer 제안). 같은 인증·출처 검사를 쓰는 PDF 전용 엔트리를 두고, 기본 함수에서 PDF import와 `chromium/bin`을 빼면 명시 포함량이 120.1 → 약 53.3 MiB로 줄어듭니다.
 3. `workspace.bundle.js` 최소화(terser, gzip 72.7 → 54.8 KB). terser를 직접 의존성으로 넣어야 합니다.
 4. Calendar 응답 필드 줄이기: `id`가 cal·uid·시작을 반복합니다. 클라이언트 계약을 같이 바꿔야 합니다.
 5. 접근 토큰 쿠키가 남아 있는데 이미 만료됐을 때(지금은 실패 → 갱신 → 재확인으로 직렬 3단계), JWT의 `exp`만 보고 바로 갱신하기. 쿠키 수명이 토큰 수명과 같아서 드문 경우입니다.

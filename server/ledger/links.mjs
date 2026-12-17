@@ -48,6 +48,10 @@ export function createLedgerReader({authFetch, bearer, rootDir = '.'}) {
         return data.revision ? {book: data.book, transactions: data.transactions} : null;
       }
       const store = supabaseStore({authFetch, bearer, token: access.token});
+      if (!access.userId) {
+        const data = await store.load(); // no user to keep it for
+        return data.revision ? {book: data.book, transactions: data.transactions} : null;
+      }
       const hit = kept.get(access.userId);
       // With nothing kept there is nothing to compare, so the full read starts at once.
       if (hit) {

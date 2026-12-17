@@ -7,7 +7,7 @@
 // What is kept, and how (reviewed with the Security_Engineer):
 // - only what the calendar draws: id, calendar, title, start, end, all-day. Never the place, notes,
 //   attendees or meeting links, and never the feed address;
-// - encrypted with PAPER_ENCRYPTION_KEY (AES-GCM, bound to the owner and the feed), like the Google
+// - encrypted with PAPER_ENCRYPTION_KEY (AES-GCM, bound to the site and the feed), like the Google
 //   connection's token; without the key nothing is kept;
 // - with an HMAC of the feed address (its own key, derived from the encryption key), so a copy is used only while the address is the same one;
 // - read and written with the owner's own token (owner-only RLS); a write only replaces an older
@@ -27,7 +27,8 @@ export function feedCopies({authFetch, bearer, environment = {}}) {
   const sourceMac = (cal, href) =>
     createHmac('sha256', macKey).update(`calendar-feed:${cal}:${href}`).digest('base64url');
   const purpose = cal => `calendar-feed:${cal}`;
-  const owner = access => access.userId || 'owner';
+  // One row per feed is shared by every owner account, so the copy is bound to the site, not a user.
+  const SITE = 'site';
   let missingUntil = 0; // after the table turned out missing, stop asking for a while
 
   /** Saved events of these feeds for this visitor: Map cal -> {at, events}. Never throws. */
@@ -49,7 +50,7 @@ export function feedCopies({authFetch, bearer, environment = {}}) {
         const row = Array.isArray(rows) ? rows.find(r => r.id === cal) : null;
         if (!row || row.source !== sourceMac(cal, url.href)) continue;
         try {
-          const events = JSON.parse(decryptKey(row.body, owner(access), purpose(cal), environment));
+          const events = JSON.parse(decryptKey(row.body, SITE, purpose(cal), environment));
           if (Array.isArray(events)) found.set(cal, {at: Date.parse(row.fetched_at), events});
         } catch {
           // a copy that cannot be opened (another key, or damaged) is skipped
@@ -73,7 +74,7 @@ export function feedCopies({authFetch, bearer, environment = {}}) {
         end,
         allDay,
       }));
-      const body = encryptKey(JSON.stringify(minimal), owner(access), purpose(cal), environment);
+      const body = encryptKey(JSON.stringify(minimal), SITE, purpose(cal), environment);
       delete body.last4; // encryptKey's hint for API keys; it would leak the last characters here
       if (body.data.length > MAX_CHARS) return;
       const response = await authFetch('/rest/v1/rpc/calendar_feed_cache_put', {
