@@ -343,7 +343,7 @@
     const rows = taskAllocations(task, tasks);
     if (!rows.length) return '<span class="timeline-row-owner is-unassigned">담당 미정</span>';
     const finished = isDone(tasks, task);
-    return `<span class="task-allocation-list timeline-row-owner" title="${task.parentId ? 'L5 리소스' : task.allocationMode === 'manual' ? 'L4 직접 입력 / MM 집계 제외' : '하위 L5의 동시 배정 최대값'}">${rows
+    return `<span class="task-allocation-list timeline-row-owner" title="${task.parentId ? 'L5 리소스' : task.allocationMode === 'manual' ? 'L4 직접 입력 / MM 집계 제외' : '하위 L5의 동시 배정 최대값 / 완료 제외'}">${rows
       .map(row => (finished || row.done ? {owner: row.owner, percent: 0, label: '완료'} : row))
       .map(
         row =>
