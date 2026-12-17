@@ -142,8 +142,8 @@ export function shapeSupabase(raw) {
   };
 }
 
-/** Total bytes of every file under dir; missing folders count as 0. */
-export async function folderBytes(dir) {
+/** Total bytes under dir, optionally filtering by filename. Missing folders count as 0. */
+export async function folderBytes(dir, includeFile = () => true) {
   let total = 0;
   let entries;
   try {
@@ -154,13 +154,13 @@ export async function folderBytes(dir) {
   }
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) total += await folderBytes(full);
-    else if (entry.isFile()) total += (await stat(full)).size;
+    if (entry.isDirectory()) total += await folderBytes(full, includeFile);
+    else if (entry.isFile() && includeFile(entry.name)) total += (await stat(full)).size;
   }
   return total;
 }
 
-// Must match functions["api/index.mjs"].includeFiles in vercel.json (a test checks it).
+// The folder and extension lists match api/index.mjs includeFiles in vercel.json.
 export const BUNDLE_INCLUDES = [
   'server',
   'views',
@@ -169,14 +169,34 @@ export const BUNDLE_INCLUDES = [
   'node_modules/@sparticuz/chromium/bin',
 ];
 
-/** What this running deployment carries: every includeFiles folder, with work/ split into its
- * subfolders (app, expenses, demos) so the large demo resources show on their own. */
+// Raster files under public/ go through Vercel's filesystem route before the function.
+export const BUNDLE_PUBLIC_EXTENSIONS = [
+  'css',
+  'js',
+  'html',
+  'json',
+  'svg',
+  'ico',
+  'ttf',
+  'woff',
+  'woff2',
+  'txt',
+  'md',
+  'webmanifest',
+  'bin',
+];
+const includePublicFile = name => BUNDLE_PUBLIC_EXTENSIONS.includes(path.extname(name).slice(1));
+
+/** Explicit function includes, minus CDN-only rasters, with a separate row for each work/ subfolder. */
 export async function bundleUsage(rootDir) {
   const folders = [];
   for (const name of BUNDLE_INCLUDES) {
     const dir = path.join(rootDir, name);
     if (name !== 'work') {
-      folders.push({name, bytes: await folderBytes(dir)});
+      folders.push({
+        name,
+        bytes: await folderBytes(dir, name === 'public' ? includePublicFile : undefined),
+      });
       continue;
     }
     let loose = 0;

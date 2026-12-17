@@ -1,13 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {JSDOM} from 'jsdom';
 import {createHandler} from '../server/app.mjs';
 import {canViewStorageUsage} from '../server/policy.mjs';
 import {
   BUCKET_FEATURE,
   BUNDLE_INCLUDES,
+  BUNDLE_PUBLIC_EXTENSIONS,
   bundleUsage,
+  folderBytes,
   groupTables,
   shapeSupabase,
   summarizeCharges,
@@ -555,14 +560,26 @@ test('all six production buckets map to a feature, and the SQL buckets are cover
   assert.deepEqual([...new Set(created)].sort(), live);
 });
 
-test('the measured bundle folders are exactly vercel.json includeFiles, with work/ split', async () => {
+test('the measured bundle follows function includes and excludes while images stay on the static route', async () => {
   const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
-  const include = config.functions['api/index.mjs'].includeFiles;
-  const match = /^\{(.+)\}\/\*\*\/\*$/.exec(include);
-  assert.ok(match, 'includeFiles keeps the {a,b}/**/* form: ' + include);
-  assert.deepEqual([...BUNDLE_INCLUDES].sort(), match[1].split(',').sort());
-
-  const root = new URL('../', import.meta.url).pathname.replace(/^\/(\w:)/, '$1');
+  const {includeFiles: include, excludeFiles} = config.functions['api/index.mjs'];
+  // Vercel's Node builder copies explicit includes before applying trace exclusions.
+  assert.equal(
+    include,
+    '{{' +
+      BUNDLE_INCLUDES.filter(name => name !== 'public').join(',') +
+      '}/**/*,' +
+      'public/**/*.{' +
+      BUNDLE_PUBLIC_EXTENSIONS.join(',') +
+      '}}',
+  );
+  assert.match(excludeFiles, /public\/\*\*\/\*\.\{png,jpg,jpeg,webp,gif\}/);
+  const filesystem = config.routes.findIndex(route => route.handle === 'filesystem');
+  const functionFallback = config.routes.findIndex(
+    route => route.src === '/(.*)' && route.dest === '/api/index',
+  );
+  assert.ok(filesystem >= 0 && filesystem < functionFallback);
+  const root = fileURLToPath(new URL('../', import.meta.url));
   const bundle = await bundleUsage(root);
   const names = bundle.folders.map(f => f.name);
   for (const name of ['server', 'views', 'public', 'work/app', 'work/demos', 'work/expenses'])
@@ -574,4 +591,24 @@ test('the measured bundle folders are exactly vercel.json includeFiles, with wor
     bundle.folders.reduce((sum, f) => sum + f.bytes, 0),
   );
   assert.ok(bundle.folders.find(f => f.name === 'work/demos').bytes > 0);
+  assert.ok(
+    bundle.folders.find(f => f.name === 'public').bytes <
+      (await folderBytes(path.join(root, 'public'))),
+  );
+  const fixture = await mkdtemp(path.join(tmpdir(), 'api-bundle-'));
+  try {
+    await mkdir(path.join(fixture, 'public', 'nested'), {recursive: true});
+    for (const file of [
+      'index.html',
+      'style.css',
+      'image.png',
+      'nested/photo.webp',
+      'nested/font.ttf',
+    ])
+      await writeFile(path.join(fixture, 'public', file), 'x');
+    const measured = await bundleUsage(fixture);
+    assert.equal(measured.folders.find(f => f.name === 'public').bytes, 3);
+  } finally {
+    await rm(fixture, {recursive: true, force: true});
+  }
 });
