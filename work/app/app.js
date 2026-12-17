@@ -1399,12 +1399,12 @@
       $('#task-allocations').innerHTML =
         `<p class="allocation-heading">${isL5 ? 'L5 담당자별 리소스' : manual ? 'L4 리소스 직접 입력' : 'L5 합산 최대값 / 자동'}</p>${rows
           .map((row, index) => {
-            const {owner: name, percent} = row;
-            return `<div class="allocation-row" style="--allocation:${Math.min(100, percent ?? 0)}%"><label for="allocation-${index}">${esc(name)}</label><div class="allocation-track" aria-hidden="true"><i></i></div><label class="allocation-value"><span class="sr-only">${esc(name)} 리소스 비율</span><input id="allocation-${index}" name="allocation-${index}" type="number" min="0" ${isL5 ? 'max="100"' : ''} step="0.1" inputmode="decimal" placeholder="미입력" data-allocation-input data-allocation-owner="${esc(name)}" value="${percent ?? ''}" ${readOnly || !manual ? 'readonly' : ''}><span>%</span></label></div>`;
+            const {owner: name, percent, done} = row;
+            return `<div class="allocation-row" style="--allocation:${Math.min(100, percent ?? 0)}%"><label for="allocation-${index}">${esc(name)}</label><div class="allocation-track" aria-hidden="true"><i></i></div><label class="allocation-value"><span class="sr-only">${esc(name)} 리소스 비율</span><input id="allocation-${index}" name="allocation-${index}" type="number" min="0" ${isL5 ? 'max="100"' : ''} step="0.1" inputmode="decimal" placeholder="${done ? '완료' : '미입력'}" data-allocation-input data-allocation-owner="${esc(name)}" value="${percent ?? ''}" ${readOnly || !manual ? 'readonly' : ''}><span>%</span></label></div>`;
           })
           .join(
             '',
-          )}<p class="field-help">${isL5 ? 'L5 과업 하나당 0~100%. 빈칸은 미입력이며 0%와 구분합니다.' : manual ? 'L4 직접 입력값은 표시용이며 MM과 전체 담당자 리소스 합계에는 포함하지 않습니다.' : '하위 L5를 같은 날짜에 합산한 담당자별 최대값입니다. L5 변경 시 자동으로 갱신됩니다.'}</p>${!rows.length ? '<p class="field-help">담당자와 하위 L5 리소스를 입력해 주세요.</p>' : ''}<div id="allocation-warning" class="allocation-warning" aria-live="polite"></div>`;
+          )}<p class="field-help">${isL5 ? 'L5 과업 하나당 0~100%. 빈칸은 미입력이며 0%와 구분합니다.' : manual ? 'L4 직접 입력값은 표시용이며 MM과 전체 담당자 리소스 합계에는 포함하지 않습니다.' : '완료한 것을 뺀 하위 L5를 같은 날짜에 합산한 담당자별 최대값입니다. L5 변경 시 자동으로 갱신됩니다.'}</p>${!rows.length ? '<p class="field-help">담당자와 하위 L5 리소스를 입력해 주세요.</p>' : ''}<div id="allocation-warning" class="allocation-warning" aria-live="polite"></div>`;
       updateAllocationWarning();
     }
     $('#l4-allocation-manual').onchange = () => {

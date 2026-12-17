@@ -254,13 +254,13 @@
   const isDone = (tasks, task) =>
     task.status === 'done' ||
     window.ResearchHierarchy.ancestorsOf(tasks, task.id).some(a => a.status === 'done');
-  // 완료 work no longer takes anyone's time; only an L4's own label still counts it.
-  function resourceSummary(tasks, start, end, {includeDone = false} = {}) {
+  // 완료 work no longer takes anyone's time, in MM or in any percent shown.
+  function resourceSummary(tasks, start, end) {
     if (!P.validDate(start) || !P.validDate(end) || start > end) return [];
     const groups = new Map();
     for (const task of tasks) {
       if (!task.parentId || task.status === 'paused') continue;
-      if (!includeDone && isDone(tasks, task)) continue;
+      if (isDone(tasks, task)) continue;
       const range = task;
       if (!scheduled(range) || range.start > end || range.end < start) continue;
       for (const row of allocationsOf(task)) {
@@ -315,11 +315,18 @@
     const scheduledChildren = children.filter(scheduled);
     const start = scheduledChildren.reduce((a, t) => (a && a < t.start ? a : t.start), ''),
       end = scheduledChildren.reduce((b, t) => (b > t.end ? b : t.end), '');
-    const summary = resourceSummary(children, start, end, {includeDone: true}),
+    // 완료 여부는 위 L4까지 봐야 하므로 전체 목록(tasks)으로 거릅니다.
+    const open = children.filter(child => !isDone(tasks, child));
+    const summary = resourceSummary(open, start, end),
       names = [...new Set([...ownersOf(task), ...children.flatMap(ownersOf)])];
     return names.map(owner => {
       const row = summary.find(row => row.owner === owner);
-      return {owner, percent: row?.assigned ? row.peak : null};
+      const mine = list => list.some(child => ownersOf(child).includes(owner));
+      return {
+        owner,
+        percent: row?.assigned ? row.peak : null,
+        done: !mine(open) && mine(children),
+      };
     });
   }
   function currentResourcePeriod(unit, day = P.iso(new Date())) {
@@ -335,7 +342,14 @@
   function allocationHTML(task, esc, tasks = []) {
     const rows = taskAllocations(task, tasks);
     if (!rows.length) return '<span class="timeline-row-owner is-unassigned">담당 미정</span>';
-    return `<span class="task-allocation-list timeline-row-owner" title="${task.parentId ? 'L5 리소스' : task.allocationMode === 'manual' ? 'L4 직접 입력 / MM 집계 제외' : '하위 L5의 동시 배정 최대값'}">${rows.map(row => `<span class="task-allocation${row.percent > 100 ? ' is-over' : ''}" style="--allocation:${Math.min(100, row.percent ?? 0)}%"><span class="task-allocation-name">${esc(row.owner)}</span><span class="task-allocation-track" aria-hidden="true"><i></i></span><span class="task-allocation-percent">${row.percent === null ? '미입력' : row.percent + '%'}</span></span>`).join('')}</span>`;
+    const finished = isDone(tasks, task);
+    return `<span class="task-allocation-list timeline-row-owner" title="${task.parentId ? 'L5 리소스' : task.allocationMode === 'manual' ? 'L4 직접 입력 / MM 집계 제외' : '하위 L5의 동시 배정 최대값 / 완료 제외'}">${rows
+      .map(row => (finished || row.done ? {owner: row.owner, percent: 0, label: '완료'} : row))
+      .map(
+        row =>
+          `<span class="task-allocation${row.percent > 100 ? ' is-over' : ''}" style="--allocation:${Math.min(100, row.percent ?? 0)}%"><span class="task-allocation-name">${esc(row.owner)}</span><span class="task-allocation-track" aria-hidden="true"><i></i></span><span class="task-allocation-percent">${row.label || (row.percent === null ? '미입력' : row.percent + '%')}</span></span>`,
+      )
+      .join('')}</span>`;
   }
   function renderResources(
     host,

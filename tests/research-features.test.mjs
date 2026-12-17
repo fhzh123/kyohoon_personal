@@ -2087,7 +2087,15 @@ test('completed L5 work is left out of the resource MM but still labels its L4',
     assert.deepEqual([...person.taskIds], ['open']);
     assert.equal(R.planRange([task('closed', 50, 'done')]), null);
     const root = {id: 'root', title: 'root', owner: 'A'};
-    assert.equal(C.taskAllocations(root, [root, task('closed', 50, 'done')])[0].percent, 50);
+    const both = [root, ...tasks.map(t => ({...t}))];
+    assert.equal(C.taskAllocations(root, both)[0].percent, 40, '완료한 50%는 L4 표시에서 빠집니다');
+    const only = [root, task('closed', 50, 'done')];
+    assert.equal(C.taskAllocations(root, only)[0].percent, null);
+    assert.equal(C.taskAllocations(root, only)[0].done, true);
+    const html = t => C.allocationHTML(t, String, only);
+    assert.match(html(only[1]), />완료</, '완료한 L5 줄은 % 대신 완료');
+    assert.doesNotMatch(html(only[1]), /50%|미입력/);
+    assert.match(html(root), />완료</);
   } finally {
     f.close();
   }
@@ -2115,7 +2123,8 @@ test('L5 work under a completed L4 is left out of the resource MM', async () => 
     assert.equal(C.resourceSummary(done, ...range).length, 0);
     assert.equal(R.plan(done, {start: range[0], end: range[1]}).people.length, 0);
     assert.equal(R.planRange(done), null);
-    assert.equal(C.taskAllocations(done[0], done)[0].percent, 40);
+    assert.equal(C.taskAllocations(done[0], done)[0].percent, null);
+    assert.match(C.allocationHTML(done[1], String, done), />완료</);
   } finally {
     f.close();
   }
