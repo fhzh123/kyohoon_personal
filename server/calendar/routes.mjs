@@ -474,14 +474,17 @@ export function calendarRoutes({
   function saveCopy(access, cal, url, fetched) {
     if (!copies.enabled || !access || access.mode === 'local') return;
     inBackground(
-      fetched.then(entry => {
-        if ((savedAt.get(cal) ?? -Infinity) >= entry.at) return;
+      fetched.then(async entry => {
+        if (!copies.writable() || (savedAt.get(cal) ?? -Infinity) >= entry.at) return;
         savedAt.set(cal, entry.at);
+        // Let the answer that waited for this fetch go out first; the copy is prepared after it.
+        await new Promise(resolve => setImmediate(resolve));
         const {from, to} = calendarWindow();
         return copies.write(access, cal, url, entry.at, expandIcs(entry.text, {cal, from, to}));
       }),
     );
   }
+
   const google = createGoogleSync({environment, fetcher, clock, authFetch, bearer, rootDir});
   // Google calls never hold a page or a save for long: past this, the work is left for the next sync.
   const within = (promise, ms, fallback) =>

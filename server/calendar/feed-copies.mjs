@@ -9,10 +9,10 @@
 //   attendees or meeting links, and never the feed address;
 // - encrypted with PAPER_ENCRYPTION_KEY (AES-GCM, bound to the owner and the feed), like the Google
 //   connection's token; without the key nothing is kept;
-// - with an HMAC of the feed address, so a copy is used only while the address is the same one;
+// - with an HMAC of the feed address (its own key, derived from the encryption key), so a copy is used only while the address is the same one;
 // - read and written with the owner's own token (owner-only RLS); a write only replaces an older
 //   copy, and a failed read or write never fails the page.
-import {createHmac} from 'node:crypto';
+import {createHmac, hkdfSync} from 'node:crypto';
 import {encryptKey, decryptKey} from '../paper/core.mjs';
 
 const MAX_CHARS = 4_000_000; // a copy larger than this is not kept (the table checks it as well)
@@ -20,8 +20,12 @@ const MAX_CHARS = 4_000_000; // a copy larger than this is not kept (the table c
 export function feedCopies({authFetch, bearer, environment = {}}) {
   const key = Buffer.from(environment.PAPER_ENCRYPTION_KEY || '', 'base64');
   const enabled = key.length === 32 && Boolean(authFetch);
+  // The address check uses its own key, derived from the encryption key (never the same bytes).
+  const macKey = enabled
+    ? Buffer.from(hkdfSync('sha256', key, Buffer.alloc(0), 'kyohoon calendar-feed source', 32))
+    : null;
   const sourceMac = (cal, href) =>
-    createHmac('sha256', key).update(`calendar-feed:${cal}:${href}`).digest('base64url');
+    createHmac('sha256', macKey).update(`calendar-feed:${cal}:${href}`).digest('base64url');
   const purpose = cal => `calendar-feed:${cal}`;
   const owner = access => access.userId || 'owner';
   let missingUntil = 0; // after the table turned out missing, stop asking for a while
@@ -88,5 +92,8 @@ export function feedCopies({authFetch, bearer, environment = {}}) {
     }
   }
 
-  return {enabled, read, write};
+  /** Is saving worth preparing now (a key, and the table not known to be missing)? */
+  const writable = () => enabled && Date.now() >= missingUntil;
+
+  return {enabled, writable, read, write};
 }

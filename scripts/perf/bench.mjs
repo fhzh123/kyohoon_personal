@@ -1,6 +1,6 @@
 // Server-side timing bench for the signed-in pages (docs/performance.md).
 //
-//   node scripts/perf/bench.mjs [--runs 7] [--json out.json]
+//   node scripts/perf/bench.mjs [--runs 7] [--json out.json] [--only Calendar]
 //
 // It runs the real request handler (server/app.mjs) on a local port with a fake upstream: every
 // Supabase, Outlook, Google and weather call is answered from memory after a fixed delay, and the
@@ -38,7 +38,7 @@ const DELAY = {
   weather: ms('WEATHER_MS', 200),
 };
 
-// ---- made-up data, sized like the real rows (sizes only were read from production) ----
+// ---- made-up data (bench parameters; nothing here comes from the site's database) ----
 const USER = '00000000-0000-4000-8000-000000000001';
 const environment = {
   SUPABASE_URL: 'https://fake.supabase.invalid',
@@ -59,14 +59,48 @@ const workState = {
   notes: Array.from({length: 20}, (_, i) => ({id: `n${i}`, body: filler(500)})),
   references: [],
 };
-const ledgerBook = {accounts: [{id: 'a1', name: 'card', kind: 'card'}], pad: filler(15000)};
+const ledgerBook = {
+  accounts: [
+    {id: 'bank', name: 'bank', kind: 'cash', openingBalance: 0, openingDate: '2026-01-01'},
+    {
+      id: 'a1',
+      name: 'card',
+      kind: 'credit_card',
+      openingBalance: 0,
+      openingDate: '2026-01-01',
+      statementDay: 30,
+      dueDay: 9,
+    },
+  ],
+  categories: [],
+  bills: [
+    {
+      id: 'b1',
+      name: 'bill',
+      kind: 'bill',
+      amount: 50000,
+      cadence: 'monthly',
+      interval: 1,
+      day: 8,
+      startDate: '2026-01-01',
+      accountId: 'bank',
+      autopay: false,
+      payments: {},
+    },
+  ],
+  pad: filler(15000),
+};
 const ledgerRows = Array.from({length: 700}, (_, i) => ({
   data: {
     id: `tx${i}`,
     date: `2026-${String((i % 12) + 1).padStart(2, '0')}-10`,
     amount: 1000 + i,
-    kind: 'expense',
-    accountId: 'a1',
+    // every 20th one pays the card off from the bank, so the bill-day code has work to do
+    ...(i % 20 === 0
+      ? {kind: 'transfer', accountId: 'bank', toAccountId: 'a1'}
+      : {kind: 'expense', accountId: 'a1'}),
+    tags: [],
+    splits: [],
     memo: filler(400),
   },
 }));
@@ -364,7 +398,9 @@ if (servePort) {
 }
 
 const rows = [];
-for (const [label, path, cookie] of ADDRESSES)
+// `--only Calendar`: just the rows whose label matches.
+const only = arg('--only') ? new RegExp(arg('--only')) : null;
+for (const [label, path, cookie] of ADDRESSES.filter(([label]) => !only || only.test(label)))
   for (const mode of ['cold', 'warm']) rows.push(await measure(label, path, cookie, mode));
 
 const kb = b => (b / 1024).toFixed(1);
