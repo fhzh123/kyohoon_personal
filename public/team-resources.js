@@ -186,17 +186,27 @@
       people.set(row.person, person);
     }
 
-    const expectedDays =
+    const periodDays =
       month === 'all'
-        ? DATA.months.reduce((count, key) => count + monthDays(key).length, 0)
+        ? DATA.months.flatMap(monthDays)
         : isWeek(month)
-          ? 5
-          : monthDays(month).length;
+          ? [0, 1, 2, 3, 4].map(n => shiftDay(month, n))
+          : monthDays(month);
+    // 입사 전 날짜는 기록이 없어도 빈 기간이 아니므로 부분 기록 계산에서 뺍니다.
+    const expectedDays = [...ids].reduce(
+      (count, id) => count + periodDays.filter(day => day >= (PEOPLE.get(id).joined || '')).length,
+      0,
+    );
     return {
       total,
       projects: [...projects.values()].sort((a, b) => b.hours - a.hours),
       people,
-      coverage: pct(covered.size, expectedDays * ids.size),
+      coverage: expectedDays ? pct(covered.size, expectedDays) : 100,
+      // 한 사람만 볼 때, 기간 전체가 입사일보다 앞서면 기록이 없는 것이 아니라 입사 전입니다.
+      beforeJoin:
+        ids.size === 1 &&
+        !!PEOPLE.get([...ids][0]).joined &&
+        periodDays.at(-1) < PEOPLE.get([...ids][0]).joined,
       rows,
     };
   }
@@ -210,6 +220,7 @@
       .join('')}</div>`;
   }
 
+  const emptyLabel = a => (a.beforeJoin ? '입사 전' : '기록 없음');
   function coverage(a) {
     return a.coverage < 99.99
       ? `<div class="record-note">${icon('info')}<span>${state.month === 'all' ? '일부 기간의 주간 기록이' : isWeek(state.month) ? monthName(state.month) + '는 일부 팀원의 기록이' : monthName(state.month) + '은 일부 주간 기록이'} 비어 있습니다. 배분 비중은 확인된 기록으로 계산합니다.</span><button data-action="method">집계 기준</button></div>`
@@ -263,7 +274,7 @@
           segs = displaySegments(one, 5),
           top = segs[0];
         const rest = one.projects.slice(5).map(p => ({...p, share: pct(p.hours, one.total)}));
-        return `<article class="tr-person" data-person-card="${person.id}" style="--person:${personColor(person.id)}"><header class="tr-person-head"><h3><i class="dot" style="background:var(--person)"></i>${esc(person.name)}</h3><span>${one.projects.length}개 과업</span></header><div class="tr-lead"><span class="tr-lead-label" id="lead-label-${person.id}">가장 집중한 과업</span><div class="tr-lead-value" id="lead-value-${person.id}">${top ? `${f(top.share)}<small>%</small>` : '—'}</div><p class="tr-lead-name" id="lead-name-${person.id}" ${top ? `style="--task-color:${top.color}"` : ''}>${top ? esc(top.name) : '기록 없음'}</p></div>${strip(segs, person)}<div class="tr-rows">${segs.map(s => shareRow(s, person, s.other ? 'other-row' : '')).join('') || '<p class="empty">이 기간의 기록이 없습니다.</p>'}</div>${rest.length ? `<div id="other-${person.id}" class="tr-rows other-tasks" hidden>${rest.map(s => shareRow(s, person)).join('')}</div>` : ''}</article>`;
+        return `<article class="tr-person" data-person-card="${person.id}" style="--person:${personColor(person.id)}"><header class="tr-person-head"><h3><i class="dot" style="background:var(--person)"></i>${esc(person.name)}</h3><span>${one.projects.length}개 과업</span></header><div class="tr-lead"><span class="tr-lead-label" id="lead-label-${person.id}">가장 집중한 과업</span><div class="tr-lead-value" id="lead-value-${person.id}">${top ? `${f(top.share)}<small>%</small>` : '—'}</div><p class="tr-lead-name" id="lead-name-${person.id}" ${top ? `style="--task-color:${top.color}"` : ''}>${top ? esc(top.name) : emptyLabel(one)}</p></div>${strip(segs, person)}<div class="tr-rows">${segs.map(s => shareRow(s, person, s.other ? 'other-row' : '')).join('') || `<p class="empty">${one.beforeJoin ? '입사 전 기간입니다.' : '이 기간의 기록이 없습니다.'}</p>`}</div>${rest.length ? `<div id="other-${person.id}" class="tr-rows other-tasks" hidden>${rest.map(s => shareRow(s, person)).join('')}</div>` : ''}</article>`;
       })
       .join('')}</div>`;
   }
@@ -453,7 +464,7 @@
     monthly.forEach(({m, a}, i) => {
       const top = a.projects[0],
         selected = m === periodMonth(state.month);
-      svg += `<g class="area-month" data-chart-month="${m}" role="button" tabindex="0" aria-label="${monthName(m)} ${top ? esc(top.name) + ' ' + pc(top.hours, a.total) : '기록 없음'}${a.coverage < 99.99 ? ', 부분 기록' : ''}, 이 달 보기"><title>${monthName(m)}${a.coverage < 99.99 ? ' (부분 기록)' : ''}\n${a.projects.map(t => t.name + ' ' + pc(t.hours, a.total)).join('\n')}</title><line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" class="month-guide ${selected ? 'is-selected' : ''}"/><rect x="${x(i) - (pw / Math.max(1, monthly.length - 1)) * 0.43}" y="${T}" width="${(pw / Math.max(1, monthly.length - 1)) * 0.86}" height="${ph}" fill="transparent"/><text class="chart-tick ${selected ? 'selected-month' : ''}" x="${x(i)}" y="${H - 19}" text-anchor="middle">${shortMonth(m)}${a.coverage < 99.99 ? '*' : ''}</text></g>`;
+      svg += `<g class="area-month" data-chart-month="${m}" role="button" tabindex="0" aria-label="${monthName(m)} ${top ? esc(top.name) + ' ' + pc(top.hours, a.total) : emptyLabel(a)}${a.coverage < 99.99 ? ', 부분 기록' : ''}, 이 달 보기"><title>${monthName(m)}${a.coverage < 99.99 ? ' (부분 기록)' : ''}\n${a.projects.map(t => t.name + ' ' + pc(t.hours, a.total)).join('\n')}</title><line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" class="month-guide ${selected ? 'is-selected' : ''}"/><rect x="${x(i) - (pw / Math.max(1, monthly.length - 1)) * 0.43}" y="${T}" width="${(pw / Math.max(1, monthly.length - 1)) * 0.86}" height="${ph}" fill="transparent"/><text class="chart-tick ${selected ? 'selected-month' : ''}" x="${x(i)}" y="${H - 19}" text-anchor="middle">${shortMonth(m)}${a.coverage < 99.99 ? '*' : ''}</text></g>`;
     });
     return `<svg class="allocation-area" viewBox="0 0 ${W} ${H}" role="group" aria-label="${PEOPLE.get(id).name}의 월별 과업 비중, 매달 업무를 100퍼센트로 환산">${svg}</svg>`;
   }
@@ -463,7 +474,7 @@
       .map(({m, a}) => {
         const top = a.projects[0],
           sel = periodMonth(state.month) === m;
-        return `<button class="month-focus-card ${sel ? 'is-selected' : ''}" data-chart-month="${m}"><span class="month-focus-label">${shortMonth(m)}${a.coverage < 99.99 ? '<small>부분 기록</small>' : ''}</span><span class="month-focus-task"><i class="color-square" style="--task-color:${top?.color || 'var(--other)'}"></i>${top ? esc(top.name) : '기록 없음'}</span><span class="month-focus-share">${top ? pc(top.hours, a.total) : '—'}<small>이 달의 주된 과업</small></span></button>`;
+        return `<button class="month-focus-card ${sel ? 'is-selected' : ''}" data-chart-month="${m}"><span class="month-focus-label">${shortMonth(m)}${a.coverage < 99.99 ? '<small>부분 기록</small>' : ''}</span><span class="month-focus-task"><i class="color-square" style="--task-color:${top?.color || 'var(--other)'}"></i>${top ? esc(top.name) : emptyLabel(a)}</span><span class="month-focus-share">${top ? pc(top.hours, a.total) : '—'}<small>이 달의 주된 과업</small></span></button>`;
       })
       .join('')}</div>`;
   }
@@ -726,7 +737,7 @@
       : top
         ? pct(top.hours, one.total)
         : null;
-    name.textContent = chosen ? source.dataset.segmentName : top?.name || '기록 없음';
+    name.textContent = chosen ? source.dataset.segmentName : top?.name || emptyLabel(one);
     name.style.setProperty(
       '--task-color',
       chosen ? source.dataset.segmentColor : top?.color || 'var(--other)',
