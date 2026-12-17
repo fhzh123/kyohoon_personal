@@ -35,6 +35,7 @@ export const WORK_SECTIONS = [
     items: [
       ['roadmap', '연구 로드맵'],
       ['resources', '담당자 리소스'],
+      ['plan', '연간 연구기획'],
       ['overview', '연간 조망'],
       ['backlog', '연구 후보'],
       ['goals', 'L3 연구축'],

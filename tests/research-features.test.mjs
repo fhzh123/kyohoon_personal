@@ -102,6 +102,7 @@ async function fixture(
     'timeline',
     'calendar',
     'resources',
+    'annual-plan',
     'workspace-sync',
     'app',
   ])
@@ -1468,7 +1469,9 @@ test('six research categories preserve legacy tasks and expose the same choices 
   try {
     f.w.ResearchAtlas.operations.openTask('root');
     assert.deepEqual(
-      [...f.document.querySelector('#task-category').options].map(x => x.textContent),
+      [...f.document.querySelectorAll('.quick-chip[data-quick="category"]')].map(
+        x => x.textContent,
+      ),
       ['연구/조사', '코드 구현', '실험 설계', '실험 검증', '문서 정리', '추가 협의'],
     );
     assert.equal(f.w.ResearchAtlas.getState().tasks.find(t => t.id === 'root').category, 'writing');
@@ -1481,6 +1484,66 @@ test('six research categories preserve legacy tasks and expose the same choices 
     assert.ok(f.document.querySelector('#color-design'));
     assert.ok(f.document.querySelector('#color-implementation'));
     assert.equal(f.document.querySelector('#color-milestone'), null);
+  } finally {
+    f.close();
+  }
+});
+test('status and type are chips at the top, notes sit at the bottom, and hidden links survive a save', async () => {
+  const initial = clone(seed);
+  initial.tasks[1].dependencies = ['root'];
+  initial.tasks[1].notes = '기존 메모';
+  const f = await fixture('editor', initial);
+  try {
+    f.w.ResearchAtlas.operations.openTask('child');
+    const body = f.document.querySelector('.drawer-body .form-grid');
+    const order = [...body.children].map(el => el.className.split(' ')[0]);
+    assert.ok(order.indexOf('quick-meta') <= 1, 'status and type come right after the title');
+    assert.equal(f.document.querySelector('.advanced-plan'), null, 'no collapsed section remains');
+    assert.equal(f.document.querySelector('#task-dependencies'), null);
+    const last = [...body.children].filter(el => el.id !== 'task-error').pop();
+    assert.ok(last.querySelector('#task-notes'), 'notes are the last field');
+    assert.equal(f.document.querySelector('#task-notes').value, '기존 메모');
+    const done = f.document.querySelector('.quick-chip[data-quick="status"][data-value="done"]');
+    done.click();
+    assert.equal(f.document.querySelector('#task-status').value, 'done');
+    assert.equal(done.getAttribute('aria-pressed'), 'true');
+    const design = f.document.querySelector('.quick-chip[data-quick="category"][data-value="design"]');
+    design.click();
+    assert.equal(f.document.querySelector('#task-category').value, 'design');
+    f.document
+      .querySelector('#task-form')
+      .dispatchEvent(new f.w.Event('submit', {bubbles: true, cancelable: true}));
+    await tick();
+    const saved = f.w.ResearchAtlas.getState().tasks.find(t => t.id === 'child');
+    assert.equal(saved.status, 'done');
+    assert.equal(saved.category, 'design');
+    assert.equal(JSON.stringify(saved.dependencies), '["root"]', 'hidden prerequisite links are kept');
+    assert.equal(saved.notes, '기존 메모');
+  } finally {
+    f.close();
+  }
+});
+test('annual research plan sits between resources and overview and switches its five tabs', async () => {
+  const f = await fixture('editor', clone(seed));
+  try {
+    const views = [...f.document.querySelectorAll('#navigation [data-view]')].map(n => n.dataset.view);
+    assert.equal(views.indexOf('plan'), views.indexOf('resources') + 1);
+    assert.equal(views.indexOf('overview'), views.indexOf('plan') + 1);
+    f.document.querySelector('[data-view="plan"]').click();
+    assert.equal(f.document.querySelector('#page-title').textContent, '연간 연구기획');
+    const tabs = [...f.document.querySelectorAll('[data-ap-tab]')];
+    assert.equal(tabs.length, 5);
+    assert.equal(f.document.querySelectorAll('.ap-step[class*="ap-step"] .ap-num, .ap-step .ap-num').length > 11, true);
+    f.document.querySelector('[data-ap-tab="units"]').click();
+    assert.equal(f.document.querySelectorAll('.ap-unit').length, 10);
+    f.document.querySelector('[data-ap-tab="assets"]').click();
+    assert.equal(f.document.querySelectorAll('.ap-l2').length, 4);
+    f.document.querySelector('[data-ap-tab="kms"]').click();
+    assert.equal(f.document.querySelectorAll('.ap-table tbody tr').length, 7);
+    f.document.querySelector('[data-ap-tab="examples"]').click();
+    assert.equal(f.document.querySelectorAll('.ap-example li').length, 11);
+    f.document.querySelector('[data-example="1"]').click();
+    assert.match(f.document.querySelector('.ap-example').textContent, /CS/);
   } finally {
     f.close();
   }
