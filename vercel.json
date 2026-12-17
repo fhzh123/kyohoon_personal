@@ -5,8 +5,8 @@
     "api/index.mjs": {
       "maxDuration": 180,
       "memory": 1769,
-      "includeFiles": "{server,views,work,public,node_modules/@sparticuz/chromium/bin}/**/*",
-      "excludeFiles": "{private,Assets,assets-extracted,assets-generated,artifacts}/**"
+      "includeFiles": "{{server,views,work,node_modules/@sparticuz/chromium/bin}/**/*,public/**/*.{css,js,html,json,svg,ico,ttf,woff,woff2,txt,md,webmanifest,bin}}",
+      "excludeFiles": "{private/**,Assets/**,assets-extracted/**,assets-generated/**,artifacts/**,public/**/*.{png,jpg,jpeg,webp,gif}}"
     }
   },
   "regions": [
