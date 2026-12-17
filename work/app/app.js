@@ -1399,8 +1399,8 @@
       $('#task-allocations').innerHTML =
         `<p class="allocation-heading">${isL5 ? 'L5 담당자별 리소스' : manual ? 'L4 리소스 직접 입력' : 'L5 합산 최대값 / 자동'}</p>${rows
           .map((row, index) => {
-            const {owner: name, percent} = row;
-            return `<div class="allocation-row" style="--allocation:${Math.min(100, percent ?? 0)}%"><label for="allocation-${index}">${esc(name)}</label><div class="allocation-track" aria-hidden="true"><i></i></div><label class="allocation-value"><span class="sr-only">${esc(name)} 리소스 비율</span><input id="allocation-${index}" name="allocation-${index}" type="number" min="0" ${isL5 ? 'max="100"' : ''} step="0.1" inputmode="decimal" placeholder="미입력" data-allocation-input data-allocation-owner="${esc(name)}" value="${percent ?? ''}" ${readOnly || !manual ? 'readonly' : ''}><span>%</span></label></div>`;
+            const {owner: name, percent, done} = row;
+            return `<div class="allocation-row" style="--allocation:${Math.min(100, percent ?? 0)}%"><label for="allocation-${index}">${esc(name)}</label><div class="allocation-track" aria-hidden="true"><i></i></div><label class="allocation-value"><span class="sr-only">${esc(name)} 리소스 비율</span><input id="allocation-${index}" name="allocation-${index}" type="number" min="0" ${isL5 ? 'max="100"' : ''} step="0.1" inputmode="decimal" placeholder="${done ? '완료' : '미입력'}" data-allocation-input data-allocation-owner="${esc(name)}" value="${percent ?? ''}" ${readOnly || !manual ? 'readonly' : ''}><span>%</span></label></div>`;
           })
           .join(
             '',
