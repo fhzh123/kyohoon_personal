@@ -132,6 +132,7 @@ const googleItems = Array.from({length: 80}, (_, i) => ({
 
 // ---- fake upstream with a call log ----
 let log = [];
+const savedFeeds = new Map();
 const t0 = () => performance.now();
 const sleep = d => new Promise(r => setTimeout(r, d));
 const json = value =>
@@ -171,6 +172,18 @@ function answer(url, options) {
       site_appearance: [{config: {}, revision: 1}],
       paper_projects: [],
     }[table];
+    // The saved Outlook copies (supabase/calendar-feed-cache.sql) outlive a handler, like the table.
+    if (pathname === '/rest/v1/rpc/calendar_feed_cache_put') {
+      const p = JSON.parse(options.body);
+      savedFeeds.set(p.p_id, {
+        id: p.p_id,
+        source: p.p_source,
+        body: p.p_body,
+        fetched_at: p.p_fetched_at,
+      });
+      return [DELAY.supabase, new Response(null, {status: 204})];
+    }
+    if (table === 'calendar_feed_cache') return [DELAY.supabase, json([...savedFeeds.values()])];
     if (method !== 'GET') return [DELAY.supabase, json([])];
     return [DELAY.supabase, json(rows ?? [])];
   }
@@ -243,6 +256,12 @@ function request(port, path, cookie) {
   });
 }
 
+// The span the Calendar page asks for first (Frontend_Engineer's proposal): 45 days back, 120 ahead.
+function shownRange() {
+  const day = offset =>
+    new Date(Date.now() + offset * 864e5).toLocaleDateString('sv-SE', {timeZone: 'Asia/Seoul'});
+  return `from=${day(-45)}&to=${day(120)}`;
+}
 const SIGNED_IN = 'kh_access=tok; kh_refresh=ref';
 const EXPIRED = 'kh_refresh=ref'; // access cookie gone (it lives one hour): the session is refreshed
 const ADDRESSES = [
@@ -256,6 +275,12 @@ const ADDRESSES = [
   ['Calendar /calendar', '/calendar', SIGNED_IN],
   ['Calendar /api/calendar/events?fast=1', '/api/calendar/events?fast=1', SIGNED_IN],
   ['Calendar /api/calendar/events', '/api/calendar/events', SIGNED_IN],
+  [
+    'Calendar 기간 요청 ?fast=1 (-45~+120일)',
+    `/api/calendar/events?fast=1&${shownRange()}`,
+    SIGNED_IN,
+  ],
+  ['Calendar 기간 요청 (-45~+120일)', `/api/calendar/events?${shownRange()}`, SIGNED_IN],
   ['연구 일지 /work', '/work', SIGNED_IN],
   ['연구 일지 /work/app/index.html', '/work/app/index.html', SIGNED_IN],
   ['연구 일지 /api/work-bootstrap', '/api/work-bootstrap', SIGNED_IN],
@@ -328,6 +353,14 @@ if (servePort) {
     ),
   );
   await new Promise(() => {});
+}
+
+// An earlier instance has already fetched the feeds once (the saved copies exist, as in production).
+{
+  const server = await serve(createHandler({rootDir: root, environment, fetcher}));
+  await request(server.address().port, '/api/calendar/events', SIGNED_IN);
+  await sleep(Math.max(...Object.values(DELAY)) * 3);
+  server.close();
 }
 
 const rows = [];

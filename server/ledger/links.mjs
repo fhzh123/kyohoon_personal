@@ -48,13 +48,16 @@ export function createLedgerReader({authFetch, bearer, rootDir = '.'}) {
         return data.revision ? {book: data.book, transactions: data.transactions} : null;
       }
       const store = supabaseStore({authFetch, bearer, token: access.token});
-      const revision = await store.revisionOnly();
-      if (!revision) {
-        kept.delete(access.userId);
-        return null; // nothing saved yet, or this visitor may not read it
-      }
       const hit = kept.get(access.userId);
-      if (hit && hit.revision === revision) return hit.data;
+      // With nothing kept there is nothing to compare, so the full read starts at once.
+      if (hit) {
+        const revision = await store.revisionOnly();
+        if (!revision) {
+          kept.delete(access.userId);
+          return null; // nothing saved any more, or this visitor may no longer read it
+        }
+        if (hit.revision === revision) return hit.data;
+      }
       const data = await store.load();
       if (!data.revision) return null;
       // Frozen, since later requests get the same objects.
