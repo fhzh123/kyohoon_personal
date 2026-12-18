@@ -248,7 +248,9 @@ export function researchJournalRoutes({
         data =>
           requested && requested === contentVersion(data)
             ? {'Cache-Control': 'private, max-age=31536000, immutable'}
-            : null,
+            : p.startsWith('/work/app/plan/')
+              ? {'Cache-Control': 'private, max-age=86400'}
+              : null,
       );
     }
     return true;

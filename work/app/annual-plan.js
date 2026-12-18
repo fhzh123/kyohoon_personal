@@ -494,6 +494,35 @@
     ['assets', '기술 자산 매핑'],
     ['kms', 'KMS 전략'],
     ['examples', '예시로 따라가기'],
+    ['originals', '원본 그림'],
+  ];
+
+  /* 원본 보드 3장을 그대로 뜬 그림. 크기는 원본 보드의 가로, 세로(px). */
+  const FIGURES = [
+    {
+      key: 'pipeline',
+      title: 'Vertical AI 자동 생성 파이프라인',
+      note: '목표, 전략, 11단계 흐름도, 예시 따라가기, 연구 단위(R)',
+      file: 'plan/pipeline.webp?v=1',
+      width: 2560,
+      height: 2280,
+    },
+    {
+      key: 'kms',
+      title: 'KMS 전략: 코드화와 개인화',
+      note: '형식지·암묵지, 코드화와 개인화 비교, 80:20 원칙',
+      file: 'plan/kms.webp?v=1',
+      width: 1600,
+      height: 1320,
+    },
+    {
+      key: 'assets',
+      title: '기술 자산 매핑 (L2, L3, L4)',
+      note: '확보·발굴·기준·개선 자산과 연구 단위(R)의 연결',
+      file: 'plan/assets.webp?v=1',
+      width: 1760,
+      height: 1360,
+    },
   ];
 
   let tab = 'pipeline';
@@ -614,12 +643,27 @@
           .join('')}</ol>`;
     }
 
+    function originalsHTML() {
+      return `<p class="ap-lead">정리하기 전의 원본 그림입니다. 그림을 누르면 원래 크기로 열립니다. 위 탭의 내용은 이 그림을 글로 다시 정리한 것입니다.</p>
+        <div class="ap-figures">${FIGURES.map(
+          f => `<figure class="ap-figure">
+            <button type="button" class="ap-figure-open" data-ap-zoom="${f.key}" aria-label="${esc(f.title)} 원래 크기로 열기">
+              <img src="${f.file}" alt="${esc(f.title)}: ${esc(f.note)}" width="${f.width}" height="${f.height}" loading="lazy" decoding="async">
+              <span class="ap-zoom-hint" aria-hidden="true">크게 보기</span>
+            </button>
+            <figcaption><strong>${esc(f.title)}</strong><span>${esc(f.note)}</span></figcaption>
+          </figure>`,
+        ).join('')}</div>
+        <dialog class="ap-lightbox" aria-label="원본 그림 크게 보기"><div class="ap-lightbox-bar"><strong></strong><button type="button" class="ap-lightbox-close" aria-label="닫기">닫기</button></div><div class="ap-lightbox-scroll"><img alt=""></div></dialog>`;
+    }
+
     const panels = {
       pipeline: pipelineHTML,
       units: unitsHTML,
       assets: assetsHTML,
       kms: kmsHTML,
       examples: examplesHTML,
+      originals: originalsHTML,
     };
 
     host.innerHTML = `<div class="annual-plan">
@@ -658,6 +702,28 @@
         host.querySelector(`[data-ap-tab="${tab}"]`)?.focus();
       };
     });
+    const box = host.querySelector('.ap-lightbox');
+    if (box) {
+      const close = () => {
+        if (box.open) box.close();
+      };
+      host.querySelectorAll('[data-ap-zoom]').forEach(button => {
+        button.onclick = () => {
+          const f = FIGURES.find(x => x.key === button.dataset.apZoom);
+          const big = box.querySelector('img');
+          big.src = f.file;
+          big.alt = f.title;
+          big.width = f.width;
+          big.height = f.height;
+          box.querySelector('strong').textContent = f.title;
+          box.showModal();
+        };
+      });
+      box.querySelector('.ap-lightbox-close').onclick = close;
+      box.addEventListener('click', event => {
+        if (event.target === box) close();
+      });
+    }
     host.querySelectorAll('[data-example]').forEach(button => {
       button.onclick = () => {
         exampleIndex = Number(button.dataset.example);
