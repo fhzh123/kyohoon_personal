@@ -2141,3 +2141,98 @@ body.is-panning-timeline * {
     overflow: visible;
   }
 }
+
+/* 편집창 맨 위: 연구 상태·유형을 눌러서 바로 고르는 칩 */
+.quick-meta {
+  display: grid;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e1e9f3;
+  border-radius: 10px;
+  background: #fbfcff;
+}
+.quick-meta-group {
+  display: grid;
+  gap: 6px;
+}
+.quick-meta-label {
+  color: #6f86a6;
+  font-size: 12px;
+  font-weight: 600;
+}
+.quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.quick-chip {
+  --chip: #3479e9;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid #d6e0ee;
+  border-radius: 999px;
+  background: #fff;
+  color: #4a6080;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+.quick-chip[data-quick='category']::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--chip);
+}
+.quick-chip:hover:not(:disabled) {
+  border-color: #9db6d8;
+}
+.quick-chip[aria-pressed='true'] {
+  border-color: var(--chip, #3479e9);
+  background: color-mix(in srgb, var(--chip, #3479e9) 14%, #fff);
+  color: #1f2f46;
+  font-weight: 700;
+}
+.quick-chip[data-tone='done'][aria-pressed='true'] {
+  --chip: #1c9a6c;
+}
+.quick-chip[data-tone='active'][aria-pressed='true'] {
+  --chip: #3479e9;
+}
+.quick-chip[data-tone='paused'][aria-pressed='true'] {
+  --chip: #b78231;
+}
+.quick-chip[data-tone='planned'][aria-pressed='true'],
+.quick-chip[data-tone='backlog'][aria-pressed='true'] {
+  --chip: #6b7a90;
+}
+.quick-chip:focus-visible {
+  outline: 2px solid #3479e9;
+  outline-offset: 2px;
+}
+.task-notes-field textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+html[data-theme='dark'] .quick-meta {
+  border-color: #2d3a4d;
+  background: #18212d;
+}
+html[data-theme='dark'] .quick-meta-label {
+  color: #9db0c9;
+}
+html[data-theme='dark'] .quick-chip {
+  border-color: #33435a;
+  background: #1c2735;
+  color: #b9c8dc;
+}
+html[data-theme='dark'] .quick-chip[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--chip, #3479e9) 28%, #1c2735);
+  color: #f1f5fb;
+}

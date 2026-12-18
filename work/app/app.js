@@ -47,6 +47,7 @@
   const views = {
     roadmap: '연구 로드맵',
     resources: '담당자 리소스',
+    plan: '연간 연구기획',
     overview: '연간 조망',
     backlog: '연구 후보',
     goals: 'L3 연구축',
@@ -393,6 +394,7 @@
     $('#breadcrumb-view').textContent = views[view];
     const titles = {
       roadmap: ['연구 로드맵', 'L4 연구의 기간을 배정하고 L5 세부 작업을 관리합니다.'],
+      plan: ['연간 연구기획', 'Vertical AI 자동 생성 파이프라인과 연구 단위, 기술 자산, KMS 전략을 한눈에 봅니다.'],
       overview: ['연간 조망', '월별 핵심 성과와 분기별 연구 주제를 확인합니다.'],
       resources: ['담당자 리소스', '팀원마다 L5 계획에 배정된 리소스를 월별, 주별로 봅니다.'],
       backlog: ['연구 후보', '기간 미정인 연구와 진행 중인 연구를 함께 관리합니다.'],
@@ -405,8 +407,9 @@
     $('#page-description').textContent = titles[view][1];
     updateStats();
     const host = $('#view-host');
-    $('#stats').hidden = view === 'settings' || view === 'resources';
+    $('#stats').hidden = ['settings', 'resources', 'plan'].includes(view);
     if (view === 'roadmap') renderRoadmap(host);
+    else if (view === 'plan') window.ResearchAnnualPlan.render(host, {escape: esc});
     else if (view === 'overview') renderOverview(host);
     else if (view === 'resources')
       window.ResearchResources.render(host, {state, escape: esc, openTask});
@@ -1279,15 +1282,7 @@
             .map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`)
             .join('')}</select></div>`
         : ''
-    }${task.assetId ? `<div class="taxonomy-source-card field-full"><span>L4 · 기술자산 맵 ${esc(task.sourceCell || '')}</span><strong>${esc((task.officialTitle || task.title).split(/\s*->\s*/)[0])}</strong><small>기술의 공식 분류입니다. 아래 제목·일정·메모는 수정할 수 있습니다.</small></div>` : ''}<div class="form-field field-full"><label for="task-title">${task.parentId ? 'L5 세부 연구' : 'L4 기술 · 연구'} <span class="required">*</span></label><input id="task-title" name="title" value="${esc(task.title)}" required maxlength="300" placeholder="연구 제목"></div><div class="form-field field-full owner-editor-field"><label for="task-owner">담당자</label><input id="task-owner" name="owner" value="${esc(task.owner)}" placeholder="담당자 이름을 입력하세요"><span class="field-help">공동 담당자는 쉼표로 구분해 주세요.</span><label class="allocation-mode" id="allocation-mode-field" ${task.parentId ? 'hidden' : ''}><input type="checkbox" id="l4-allocation-manual" ${task.allocationMode === 'manual' ? 'checked' : ''} ${readOnly ? 'disabled' : ''}> L4 리소스 직접 수정</label><div id="task-allocations" class="allocation-editor"></div></div><div class="hierarchy-editor field-full"><div class="form-field"><label for="task-parent">상위 기술 · 연구</label><select class="hierarchy-parent-picker" id="task-parent" name="parentId">${hierarchyParentOptions(id, task.parentId)}</select></div><div id="hierarchy-parent-context" class="hierarchy-parent-context"></div><p class="hierarchy-editor-help">L4는 기술의 전체 기간, L5는 그 아래에서 진행할 세부 연구입니다. 기존의 더 깊은 연결도 유지합니다.</p></div><div class="form-field field-full"><label for="task-goal">연결할 L3 연구축</label><select id="task-goal" name="goalId">${goalOptions(task.goalId, 'L3 미연결')}</select></div><div class="planning-intent field-full"><input id="task-unit" name="planUnit" type="hidden" value="day"><p class="allocation-heading">목표 기간</p><label class="period-unscheduled"><input id="unscheduled" type="checkbox" ${!task.start ? 'checked' : ''}> ${children.length ? '전체 목표 기간은 미정 · 세부 기간으로 요약 표시' : '기간은 아직 미정'}</label><div id="period-fields">${periodFieldsHTML(task)}</div>${children.length ? '<label class="period-unscheduled hierarchy-parent-note"><input type="checkbox" id="move-children" checked> 전체 기간을 이동할 때 세부 연구도 함께 이동</label><p class="field-help">전체 기간의 길이만 늘이거나 줄이면 세부 기간은 유지됩니다.</p>' : ''}</div><div class="hierarchy-warning field-full" id="hierarchy-period-warning"></div>${original ? subtaskSectionHTML(original) : ''}<label class="task-visibility-field field-full"><input id="task-roadmap-visible" type="checkbox" ${!task.roadmapHidden ? 'checked' : ''}> 연구 로드맵에 표시</label><div class="task-papers field-full" id="task-papers"></div><div class="form-field"><label for="task-status">연구 상태</label><select id="task-status" name="status">${options(statuses, task.status)}</select></div><div class="form-field"><label for="task-category">연구 유형</label><select id="task-category" name="category">${options(categories, task.category)}</select></div><details class="advanced-plan field-full"><summary>연구 단계 · 담당 · 선행 연구 · 상세 메모</summary><div class="form-grid"><div class="form-field"><label for="task-phase">로드맵 단계</label><select id="task-phase" name="phaseId"><option value="">단계 미연결</option>${state.phases.map(p => `<option value="${esc(p.id)}" ${task.phaseId === p.id ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}</select></div><div class="form-field field-full"><label for="task-dependencies">먼저 확인해야 하는 연구</label><select id="task-dependencies" name="dependencies" multiple size="4">${state.tasks
-      .filter(t => t.id !== id)
-      .map(
-        t =>
-          `<option value="${esc(t.id)}" ${task.dependencies.includes(t.id) ? 'selected' : ''}>${esc(t.title)}</option>`,
-      )
-      .join(
-        '',
-      )}</select><span class="field-help">⌘/Ctrl+클릭으로 여러 개 선택. 선행 연구에 따라 구간을 자동 이동하지는 않습니다.</span></div><div class="form-field field-full"><label for="task-notes">상세 메모</label><textarea id="task-notes" name="notes" rows="7">${esc(task.notes)}</textarea></div></div></details>${
+    }${task.assetId ? `<div class="taxonomy-source-card field-full"><span>L4 · 기술자산 맵 ${esc(task.sourceCell || '')}</span><strong>${esc((task.officialTitle || task.title).split(/\s*->\s*/)[0])}</strong><small>기술의 공식 분류입니다. 아래 제목·일정·메모는 수정할 수 있습니다.</small></div>` : ''}<div class="form-field field-full"><label for="task-title">${task.parentId ? 'L5 세부 연구' : 'L4 기술 · 연구'} <span class="required">*</span></label><input id="task-title" name="title" value="${esc(task.title)}" required maxlength="300" placeholder="연구 제목"></div><div class="quick-meta field-full"><div class="quick-meta-group" role="group" aria-label="연구 상태"><span class="quick-meta-label">연구 상태</span><input type="hidden" id="task-status" name="status" value="${esc(task.status)}"><div class="quick-chips">${Object.entries(statuses).map(([k, v]) => `<button type="button" class="quick-chip" data-quick="status" data-value="${esc(k)}" data-tone="${esc(k)}" aria-pressed="${task.status === k}" ${readOnly ? 'disabled' : ''}>${esc(v)}</button>`).join('')}</div></div><div class="quick-meta-group" role="group" aria-label="연구 유형"><span class="quick-meta-label">연구 유형</span><input type="hidden" id="task-category" name="category" value="${esc(task.category)}"><div class="quick-chips">${Object.entries(categories).map(([k, v]) => `<button type="button" class="quick-chip" data-quick="category" data-value="${esc(k)}" style="--chip:${esc(palette()[k])}" aria-pressed="${task.category === k}" ${readOnly ? 'disabled' : ''}>${esc(v)}</button>`).join('')}</div></div></div><div class="form-field field-full owner-editor-field"><label for="task-owner">담당자</label><input id="task-owner" name="owner" value="${esc(task.owner)}" placeholder="담당자 이름을 입력하세요"><span class="field-help">공동 담당자는 쉼표로 구분해 주세요.</span><label class="allocation-mode" id="allocation-mode-field" ${task.parentId ? 'hidden' : ''}><input type="checkbox" id="l4-allocation-manual" ${task.allocationMode === 'manual' ? 'checked' : ''} ${readOnly ? 'disabled' : ''}> L4 리소스 직접 수정</label><div id="task-allocations" class="allocation-editor"></div></div><div class="hierarchy-editor field-full"><div class="form-field"><label for="task-parent">상위 기술 · 연구</label><select class="hierarchy-parent-picker" id="task-parent" name="parentId">${hierarchyParentOptions(id, task.parentId)}</select></div><div id="hierarchy-parent-context" class="hierarchy-parent-context"></div><p class="hierarchy-editor-help">L4는 기술의 전체 기간, L5는 그 아래에서 진행할 세부 연구입니다. 기존의 더 깊은 연결도 유지합니다.</p></div><div class="form-field field-full"><label for="task-goal">연결할 L3 연구축</label><select id="task-goal" name="goalId">${goalOptions(task.goalId, 'L3 미연결')}</select></div><div class="planning-intent field-full"><input id="task-unit" name="planUnit" type="hidden" value="day"><p class="allocation-heading">목표 기간</p><label class="period-unscheduled"><input id="unscheduled" type="checkbox" ${!task.start ? 'checked' : ''}> ${children.length ? '전체 목표 기간은 미정 · 세부 기간으로 요약 표시' : '기간은 아직 미정'}</label><div id="period-fields">${periodFieldsHTML(task)}</div>${children.length ? '<label class="period-unscheduled hierarchy-parent-note"><input type="checkbox" id="move-children" checked> 전체 기간을 이동할 때 세부 연구도 함께 이동</label><p class="field-help">전체 기간의 길이만 늘이거나 줄이면 세부 기간은 유지됩니다.</p>' : ''}</div><div class="hierarchy-warning field-full" id="hierarchy-period-warning"></div>${original ? subtaskSectionHTML(original) : ''}<label class="task-visibility-field field-full"><input id="task-roadmap-visible" type="checkbox" ${!task.roadmapHidden ? 'checked' : ''}> 연구 로드맵에 표시</label><div class="task-papers field-full" id="task-papers"></div>${
       original
         ? `<div class="linked-notes field-full"><div class="section-label">이 연구축의 기록</div>${
             state.notes
@@ -1301,7 +1296,7 @@
             '<p class="field-help">연구 노트에 같은 연구축을 지정하면 여기에 표시됩니다.</p>'
           }</div>`
         : ''
-    }<p class="form-error field-full" id="task-error" role="alert"></p></div></div><div class="drawer-footer"><div class="button-row">${original ? '<button type="button" class="danger-button" id="task-delete">삭제</button><button type="button" class="secondary-button" id="task-duplicate">복제</button>' : ''}<span class="field-help" id="task-save-status">밖을 누르거나 닫으면 자동 저장됩니다.</span></div><div class="button-row"><button type="button" class="secondary-button" id="task-cancel">변경 취소</button><button type="submit" class="primary-button">연구 구간 저장</button></div></div></form>`;
+    }<div class="form-field field-full task-notes-field"><label for="task-notes">상세 메모</label><textarea id="task-notes" name="notes" rows="6" placeholder="메모를 바로 적어 두세요.">${esc(task.notes)}</textarea></div><p class="form-error field-full" id="task-error" role="alert"></p></div></div><div class="drawer-footer"><div class="button-row">${original ? '<button type="button" class="danger-button" id="task-delete">삭제</button><button type="button" class="secondary-button" id="task-duplicate">복제</button>' : ''}<span class="field-help" id="task-save-status">밖을 누르거나 닫으면 자동 저장됩니다.</span></div><div class="button-row"><button type="button" class="secondary-button" id="task-cancel">변경 취소</button><button type="submit" class="primary-button">연구 구간 저장</button></div></div></form>`;
     const form = $('#task-form');
     dirty = false;
     window.ResearchPapers.mount($('#task-papers'), task, {
@@ -1473,6 +1468,18 @@
       }
     }
     $('#task-status').onchange = updateAllocationWarning;
+    form.querySelectorAll('.quick-chip').forEach(chip => {
+      chip.onclick = () => {
+        const input = $(`#task-${chip.dataset.quick}`);
+        if (input.value === chip.dataset.value) return;
+        input.value = chip.dataset.value;
+        chip.parentElement.querySelectorAll('.quick-chip').forEach(c =>
+          c.setAttribute('aria-pressed', String(c === chip)),
+        );
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+        markDirty();
+      };
+    });
     let datePicker;
     const bindPeriodInputs = () => {
       datePicker = window.ResearchDatePicker.mount($('#period-fields'), {
@@ -1620,7 +1627,7 @@
       const fd = new FormData(form),
         values = Object.fromEntries(fd);
       values.title = values.title.trim();
-      values.dependencies = fd.getAll('dependencies');
+      values.dependencies = original?.dependencies || task.dependencies || [];
       if (!values.title) return taskError('연구 주제를 입력해 주세요.');
       let period;
       try {

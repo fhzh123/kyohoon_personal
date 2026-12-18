@@ -35,6 +35,7 @@ const journalScripts = [
   'timeline.js',
   'calendar.js',
   'resources.js',
+  'annual-plan.js',
   'workspace-sync.js',
   'app.js',
 ];
@@ -48,6 +49,7 @@ const journalStyles = [
   'features.css',
   'date-picker.css',
   'resources.css',
+  'annual-plan.css',
   'page-actions.css',
 ];
 const read = file => readFile(path.join(root, journal, file), 'utf8');

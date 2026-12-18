@@ -168,6 +168,7 @@ test('DOM simulation: original Work navigation, real startup counts, search and 
     assert.equal(logout.getAttribute('action'), '/api/auth/logout');
     for (const view of [
       'goals',
+      'plan',
       'overview',
       'resources',
       'notes',
@@ -176,12 +177,12 @@ test('DOM simulation: original Work navigation, real startup counts, search and 
       'roadmap',
     ])
       await f.navigate(view);
-    assert.equal(f.document.querySelectorAll('#navigation [data-view]').length, 7);
+    assert.equal(f.document.querySelectorAll('#navigation [data-view]').length, 8);
     assert.deepEqual(
       [...f.document.querySelectorAll('#navigation [data-view]')]
         .slice(0, 3)
         .map(n => n.dataset.view),
-      ['roadmap', 'resources', 'overview'],
+      ['roadmap', 'resources', 'plan'],
     );
     assert.equal(
       f.document.querySelector('.ws-topbar #global-search'),
