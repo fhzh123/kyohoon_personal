@@ -704,3 +704,113 @@ html[data-theme='dark'] .ap-r {
   display: grid;
   gap: 14px;
 }
+
+/* 원본 그림 */
+.ap-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.ap-figure {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--ap-line);
+  border-radius: 12px;
+  background: var(--ap-card);
+}
+.ap-figure:first-child {
+  grid-column: 1 / -1;
+}
+.ap-figure-open {
+  position: relative;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--ap-line);
+  border-radius: 8px;
+  background: #f5f4ef;
+  cursor: zoom-in;
+}
+.ap-figure-open img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ap-zoom-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgb(21 26 35 / 86%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.ap-figure-open:hover .ap-zoom-hint,
+.ap-figure-open:focus-visible .ap-zoom-hint {
+  opacity: 1;
+}
+.ap-figure-open:focus-visible {
+  outline: 2px solid var(--ap-improve);
+  outline-offset: 2px;
+}
+.ap-figure figcaption {
+  display: grid;
+  gap: 2px;
+  padding: 0 4px 2px;
+  font-size: 13px;
+}
+.ap-figure figcaption span {
+  color: var(--ap-muted);
+  font-size: 12px;
+}
+.ap-lightbox {
+  width: min(96vw, 1800px);
+  max-width: 96vw;
+  height: 92vh;
+  padding: 0;
+  border: 1px solid var(--ap-line, #dfe7f1);
+  border-radius: 12px;
+  background: #f5f4ef;
+  color: #1f2a3a;
+  overflow: hidden;
+}
+.ap-lightbox[open] {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.ap-lightbox::backdrop {
+  background: rgb(8 12 20 / 72%);
+}
+.ap-lightbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #dfe7f1;
+  background: #fff;
+}
+.ap-lightbox-close {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid #d6e0ee;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2a3a;
+  font: inherit;
+  cursor: pointer;
+}
+.ap-lightbox-scroll {
+  overflow: auto;
+}
+.ap-lightbox-scroll img {
+  display: block;
+  max-width: none;
+}

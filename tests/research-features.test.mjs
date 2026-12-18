@@ -1523,7 +1523,7 @@ test('status and type are chips at the top, notes sit at the bottom, and hidden 
     f.close();
   }
 });
-test('annual research plan sits between resources and overview and switches its five tabs', async () => {
+test('annual research plan sits between resources and overview and switches its six tabs', async () => {
   const f = await fixture('editor', clone(seed));
   try {
     const views = [...f.document.querySelectorAll('#navigation [data-view]')].map(n => n.dataset.view);
@@ -1532,7 +1532,7 @@ test('annual research plan sits between resources and overview and switches its 
     f.document.querySelector('[data-view="plan"]').click();
     assert.equal(f.document.querySelector('#page-title').textContent, '연간 연구기획');
     const tabs = [...f.document.querySelectorAll('[data-ap-tab]')];
-    assert.equal(tabs.length, 5);
+    assert.equal(tabs.length, 6);
     assert.equal(f.document.querySelectorAll('.ap-step[class*="ap-step"] .ap-num, .ap-step .ap-num').length > 11, true);
     f.document.querySelector('[data-ap-tab="units"]').click();
     assert.equal(f.document.querySelectorAll('.ap-unit').length, 10);
@@ -1544,6 +1544,17 @@ test('annual research plan sits between resources and overview and switches its 
     assert.equal(f.document.querySelectorAll('.ap-example li').length, 11);
     f.document.querySelector('[data-example="1"]').click();
     assert.match(f.document.querySelector('.ap-example').textContent, /CS/);
+    f.document.querySelector('[data-ap-tab="originals"]').click();
+    const figures = [...f.document.querySelectorAll('.ap-figure img')].map(i => i.getAttribute('src'));
+    assert.equal(figures.length, 3);
+    for (const src of figures) {
+      const file = src.split('?')[0];
+      await readFile(new URL('work/app/' + file, root));
+    }
+    f.document.querySelector('[data-ap-zoom="kms"]').click();
+    assert.match(f.document.querySelector('.ap-lightbox img').getAttribute('src'), /plan\/kms\.webp/);
+    assert.equal(f.document.querySelector('.ap-lightbox').open, true);
+    f.document.querySelector('.ap-lightbox-close').click();
   } finally {
     f.close();
   }

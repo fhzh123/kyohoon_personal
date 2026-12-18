@@ -2848,6 +2848,41 @@ html[data-theme='dark'] .ap-r:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
 .ap-example p:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
   color: var(--ap-muted)
 }
+.ap-figure:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  border: 1px solid var(--ap-line);
+  background: var(--ap-card)
+}
+.ap-figure-open:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  border: 1px solid var(--ap-line);
+  background: #f5f4ef
+}
+.ap-zoom-hint:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  background: rgba(23,26,30,86%);
+  color: #fff
+}
+.ap-figure-open:focus-visible:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  outline: 2px solid var(--ap-improve)
+}
+.ap-figure figcaption span:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  color: var(--ap-muted)
+}
+.ap-lightbox:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  border: 1px solid var(--ap-line, #e2e7ec);
+  background: #f5f4ef;
+  color: #272a2e
+}
+.ap-lightbox:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *)::backdrop {
+  background: rgba(9,12,16,72%)
+}
+.ap-lightbox-bar:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  border-bottom: 1px solid #e2e7ec;
+  background: #fff
+}
+.ap-lightbox-close:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
+  border: 1px solid #dbdfe5;
+  background: #fff;
+  color: #272a2e
+}
 html[data-theme] body:not(#rj):not(#rk) .page-actions .search-box:not(#ws-tone):not(.ws-sidebar *, .ws-topbar *) {
   border: 1px solid var(--ws-line-strong, var(--line));
   background: var(--ws-surface, var(--surface))
