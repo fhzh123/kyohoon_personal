@@ -87,7 +87,7 @@ test('default mascot waves once on arrival and returns to the standing image', a
   try {
     window.eval(script);
     await flushEvents();
-    assert.equal(mascot.getAttribute('src'), '/mascot/wave.webp');
+    assert.equal(mascot.getAttribute('src'), '/mascot/wave.webp?v=2');
     const back = timers.find(timer => timer.ms === 3150);
     assert.ok(back);
     back.fn();
@@ -126,4 +126,22 @@ test('greeting wave does not cover a pose the visitor hovered meanwhile', async 
   } finally {
     window.close();
   }
+});
+
+// The clip is swapped into the same box as the standing image. If its canvas, length or end
+// frames drift, the character visibly jumps when the wave hands back to the standing image.
+test('wave clip matches the standing image canvas and ends within the greeting timer', async () => {
+  const canvas = async name => {
+    const bytes = await readFile(new URL(`../public/mascot/${name}.webp`, import.meta.url));
+    const at = bytes.indexOf('VP8X');
+    return [1 + bytes.readUIntLE(at + 12, 3), 1 + bytes.readUIntLE(at + 15, 3), bytes];
+  };
+  const [ow, oh] = await canvas('original');
+  const [ww, wh, wave] = await canvas('wave');
+  assert.deepEqual([ww, wh], [ow, oh]);
+  let total = 0;
+  for (let at = wave.indexOf('ANMF'); at >= 0; at = wave.indexOf('ANMF', at + 4))
+    total += wave.readUIntLE(at + 20, 3);
+  assert.ok(total <= 3000 && total >= 2500, `clip lasts ${total}ms`);
+  assert.equal(wave.readUInt16LE(wave.indexOf('ANIM') + 12), 1, 'plays once');
 });

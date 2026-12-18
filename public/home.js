@@ -249,7 +249,7 @@
   // Greeting: the default mascot waves once on arrival, then settles back into the standing
   // image. The clip is 3 seconds, plays once, and its first and last frames are blended into
   // the standing image at the same size and position, so the swap is not visible.
-  const wave = '/mascot/wave.webp';
+  const wave = '/mascot/wave.webp?v=2';
   const waveMs = 3000;
   const motion = document.documentElement.dataset.homeMotion;
   const motionAllowed =
